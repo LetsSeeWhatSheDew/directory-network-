@@ -421,6 +421,10 @@ input.g-input, .g-root .g-input {
 .g-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 4px 10px; }
 .g-group-name { font-family: var(--g-display); font-variation-settings: "SOFT" 100, "opsz" 72; font-weight: 700; font-size: 21px; color: var(--g-forest); text-decoration: none; }
 .g-group-name:hover { text-decoration: underline; text-decoration-color: var(--g-gold); }
+/* Store colour stripe + logo on each store's box (Nov 29), matching the deal cards. */
+.g-group.g-branded { border-top: 4px solid var(--brand); }
+.g-group-name { display: inline-flex; align-items: center; gap: 10px; }
+.g-group-logo { flex: none; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 0 0 1px var(--g-line-ink); }
 .g-group-n { font-size: 13px; font-weight: 700; color: var(--g-gold-ink); white-space: nowrap; }
 .g-lines { display: grid; gap: 6px; }
 .g-line {
@@ -429,6 +433,7 @@ input.g-input, .g-root .g-input {
   --g-art-fill: #d9ac4f; --g-art-leaf: #2f6b47; --g-art-hair: #e9845a; --g-art-body: #1f4a33;
 }
 a.g-line:hover { background: var(--g-cream); }
+.g-line.g-line-noart { grid-template-columns: 1fr auto; padding-left: 8px; }
 .g-line + .g-line { border-top: 1px solid var(--g-line-ink); border-radius: 0; }
 .g-line-art { width: 40px; height: 40px; border-radius: 50%; background: var(--g-forest); color: var(--g-cream); display: grid; place-items: center; }
 .g-line-art svg { width: 28px; height: 28px; }

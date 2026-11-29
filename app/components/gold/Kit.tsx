@@ -236,26 +236,27 @@ export function SavePill({ deal }: { deal: KitDeal }) {
   return tag ? <span className="g-pill">{tag}</span> : null;
 }
 
-/** One compact deal line: picture, what it is, the saving (said once, in the pill). */
-export function DealLine({ deal, href }: { deal: KitDeal; href?: string }) {
+/** One compact deal line: picture, what it is, the saving (said once, in the pill).
+ *  art={false} drops the picture where every line is the same kind (a flower page). */
+export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: string; art?: boolean }) {
   const title = cleanDealTitle(deal.deal_title || deal.title) || "Deal";
   const { tag, text } = dealLineParts(deal);
   const inner = (
     <>
-      <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} /></span>
+      {art && <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} /></span>}
       <span className="g-line-text">{text || title}</span>
       {tag ? <span className="g-pill">{tag}</span> : <span aria-hidden="true" />}
     </>
   );
   return href ? (
-    <Link className="g-line" href={href}>{inner}</Link>
+    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={href}>{inner}</Link>
   ) : (
-    <div className="g-line">{inner}</div>
+    <div className={`g-line${art ? "" : " g-line-noart"}`}>{inner}</div>
   );
 }
 
 /** Deals grouped by store. Each store shows its best few; the rest fold away. */
-export function StoreDeals({ deals, show = 3, cityParam }: { deals: KitDeal[]; show?: number; cityParam?: string }) {
+export function StoreDeals({ deals, show = 3, cityParam, art = true }: { deals: KitDeal[]; show?: number; cityParam?: string; art?: boolean }) {
   const groups = new Map<string, KitDeal[]>();
   for (const d of deals) {
     const k = (d.slug || d.listing_slug || "") as string;
@@ -273,15 +274,22 @@ export function StoreDeals({ deals, show = 3, cityParam }: { deals: KitDeal[]; s
         const top = sorted.slice(0, show);
         const rest = sorted.slice(show);
         const href = `/dispensary/${slug}${cityParam ? `?city=${encodeURIComponent(cityParam)}` : ""}`;
+        const br = brandOf(list[0]);
         return (
-          <div key={slug} className="g-group">
+          <div key={slug} className={`g-group${br ? " g-branded" : ""}`} style={br?.style}>
             <div className="g-group-head">
-              <Link href={href} className="g-group-name">{storeName(list[0])}</Link>
+              <Link href={href} className="g-group-name">
+                {br && (
+                  // eslint-disable-next-line @next/next/no-img-element -- 2–5 KB square webp, already sized
+                  <img className="g-group-logo" src={br.b.logo} alt="" width={30} height={30} loading="lazy" decoding="async" />
+                )}
+                {storeName(list[0])}
+              </Link>
               <span className="g-group-n">{list.length} deal{list.length === 1 ? "" : "s"}</span>
             </div>
             <div className="g-lines">
               {top.map((d) => (
-                <DealLine key={String(d.deal_id || d.id)} deal={d} />
+                <DealLine key={String(d.deal_id || d.id)} deal={d} art={art} />
               ))}
             </div>
             {rest.length > 0 && (
@@ -289,7 +297,7 @@ export function StoreDeals({ deals, show = 3, cityParam }: { deals: KitDeal[]; s
                 <summary>{rest.length} more at {storeName(list[0])}</summary>
                 <div className="g-lines">
                   {rest.slice(0, 10).map((d) => (
-                    <DealLine key={String(d.deal_id || d.id)} deal={d} />
+                    <DealLine key={String(d.deal_id || d.id)} deal={d} art={art} />
                   ))}
                 </div>
                 {rest.length > 10 && (

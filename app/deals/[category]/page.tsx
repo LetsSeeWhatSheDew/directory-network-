@@ -600,7 +600,8 @@ export default async function DealsPage({
             <div className="g-block">
               <div className="g-eyebrow">Every one, by store</div>
               <h2 className="g-display">{category === "all" ? "All of today's deals" : `All ${categoryLabel.toLowerCase()} deals`}</h2>
-              <StoreDeals deals={deals} cityParam={city || undefined} />
+              {/* One category per page, so the same picture on every line says nothing; "all" mixes kinds and keeps them. */}
+              <StoreDeals deals={deals} cityParam={city || undefined} art={category === "all"} />
               {showStatewideFallback && (
                 <p className="g-note">
                   Only {deals.length} near {city} right now. <Link href={`/deals/${category}`}>See all of Central Illinois</Link> or{" "}
