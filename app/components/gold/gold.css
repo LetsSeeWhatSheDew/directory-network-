@@ -195,26 +195,39 @@
   --g-art-leaf: #2f6b47; --g-art-body: #173a28;
 }
 .g-ticket-art svg { width: 58px; height: 58px; }
-/* Store logo (Nov 29): a round badge between the saving and the picture. */
-/* On the coupon it tucks against the picture's left edge, so the big number
-   keeps its full size on a phone. */
-.g-store-logo {
-  display: block; flex: none; width: 52px; height: 52px; min-width: 52px; max-width: none; border-radius: 50%;
-  object-fit: cover; background: #fff;
-  box-shadow: 0 0 0 2.5px var(--g-cream), 0 4px 10px rgba(16,32,26,.22);
+/* Store branding (Nov 29): each card carries the store's colour as a stripe
+   along the top and a faint, oversized watermark of its logo, so it reads as
+   that store's own coupon. --brand and --brand-mark come from lib/storeLogos.
+   html[data-brand="full"] fills the card with the colour instead. The switch
+   is brand.storeCardStyle in lib/brand.ts (set on <html> in app/layout.tsx). */
+.g-wm {
+  position: absolute; z-index: -1; pointer-events: none;
+  width: 150px; height: 150px; right: -34px; bottom: -34px;
+  background: var(--brand);
+  -webkit-mask: var(--brand-mark) center / contain no-repeat; mask: var(--brand-mark) center / contain no-repeat;
+  opacity: .26; transform: rotate(-12deg);
 }
-.g-ticket-top.g-has-logo .g-ticket-label { grid-row: 1; }
-.g-ticket-top.g-has-logo .g-save { grid-row: 2; grid-column: 1; }
-.g-ticket-top.g-has-logo .g-ticket-art { grid-row: 2; grid-column: 2; }
-.g-ticket-top.g-has-logo .g-product { grid-row: 3; }
-.g-ticket-top .g-store-logo {
-  grid-row: 2; grid-column: 2; justify-self: start; align-self: end;
-  margin-bottom: 17px; transform: translateX(-42%); position: relative; z-index: 1;
+.g-mini.g-branded {
+  overflow: hidden; isolation: isolate;
+  box-shadow: inset 0 4px 0 var(--brand);
+  background: radial-gradient(110% 85% at 100% 100%, color-mix(in oklab, var(--brand) 26%, transparent), transparent 62%), var(--g-forest);
 }
-.g-store-logo-sm { width: 44px; height: 44px; min-width: 44px; align-self: center; box-shadow: 0 0 0 2px rgba(244,234,213,.55); }
-@media (max-width: 380px) {
-  .g-ticket-top .g-store-logo { width: 44px; height: 44px; min-width: 44px; margin-bottom: 21px; }
-}
+.g-mini.g-branded:hover { background-color: var(--g-forest-2); }
+.g-ticket.g-branded { box-shadow: inset 0 7px 0 var(--brand); }
+.g-ticket.g-branded .g-ticket-top { position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(90% 100% at 100% 0%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 70%); }
+.g-ticket .g-wm { width: 230px; height: 230px; right: 70px; top: -46px; bottom: auto; opacity: .14; }
+
+html[data-brand="full"] .g-mini.g-branded { box-shadow: none; background: color-mix(in oklab, var(--brand) 64%, #0c1a14); }
+html[data-brand="full"] .g-mini.g-branded .g-wm { background: var(--g-cream); opacity: .16; }
+html[data-brand="full"] .g-mini.g-branded .g-mini-save small,
+html[data-brand="full"] .g-mini.g-branded .g-mini-store span:last-child { color: var(--g-cream); }
+html[data-brand="full"] .g-mini.g-branded .g-mini-store { border-top-color: rgba(244,234,213,.3); }
+html[data-brand="full"] .g-ticket.g-branded { box-shadow: none; }
+html[data-brand="full"] .g-ticket.g-branded .g-ticket-top { background: color-mix(in oklab, var(--brand) 64%, #0c1a14); }
+html[data-brand="full"] .g-ticket.g-branded .g-wm { background: var(--g-cream); opacity: .14; }
+html[data-brand="full"] .g-ticket.g-branded .g-ticket-top :is(.g-save, .g-off, .g-product, .g-ticket-label span, .g-save-words) { color: var(--g-cream); }
+html[data-brand="full"] .g-ticket.g-branded .g-ticket-art { background: rgba(12,26,20,.45); }
 
 .g-product { grid-column: 1 / -1; margin: 6px 0 0; font-size: 20px; line-height: 1.25; font-weight: 600; color: var(--g-ink); text-wrap: balance; }
 .g-tear { position: relative; height: 0; border-top: 2px dashed rgba(16,32,26,.22); margin: 0 calc(var(--notch) + 6px); }

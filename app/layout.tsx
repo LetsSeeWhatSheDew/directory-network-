@@ -87,6 +87,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${instrumentSans.variable} ${fraunces.variable} ${frauncesItalic.variable}`}
+      data-brand={brand.storeCardStyle}
       style={{ "--pp-pace": PP_PACE } as React.CSSProperties}
       suppressHydrationWarning
     >

@@ -40,6 +40,36 @@ const BY_SLUG: Record<string, string> = {
   "trinity-on-university": "trinity",
 };
 
+// Each brand's main color, sampled from its own logo (Nov 29). Used to tint the
+// deal card so it reads as that store's coupon. Near-black brands stay near-black.
+const COLOR: Record<string, string> = {
+  "aroma-hill": "#c57452",
+  ascend: "#538cb1",
+  "beyond-hello": "#3f6283",
+  bloom: "#2f7a49",
+  cloud9: "#5b7184",
+  cookies: "#1e9cc5",
+  "high-haven": "#7d8784",
+  "high-profile": "#6b6b6b",
+  "ivy-hall": "#a8865f",
+  maribis: "#1f7a72",
+  noxx: "#1bd7cc",
+  nuera: "#4a5794",
+  share: "#6d6b78",
+  sunnyside: "#fc8f10",
+  "the-dispensary": "#2a6f9c",
+  trinity: "#98c540",
+};
+
+export type StoreBrand = { logo: string; mark: string; color: string };
+
+/** Logo, white watermark silhouette and brand color for a store, or null. */
+export function storeBrand(slug: string | null | undefined): StoreBrand | null {
+  const f = slug ? BY_SLUG[slug] : undefined;
+  if (!f) return null;
+  return { logo: `/logos/${f}.webp`, mark: `/logos/mark/${f}.webp`, color: COLOR[f] || "#d9ac4f" };
+}
+
 /** "/logos/nuera.webp" for a store slug, or null when we have no logo for it. */
 export function storeLogo(slug: string | null | undefined): string | null {
   const f = slug ? BY_SLUG[slug] : undefined;
