@@ -8,16 +8,19 @@ import { CENTRAL_IL_PUBLIC_CITIES } from "../lib/constants/regions";
 // Price check (Nov 28): the cheapest eighth / cart / gummies at each store near
 // the visitor's town, shown below the deals (the deal coupon stays the hero). Distances run from the same point the deal cards use (the
 // saved GPS point, else the town center), so a store reads the same miles
-// everywhere. No town yet → null, and the section is left out.
+// everywhere. No town yet → Peoria (the biggest market), labelled as Peoria
+// with a pointer to pick a town, so a first visit still sees prices.
 async function getPriceHero(loc, unitParam) {
-  const town = loc?.city ? CENTRAL_IL_PUBLIC_CITIES.find((c) => c.name.toLowerCase() === loc.city.toLowerCase()) : null;
+  const saved = loc?.city ? CENTRAL_IL_PUBLIC_CITIES.find((c) => c.name.toLowerCase() === loc.city.toLowerCase()) : null;
+  const town = saved || CENTRAL_IL_PUBLIC_CITIES.find((c) => c.slug === "peoria");
   if (!town) return null;
+  if (!saved) loc = null;
   const unit = REF_UNITS.includes(unitParam) ? unitParam : "eighth";
   const point =
-    typeof loc.lat === "number" && typeof loc.lng === "number" ? { lat: loc.lat, lng: loc.lng } : cityCenter(town.slug);
+    typeof loc?.lat === "number" && typeof loc?.lng === "number" ? { lat: loc.lat, lng: loc.lng } : cityCenter(town.slug);
   if (!point) return null;
   const board = await getCheapestBoard({ nearCity: town.slug, origin: point }).catch(() => null);
-  return board ? { board, unit, city: town.name } : null;
+  return board ? { board, unit, city: town.name, guessed: !saved } : null;
 }
 
 // Home (Gold Leaf, 2026-11-11): the best deal near you as a coupon, a short

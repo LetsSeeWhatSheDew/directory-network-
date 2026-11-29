@@ -19,6 +19,8 @@ export type PriceHero = {
   board: CheapestBoard;
   unit: RefUnit;
   city: string;
+  /** No saved town yet, so this is the Peoria default. */
+  guessed?: boolean;
 };
 
 const unitWord = (u: RefUnit) => (REF_DEF[u].short === "cart" ? "vape cart" : REF_DEF[u].short === "gummies" ? "gummies" : "eighth");
@@ -60,6 +62,11 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
           </div>
           <Link className="g-more" href="/cheapest">All prices</Link>
         </div>
+        {hero.guessed && (
+          <p className="g-note">
+            Showing {hero.city} until you pick a town. <a href="#g-h1">Pick yours at the top</a> for prices near you.
+          </p>
+        )}
         <UnitSwitch unit={hero.unit} />
         {best ? (
           <div className="g-group g-ladder-box">
