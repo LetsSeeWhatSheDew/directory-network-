@@ -5,6 +5,7 @@ import { cleanProduct, cleanBrand } from "../../lib/menuPrices";
 test("cleanProduct drops size, category and repeated brand, and re-cases shouted names", () => {
   assert.equal(cleanProduct("BLACK VELVET COOKIES | 3.5G | GRAFFITI", null), "Black Velvet Cookies · Graffiti");
   assert.equal(cleanProduct("Sol Canna | Cartridge | Maui Wowie", "Sol Canna"), "Maui Wowie");
+  assert.equal(cleanProduct("Bluenana | Graffiti - 3.5 g", null), "Bluenana · Graffiti");
   assert.equal(cleanProduct("STRAWBERRY LEMONADE SWIRL (10PK)", "BETTY'S EDDIES"), "Strawberry Lemonade Swirl (10pk)");
 });
 

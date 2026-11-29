@@ -4,7 +4,7 @@ import { Leaf, CategoryArt, Grain } from "./Art";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow, Check } from "./Kit";
-import { PriceTicket, PriceLadder, UnitSwitch, type PriceHero } from "./GoldPrice";
+import { PriceBoardSection, type PriceHero } from "./GoldPrice";
 import {
   nearestExhale,
   lowestList,
@@ -32,11 +32,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
   // Open stores first: the best deal at a store you can walk into right now.
   const pick = pickOpenFirst(data.pool, origin, data.open);
   const hero = (pick?.deal as GoldDeal) || null;
-  // Dollars first: when we know the town and have a fresh menu price for the
-  // chosen size, the coupon is the cheapest one near you, out the door. The
-  // best deal then leads "Also worth the trip" instead of being skipped.
-  const priced = price && price.board.byRef[price.unit].length ? price : null;
-  const more = lowestList(data.pool, 4, origin, priced ? null : hero?.deal_id || null) as GoldDeal[];
+  const more = lowestList(data.pool, 4, origin, hero?.deal_id || null) as GoldDeal[];
   const city = origin?.city || null;
   const towns = CENTRAL_IL_PUBLIC_CITIES.map((c) => ({ ...c, n: data.byCity[c.name] || 0 })).filter((c) => c.n > 0);
 
@@ -58,20 +54,15 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
                 {gwDays === 0 ? "Green Wednesday is today" : gwDays === 1 ? "Green Wednesday is tomorrow" : "Green Wednesday · Nov 25"} <Arrow />
               </Link>
             )}
-            {priced && <UnitSwitch unit={priced.unit} />}
             <GoldLocate serverCity={city} serverGps={gps} />
           </div>
-          {priced ? (
-            <PriceTicket hero={priced} status={data.open[priced.board.byRef[priced.unit][0].listingSlug] || null} />
-          ) : hero ? (
+          {hero ? (
             <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} />
           ) : (
             <p className="g-hero-sub">Nothing worth the drive yet today. We check again tomorrow morning.</p>
           )}
         </div>
       </section>
-
-      {priced && <PriceLadder hero={priced} />}
 
       {more.length > 0 && (
         <section className="g-sec g-sec-paper" aria-labelledby="g-more">
@@ -111,6 +102,11 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
           </div>
         </div>
       </section>
+
+      {/* Added Nov 28, below the deals: what the same size costs at every
+          store near you, cheapest first. Secondary on purpose; the deal coupon
+          stays the hero. */}
+      {price && <PriceBoardSection hero={price} />}
 
       <section className="g-sec g-sec-night" aria-labelledby="g-towns">
         <div className="g-wrap">

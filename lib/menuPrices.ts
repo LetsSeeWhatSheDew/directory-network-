@@ -342,7 +342,10 @@ export function cleanProduct(name: string | null | undefined, brand?: string | n
   const raw = String(name || "").trim();
   if (!raw) return "";
   const b = String(brand || "").trim().toLowerCase();
-  const parts = raw.split(/\s*\|\s*/).map((p) => p.trim()).filter(Boolean);
+  const parts = raw
+    .split(/\s*\|\s*/)
+    .map((p) => p.replace(/\s+[-–]\s*\d+(\.\d+)?\s*(g|mg|oz)$/i, "").trim()) // "Graffiti - 3.5 g"
+    .filter(Boolean);
   const kept = parts.filter((p) => !WEIGHT_PART.test(p) && !GENERIC_PART.test(p) && p.toLowerCase() !== b);
   return recase((kept.length ? kept : parts).join(" · "));
 }
