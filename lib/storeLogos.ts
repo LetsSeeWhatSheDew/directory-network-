@@ -8,8 +8,8 @@
 //   nuEra, The Dispensary, Trinity, Ascend, Maribis, NOXX.
 // - Header logo marks: Bloom (Dutchie menu), Aroma Hill (the "O"), SHARE,
 //   Cloud 9 (the c9 cloud), Sunnyside (the asterisk).
-// Shangri-La Springfield's own site now forwards to Cloud 9's Springfield menu,
-// so it carries the Cloud 9 mark.
+// Shangri-La Springfield is now Cloud 9 Springfield (its own site forwards to
+// Cloud 9's); the slug kept the old name so links and the deal reader still work.
 
 const BY_SLUG: Record<string, string> = {
   "aroma-hill-peoria": "aroma-hill",
