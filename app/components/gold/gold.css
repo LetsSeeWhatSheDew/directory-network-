@@ -351,6 +351,16 @@ input.g-input, .g-root .g-input {
 .g-stat { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 14px; border-radius: 999px; background: rgba(244,234,213,.07); border: 1px solid var(--g-line); font-size: 14px; color: rgba(244,234,213,.85); }
 .g-stat b { font-family: var(--g-display); font-variation-settings: "SOFT" 100, "opsz" 72; font-size: 19px; color: var(--g-gold); }
 .g-band .g-ticket { margin-top: 22px; max-width: 520px; }
+/* deals pages (Nov 28): headline left, coupon right, like the homepage hero */
+.g-band-split { padding-top: 44px; }
+.g-band-copy { position: relative; min-width: 0; }
+.g-band-split .g-band-art { right: 0; top: 0; }
+.g-band-split .g-band-count { margin: 14px 0 0; font-size: 16px; line-height: 1.5; color: rgba(244,234,213,.85); }
+.g-band-split .g-band-count b { color: var(--g-gold); }
+@media (min-width: 900px) {
+  .g-band-split .g-band-in { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 48px; }
+  .g-band-split .g-band-aside .g-ticket { margin-top: 0; }
+}
 
 /* page body on paper */
 .g-page { background: var(--g-paper); color: var(--g-ink); padding: 8px 0 56px; }

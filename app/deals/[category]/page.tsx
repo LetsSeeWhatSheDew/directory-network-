@@ -10,7 +10,6 @@ import { CategoryArt } from "../../components/gold/Art";
 import { amountOf, saveLabel, cleanDealTitle, directionsHref, EXHALE_LINES, nearestExhale, milesLabel } from "../../../lib/exhale";
 import EmptyBreath from "../../components/EmptyBreath";
 import OtdLine from "../../components/OtdLine";
-import TrustLine from "../../components/TrustLine";
 import { effectiveCategory } from "../../../lib/inferCategory";
 import { redirect } from "next/navigation";
 import { estimateSavings, formatSavingsDollars, type Deal } from "../../../lib/dealScoring";
@@ -533,7 +532,7 @@ export default async function DealsPage({
   // homepage but missing from /deals" gap that surfaced in the audit.
   const scopeLabel = city ? `within 15 miles of ${city}, IL` : "in Central Illinois";
   const answerText = deals.length > 0
-    ? `${deals.length} active deal${deals.length !== 1 ? "s" : ""} at ${dispensaryCount} dispensar${dispensaryCount !== 1 ? "ies" : "y"} ${scopeLabel} right now.`
+    ? `${deals.length} deal${deals.length !== 1 ? "s" : ""} at ${dispensaryCount} store${dispensaryCount !== 1 ? "s" : ""} ${scopeLabel} right now.`
     : `No active ${categoryLabel.toLowerCase()} deals ${scopeLabel} right now — check back soon.`;
 
   return (
@@ -558,21 +557,29 @@ export default async function DealsPage({
       {topDeal && <TrackView event="deal_view" params={{ dispensary: topDeal.name || topDeal.listing_slug, category }} />}
 
       <Band
-        eyebrow={categoryLabel}
+        eyebrow="Today's deals"
         title={category === "all" ? "Every deal" : categoryLabel}
         italic={city ? `near ${city}` : "in Central IL"}
         leaf={category === "all"}
+        aside={
+          topDeal ? (
+            <HeroTicket
+              deal={topDeal}
+              miles={topPick && topPick.deal === topDeal ? topPick.miles : null}
+              scope={topScope as "near" | "widened" | "region"}
+              status={openBySlug[(topDeal.slug || topDeal.listing_slug) as string] || null}
+              label={topScope === "region" ? `Best everyday ${category === "all" ? "deal" : categoryLabel.toLowerCase() + " deal"} · Central IL` : `Best everyday ${category === "all" ? "deal" : categoryLabel.toLowerCase() + " deal"} near ${city}`}
+            />
+          ) : undefined
+        }
       >
         {category !== "all" && (
           <span className="g-band-art" aria-hidden="true">
             <CategoryArt category={category} />
           </span>
         )}
-        <div className="g-stats">
-          <span className="g-stat"><b>{deals.length}</b> deal{deals.length === 1 ? "" : "s"}</span>
-          <span className="g-stat"><b>{dispensaryCount}</b> store{dispensaryCount === 1 ? "" : "s"}</span>
-          {city && <span className="g-stat">within 15 mi</span>}
-        </div>
+        {/* Zone 4: the one factual answer, for people and AI crawlers. Said once. */}
+        <p className="g-band-count">{answerText}</p>
         <nav className="g-cat-switch" aria-label="Deal type">
           {Object.entries(CATEGORY_LABELS).map(([slug, label]) => (
             <Link
@@ -585,25 +592,10 @@ export default async function DealsPage({
             </Link>
           ))}
         </nav>
-        {topDeal && (
-          <HeroTicket
-            deal={topDeal}
-            miles={topPick && topPick.deal === topDeal ? topPick.miles : null}
-            scope={topScope as "near" | "widened" | "region"}
-            status={openBySlug[(topDeal.slug || topDeal.listing_slug) as string] || null}
-            label={topScope === "region" ? `Best everyday ${category === "all" ? "deal" : categoryLabel.toLowerCase() + " deal"} · Central IL` : `Best everyday ${category === "all" ? "deal" : categoryLabel.toLowerCase() + " deal"} near ${city}`}
-          />
-        )}
       </Band>
 
       <main className="g-page">
         <div className="g-wrap">
-          <div className="g-block">
-            {/* Zone 4: direct factual answer for people and AI crawlers. */}
-            <p className="g-answer">{answerText}</p>
-            <TrustLine />
-          </div>
-
           {deals.length > 0 ? (
             <div className="g-block">
               <div className="g-eyebrow">Every one, by store</div>
@@ -621,7 +613,8 @@ export default async function DealsPage({
                 </p>
               )}
               <p className="g-note">
-                Data from the stores&apos; own sites · <Link href="/dispensary/submit-deal">Submit your deal</Link>
+                Checked on each store&apos;s own site. No store pays to rank. <Link href="/how-we-rank">How we rank</Link> ·{" "}
+                <Link href="/dispensary/submit-deal">Submit your deal</Link>
               </p>
             </div>
           ) : (

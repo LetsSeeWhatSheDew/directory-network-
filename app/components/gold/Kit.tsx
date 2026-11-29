@@ -10,6 +10,7 @@ import {
   milesTo,
   milesLabel,
   cleanDealTitle,
+  dealLineParts,
   type Origin,
 } from "../../../lib/exhale";
 import { effectiveCategory } from "../../../lib/inferCategory";
@@ -172,6 +173,7 @@ export function Band({
   italic,
   sub,
   children,
+  aside,
   leaf = true,
 }: {
   eyebrow?: ReactNode;
@@ -179,47 +181,54 @@ export function Band({
   italic?: ReactNode;
   sub?: ReactNode;
   children?: ReactNode;
+  /** Right-hand column on wide screens (the deal coupon), like the homepage hero. Stacks below on a phone. */
+  aside?: ReactNode;
   leaf?: boolean;
 }) {
+  const copy = (
+    <>
+      {eyebrow && <div className="g-eyebrow">{eyebrow}</div>}
+      <h1 className="g-display">
+        {title}
+        {italic && <> <span className="g-italic g-gold-text">{italic}</span></>}
+      </h1>
+      {sub && <p className="g-band-sub">{sub}</p>}
+      {children}
+    </>
+  );
   return (
-    <section className={`g-root g-band${typeof title === "string" && title.length + String(italic || "").length > 26 ? " g-band-long" : ""}`}>
+    <section className={`g-root g-band${aside ? " g-band-split" : ""}${typeof title === "string" && title.length + String(italic || "").length > 26 ? " g-band-long" : ""}`}>
       <Grain />
       {leaf && <Leaf tone="gold" className="g-band-leaf" />}
       <div className="g-wrap g-band-in">
-        {eyebrow && <div className="g-eyebrow">{eyebrow}</div>}
-        <h1 className="g-display">
-          {title}
-          {italic && <> <span className="g-italic g-gold-text">{italic}</span></>}
-        </h1>
-        {sub && <p className="g-band-sub">{sub}</p>}
-        {children}
+        {aside ? (
+          <>
+            <div className="g-band-copy">{copy}</div>
+            <div className="g-band-aside">{aside}</div>
+          </>
+        ) : (
+          copy
+        )}
       </div>
     </section>
   );
 }
 
-/** The saving as a pill: "40% off", "$10 off", or the deal's own wording. */
+/** The saving as a pill: "40% off", "$10 off", "$25", "2 for $100". No number, no pill. */
 export function SavePill({ deal }: { deal: KitDeal }) {
-  const a = amountOf({ ...deal, deal_title: deal.deal_title || deal.title });
-  if (!a) {
-    // Set prices ("$25 eighths", "2 for $60") show the price, not a blank "Deal".
-    const v = Number(deal.discount_value);
-    if (deal.discount_type === "fixed_price" && Number.isFinite(v) && v > 0) return <span className="g-pill">${Math.round(v)}</span>;
-    const m = (deal.deal_title || deal.title || "").match(/\$\s?(\d{1,4})(?:\.\d{2})?\b/);
-    if (m) return <span className="g-pill">${m[1]}</span>;
-    return <span className="g-pill g-pill-quiet">Deal</span>;
-  }
-  return <span className="g-pill">{a.upTo ? "up to " : ""}{a.big} off</span>;
+  const { tag } = dealLineParts(deal);
+  return tag ? <span className="g-pill">{tag}</span> : null;
 }
 
-/** One compact deal line: picture, what it is, the saving. */
+/** One compact deal line: picture, what it is, the saving (said once, in the pill). */
 export function DealLine({ deal, href }: { deal: KitDeal; href?: string }) {
   const title = cleanDealTitle(deal.deal_title || deal.title) || "Deal";
+  const { tag, text } = dealLineParts(deal);
   const inner = (
     <>
       <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} /></span>
-      <span className="g-line-text">{title}</span>
-      <SavePill deal={deal} />
+      <span className="g-line-text">{text || title}</span>
+      {tag ? <span className="g-pill">{tag}</span> : <span aria-hidden="true" />}
     </>
   );
   return href ? (

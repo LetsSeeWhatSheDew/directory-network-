@@ -69,6 +69,55 @@ export function cleanDealTitle(t: string | null | undefined): string {
   return String(t || "").replace(/\s+Shop Now\b.*$/i, "").trim();
 }
 
+/**
+ * A deal as one short line: the tag (what you get) and the words (what it's
+ * on), never saying the price twice. Stores post "$25 Select 3.5g Flower -
+ * Rooted & Yeti"; the line reads "$25" | "3.5g flower · Rooted & Yeti".
+ * Real numbers only: the tag is the saving when we have one, else the set
+ * price off the store's own title, else the store's wording with no tag.
+ */
+export function dealLineParts(d: ExDeal): { tag: string | null; text: string } {
+  const title = cleanDealTitle(d.deal_title || d.title);
+  const a = amountOf({ ...d, deal_title: title });
+  let tag: string | null = a ? `${a.upTo ? "up to " : ""}${a.big} off` : null;
+  let rest = title;
+
+  // "3/$45 or $24 Ozone…", "2/$100 Select 14g…": a multi-buy price.
+  const multi = rest.match(/^(\d+)\s*\/\s*\$(\d{1,4})(?:\.\d{2})?\s+(?:or\s+\$(\d{1,4})(?:\.\d{2})?\s+)?/i);
+  // "$55 Select…", "$50ea Select…", "$6 Pre-Rolls": a set price.
+  const each = rest.match(/^\$(\d{1,4})(?:\.\d{2})?\s*(?:ea|each)?\b\s*/i);
+  // "30% Off Infused Shake", "$10 off carts": the saving, already in the tag.
+  const off = rest.match(/^(?:up to\s+)?\$?\d+(?:\.\d+)?\s*%?\s*off\s+(?:on\s+|all\s+)?/i);
+
+  if (a && off) {
+    rest = rest.slice(off[0].length);
+  } else if (!a && multi) {
+    tag = `${multi[1]} for $${multi[2]}`;
+    rest = rest.slice(multi[0].length) + (multi[3] ? ` · $${multi[3]} for one` : "");
+  } else if (!a && each) {
+    tag = `$${each[1]}`;
+    rest = rest.slice(each[0].length);
+  } else if (!a) {
+    const v = Number(d.discount_value);
+    if (d.discount_type === "fixed_price" && Number.isFinite(v) && v > 0) tag = `$${Math.round(v)}`;
+    else {
+      // "Get Two 14g Flower for $120": the price is in the middle; tag it, keep the words.
+      const m = rest.match(/\$\s?(\d{1,4})(?:\.\d{2})?(?:\s*(?:ea|each))?\b/i);
+      if (m) tag = `$${m[1]}`;
+    }
+  }
+
+  rest = rest
+    .replace(/^select\s+/i, "") // "Select 14g Flower" -> "14g Flower"; the brand list says which
+    .replace(/\s+[-–—]\s+(?:select\s+)?/gi, " · ") // "Flower - Rooted & Yeti" -> "Flower · Rooted & Yeti"
+    .replace(/^(\d+(?:\.\d+)?\s?g\s+(?:flower|pre-?rolls?|smalls|shake))\s+(?=[&A-Z])/i, "$1 · ") // "14g Flower &Shine…" -> "14g Flower · &Shine…"
+    .replace(/^oz\b/i, "Ounce")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (!rest) rest = title;
+  return { tag, text: rest.charAt(0).toUpperCase() + rest.slice(1) };
+}
+
 /** The product part of a deal title, without the leading "30% off". */
 export function productOf(d: ExDeal): string {
   const t = (d?.deal_title || "").trim();
