@@ -120,9 +120,10 @@ const WEBSITE_SCHEMA = {
 
 export default async function HomePage({ searchParams }) {
   const sp = (await searchParams) || {};
-  const [data, loc] = await Promise.all([getGoldHome(), getServerLocation()]);
+  // The location cookie is instant; the deals and the price check then load side by side.
+  const loc = await getServerLocation();
+  const [data, price] = await Promise.all([getGoldHome(), getPriceHero(loc, sp.unit)]);
   const origin = loc ? { city: loc.city, lat: loc.lat ?? null, lng: loc.lng ?? null } : null;
-  const price = await getPriceHero(loc, sp.unit);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_SCHEMA) }} />
