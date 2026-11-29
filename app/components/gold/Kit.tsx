@@ -14,6 +14,7 @@ import {
   type Origin,
 } from "../../../lib/exhale";
 import { effectiveCategory } from "../../../lib/inferCategory";
+import { storeLogo } from "../../../lib/storeLogos";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
 
 // Shared Gold Leaf building blocks: every page composes these, so a deal
@@ -67,6 +68,16 @@ export function artCategory(d: KitDeal): string | null {
   return effectiveCategory(d);
 }
 
+/** The store's own logo in a small round badge; nothing when we don't have one. */
+export function StoreLogo({ deal, size, className = "g-store-logo", lazy = false }: { deal: KitDeal; size: number; className?: string; lazy?: boolean }) {
+  const src = storeLogo(deal.slug || deal.listing_slug);
+  if (!src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- 2–5 KB square webp, already sized
+    <img className={className} src={src} alt={`${storeName(deal)} logo`} width={size} height={size} loading={lazy ? "lazy" : undefined} decoding="async" />
+  );
+}
+
 function seenLine(d: KitDeal): string {
   const day = ctDay(d.verified_at);
   const t = ctTime(d.verified_at);
@@ -86,7 +97,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
   return (
     <div>
       <article className="g-ticket" aria-label={a ? `Best deal: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Best deal: ${words} at ${storeName(deal)}`}>
-        <div className="g-ticket-top">
+        <div className={`g-ticket-top${storeLogo(deal.slug || deal.listing_slug) ? " g-has-logo" : ""}`}>
           <div className="g-ticket-label">
             <span>{label || (scope === "region" ? "Best everyday deal · Central IL" : scope === "widened" ? "Closest big one" : "Best everyday deal near you")}</span>
             <span>{deal.city}</span>
@@ -100,6 +111,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
           ) : (
             <div className="g-save g-display g-save-words">{words}</div>
           )}
+          <StoreLogo deal={deal} size={60} />
           <div className="g-ticket-art">
             <CategoryArt category={cat} />
           </div>
@@ -154,6 +166,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
           {isPct ? a.big.replace("%", "") : a.big}
           <small>{isPct ? "%" : "off"}</small>
         </div>
+        <StoreLogo deal={deal} size={44} className="g-store-logo g-store-logo-sm" lazy />
         <CategoryArt category={artCategory(deal)} className="g-mini-art" />
       </div>
       <div className="g-mini-prod">{productOf(deal)}</div>
