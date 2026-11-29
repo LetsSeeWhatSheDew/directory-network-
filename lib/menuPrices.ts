@@ -157,35 +157,73 @@ const EMPTY: CheapestBoard = { byRef: { eighth: [], cart_1g: [], gummies_100mg: 
 
 // PostgREST caps every response at 1,000 rows (the project's max-rows), so a
 // single request silently dropped most stores once 16 menus were read at once
-// (Nov 10: 3,333 rows). Read in pages until a short page comes back.
+// (Nov 10: 3,333 rows). Read in pages.
+//
+// Speed (Nov 29): the homepage spent ~3 s here on every visit. Each page of
+// this view takes ~1 s, the pages ran one after another, and the URL carried
+// a to-the-millisecond cutoff, so Next's data cache never matched and every
+// visit went back to Supabase. Now: the cutoff moves once an hour (rounded
+// toward fresher, so nothing older than MENU_FRESH_HOURS slips in), only the
+// three payload fields we use are read, and pages 2+ run side by side once
+// page 1 says how many rows there are.
 const PAGE = 1000;
 const MAX_PAGES = 20;
+const HOUR = 3600_000;
+
+type SlimRow = Omit<MenuRow, "raw_payload" | "dispensary_id" | "raw_sale_price"> & {
+  slug: string | null;
+  ref: string | null;
+  src: string | null;
+};
 
 async function readRows(key: string): Promise<MenuRow[] | null> {
-  const since = new Date(Date.now() - MENU_FRESH_HOURS * 3600_000).toISOString();
+  const since = new Date(Math.ceil((Date.now() - MENU_FRESH_HOURS * HOUR) / HOUR) * HOUR).toISOString();
   const base =
     `${SUPABASE_URL}/rest/v1/latest_menu_items` +
-    `?select=snapshot_id,dispensary_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,raw_sale_price,is_on_sale,price_pretax,price_out_the_door,raw_payload` +
+    `?select=snapshot_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,is_on_sale,price_pretax,price_out_the_door,` +
+    `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url` +
     `&raw_payload->>puffprice_ref=in.(${REF_UNITS.join(",")})` +
     `&scraped_at=gte.${encodeURIComponent(since)}` +
     `&price_out_the_door=not.is.null` +
     `&order=snapshot_id.asc,raw_name.asc,raw_weight.asc,price_out_the_door.asc`;
-  const out: MenuRow[] = [];
+  const page = async (n: number, count = false): Promise<{ rows: SlimRow[]; total: number | null } | null> => {
+    const r = await fetch(`${base}&limit=${PAGE}&offset=${n * PAGE}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, ...(count ? { Prefer: "count=exact" } : {}) },
+      next: { revalidate: 900, tags: ["menu-prices"] },
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!Array.isArray(j)) return null;
+    const total = Number((r.headers.get("content-range") || "").split("/")[1]);
+    return { rows: j as SlimRow[], total: Number.isFinite(total) ? total : null };
+  };
+  const toRow = (s: SlimRow): MenuRow => ({
+    ...s,
+    dispensary_id: "",
+    raw_sale_price: null,
+    raw_payload: { listing_slug: s.slug || undefined, puffprice_ref: s.ref || undefined, source_url: s.src || undefined },
+  });
   try {
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const r = await fetch(`${base}&limit=${PAGE}&offset=${page * PAGE}`, {
-        headers: { apikey: key, Authorization: `Bearer ${key}` },
-        next: { revalidate: 900, tags: ["menu-prices"] },
-      });
-      if (!r.ok) return page === 0 ? null : out;
-      const j = await r.json();
-      if (!Array.isArray(j)) return page === 0 ? null : out;
-      out.push(...(j as MenuRow[]));
-      if (j.length < PAGE) break;
+    const first = await page(0, true);
+    if (!first) return null;
+    const out = first.rows.map(toRow);
+    if (first.rows.length < PAGE) return out;
+    const pages = Math.min(MAX_PAGES, first.total != null ? Math.ceil(first.total / PAGE) : MAX_PAGES);
+    if (first.total != null) {
+      const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) => page(i + 1)));
+      for (const p of rest) if (p) out.push(...p.rows.map(toRow));
+      return out;
+    }
+    // No count came back: the old way, one page at a time until a short one.
+    for (let n = 1; n < pages; n++) {
+      const p = await page(n);
+      if (!p) break;
+      out.push(...p.rows.map(toRow));
+      if (p.rows.length < PAGE) break;
     }
     return out;
   } catch {
-    return out.length ? out : null;
+    return null;
   }
 }
 

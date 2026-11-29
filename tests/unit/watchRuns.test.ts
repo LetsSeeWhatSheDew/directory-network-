@@ -19,7 +19,8 @@ const row = (id: string, email: string, alert_type: WatchRow["alert_type"], cats
 const menu = (slug: string, ref: string, pretax: number, otd: number) => ({
   snapshot_id: `s-${slug}`, dispensary_id: "d", scraped_at: new Date().toISOString(), raw_name: `${ref} thing`, raw_brand: "Brand", raw_weight: null,
   raw_price: pretax, raw_sale_price: null, is_on_sale: false, price_pretax: pretax, price_out_the_door: otd,
-  raw_payload: { puffprice_ref: ref, listing_slug: slug, source_url: "https://store.example/menu" },
+  // lib/menuPrices reads only these three payload fields, aliased (Nov 29).
+  slug, ref, src: "https://store.example/menu",
 });
 const listings = [
   { slug: "store-a", name: "Store A", city: "Peoria" },
