@@ -11,6 +11,11 @@ export const brand = {
   social: {
     twitter: "@puffprice",
   },
+  // How deal cards carry the store's own branding (Nov 29, Matthew chose "tint").
+  // "tint": our green card + the store's colour as a top stripe + a faint logo watermark.
+  // "full": the card filled with the store's colour (mock-up approved as a later option).
+  // Change this one word to switch every deal card on the site.
+  storeCardStyle: "tint" as "tint" | "full",
   description:
     "Central Illinois cannabis deal finder. Live dispensary deals across Peoria, Bloomington-Normal, Champaign-Urbana, Springfield, and the rest of Central IL — all in one place.",
 } as const;

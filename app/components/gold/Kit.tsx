@@ -14,7 +14,8 @@ import {
   type Origin,
 } from "../../../lib/exhale";
 import { effectiveCategory } from "../../../lib/inferCategory";
-import { storeLogo } from "../../../lib/storeLogos";
+import { storeBrand } from "../../../lib/storeLogos";
+import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
 
 // Shared Gold Leaf building blocks: every page composes these, so a deal
@@ -68,14 +69,14 @@ export function artCategory(d: KitDeal): string | null {
   return effectiveCategory(d);
 }
 
-/** The store's own logo in a small round badge; nothing when we don't have one. */
-export function StoreLogo({ deal, size, className = "g-store-logo", lazy = false }: { deal: KitDeal; size: number; className?: string; lazy?: boolean }) {
-  const src = storeLogo(deal.slug || deal.listing_slug);
-  if (!src) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- 2–5 KB square webp, already sized
-    <img className={className} src={src} alt={`${storeName(deal)} logo`} width={size} height={size} loading={lazy ? "lazy" : undefined} decoding="async" />
-  );
+/** The store's colour and a faint watermark of its logo, so the card reads as
+ *  that store's own coupon (Nov 29). Nothing when we have no logo. */
+function brandOf(deal: KitDeal) {
+  const b = storeBrand(deal.slug || deal.listing_slug);
+  return b ? { b, style: { "--brand": b.color, "--brand-mark": `url(${b.mark})` } as CSSProperties } : null;
+}
+function Watermark() {
+  return <span className="g-wm" aria-hidden="true" />;
 }
 
 function seenLine(d: KitDeal): string {
@@ -94,10 +95,12 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
   const ml = milesLabel(miles);
   const isPct = a?.kind === "percent";
   const words = cleanDealTitle(deal.deal_title || deal.title) || "Deal";
+  const br = brandOf(deal);
   return (
     <div>
-      <article className="g-ticket" aria-label={a ? `Best deal: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Best deal: ${words} at ${storeName(deal)}`}>
-        <div className={`g-ticket-top${storeLogo(deal.slug || deal.listing_slug) ? " g-has-logo" : ""}`}>
+      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Best deal: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Best deal: ${words} at ${storeName(deal)}`}>
+        <div className="g-ticket-top">
+          {br && <Watermark />}
           <div className="g-ticket-label">
             <span>{label || (scope === "region" ? "Best everyday deal · Central IL" : scope === "widened" ? "Closest big one" : "Best everyday deal near you")}</span>
             <span>{deal.city}</span>
@@ -111,7 +114,6 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
           ) : (
             <div className="g-save g-display g-save-words">{words}</div>
           )}
-          <StoreLogo deal={deal} size={60} />
           <div className="g-ticket-art">
             <CategoryArt category={cat} />
           </div>
@@ -159,14 +161,15 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
   if (!a) return null;
   const ml = milesLabel(milesTo(deal, origin));
   const isPct = a.kind === "percent";
+  const br = brandOf(deal);
   return (
-    <Link className="g-mini" href={storeHref(deal)}>
+    <Link className={`g-mini${br ? " g-branded" : ""}`} style={br?.style} href={storeHref(deal)}>
+      {br && <Watermark />}
       <div className="g-mini-top">
         <div className="g-mini-save g-display">
           {isPct ? a.big.replace("%", "") : a.big}
           <small>{isPct ? "%" : "off"}</small>
         </div>
-        <StoreLogo deal={deal} size={44} className="g-store-logo g-store-logo-sm" lazy />
         <CategoryArt category={artCategory(deal)} className="g-mini-art" />
       </div>
       <div className="g-mini-prod">{productOf(deal)}</div>
