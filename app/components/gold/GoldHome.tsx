@@ -4,6 +4,7 @@ import { Leaf, CategoryArt, Grain } from "./Art";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow, Check } from "./Kit";
+import { PriceBoardSection, type PriceHero } from "./GoldPrice";
 import {
   nearestExhale,
   lowestList,
@@ -27,7 +28,7 @@ const CATS: { slug: string; label: string }[] = [
   { slug: "concentrate", label: "Dabs & wax" },
 ];
 
-export default function GoldHome({ data, origin, faq }: { data: Data; origin: Origin | null; faq?: ReactNode }) {
+export default function GoldHome({ data, origin, faq, price, gps = false }: { data: Data; origin: Origin | null; faq?: ReactNode; price?: PriceHero | null; gps?: boolean }) {
   // Open stores first: the best deal at a store you can walk into right now.
   const pick = pickOpenFirst(data.pool, origin, data.open);
   const hero = (pick?.deal as GoldDeal) || null;
@@ -53,7 +54,7 @@ export default function GoldHome({ data, origin, faq }: { data: Data; origin: Or
                 {gwDays === 0 ? "Green Wednesday is today" : gwDays === 1 ? "Green Wednesday is tomorrow" : "Green Wednesday · Nov 25"} <Arrow />
               </Link>
             )}
-            <GoldLocate serverCity={city} />
+            <GoldLocate serverCity={city} serverGps={gps} />
           </div>
           {hero ? (
             <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} />
@@ -101,6 +102,11 @@ export default function GoldHome({ data, origin, faq }: { data: Data; origin: Or
           </div>
         </div>
       </section>
+
+      {/* Added Nov 28, below the deals: what the same size costs at every
+          store near you, cheapest first. Secondary on purpose; the deal coupon
+          stays the hero. */}
+      {price && <PriceBoardSection hero={price} />}
 
       <section className="g-sec g-sec-night" aria-labelledby="g-towns">
         <div className="g-wrap">
