@@ -19,7 +19,7 @@ const CITIES: Record<string, CityContent> = {
     slug: "springfield",
     cityName: "Springfield",
     intro:
-      "Springfield is the Illinois state capital and the second-largest cannabis market in central Illinois. The city has multiple licensed dispensaries spread across the north and south sides, with most concentrated near Veterans Parkway and Stevenson Drive. Customer reviews consistently rank Springfield dispensaries among the highest-rated in downstate Illinois — High Profile and Shangri-La both maintain 4.8-star averages with hundreds of reviews. Springfield's central location makes it a natural hub for buyers from Decatur, Jacksonville, Lincoln, and the rural counties north of St. Louis. Recreational sales are strong here, but Springfield also has one of the higher rates of medical patient registrations in the state — worth knowing if you qualify, since the medical tax rate is dramatically lower.",
+      "Springfield is the Illinois state capital and the second-largest cannabis market in central Illinois. The city has multiple licensed dispensaries spread across the north and south sides, with most concentrated near Veterans Parkway and Stevenson Drive. Customer reviews consistently rank Springfield dispensaries among the highest-rated in downstate Illinois — High Profile maintains a 4.8-star average with hundreds of reviews. Springfield's central location makes it a natural hub for buyers from Decatur, Jacksonville, Lincoln, and the rural counties north of St. Louis. Recreational sales are strong here, but Springfield also has one of the higher rates of medical patient registrations in the state — worth knowing if you qualify, since the medical tax rate is dramatically lower.",
     tips: [
       "Stevenson Drive is the highest dispensary density in town — three locations within a 5-minute drive of each other.",
       "Most Springfield dispensaries open at 9 AM and stay open until 9 PM weekdays, 10 PM Fridays and Saturdays.",
@@ -27,7 +27,7 @@ const CITIES: Record<string, CityContent> = {
     ],
     faq: {
       q: "Which Springfield dispensary has the best deals?",
-      a: "Pricing in Springfield is competitive across all four dispensaries, with regular promotions rotating between stores. High Profile and Shangri-La both run loyalty programs that generate ongoing discounts; Maribis and Ascend run periodic flash sales. Check our live deals page for whatever is active today.",
+      a: "Pricing in Springfield is competitive across its six dispensaries, with regular promotions rotating between stores. High Profile runs a loyalty program that generates ongoing discounts; Maribis and Ascend run periodic flash sales. Check our live deals page for whatever is active today.",
     },
   },
   champaign: {
