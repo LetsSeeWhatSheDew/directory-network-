@@ -2,6 +2,23 @@ import { brand } from "../lib/brand";
 import GoldHome, { GoldFaq } from "./components/gold/GoldHome";
 import { getGoldHome } from "../lib/home/goldData";
 import { getServerLocation } from "../lib/location";
+import { getCheapestBoard, cityCenter, REF_UNITS } from "../lib/menuPrices";
+import { CENTRAL_IL_PUBLIC_CITIES } from "../lib/constants/regions";
+
+// Dollars first (Nov 28): the cheapest eighth / cart / gummies near the
+// visitor's town. Distances run from the same point the deal cards use (the
+// saved GPS point, else the town center), so a store reads the same miles
+// everywhere. No town yet → null, and the hero stays the best deal.
+async function getPriceHero(loc, unitParam) {
+  const town = loc?.city ? CENTRAL_IL_PUBLIC_CITIES.find((c) => c.name.toLowerCase() === loc.city.toLowerCase()) : null;
+  if (!town) return null;
+  const unit = REF_UNITS.includes(unitParam) ? unitParam : "eighth";
+  const point =
+    typeof loc.lat === "number" && typeof loc.lng === "number" ? { lat: loc.lat, lng: loc.lng } : cityCenter(town.slug);
+  if (!point) return null;
+  const board = await getCheapestBoard({ nearCity: town.slug, origin: point }).catch(() => null);
+  return board ? { board, unit, city: town.name } : null;
+}
 
 // Home (Gold Leaf, 2026-11-11): the best deal near you as a coupon, a short
 // row of runners-up, the visual category menu, towns, free alerts, and the
@@ -98,15 +115,17 @@ const WEBSITE_SCHEMA = {
 // dispensaries has lat/lng populated — city-match is the strongest signal
 // we have until the Google Places backfill runs.
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }) {
+  const sp = (await searchParams) || {};
   const [data, loc] = await Promise.all([getGoldHome(), getServerLocation()]);
   const origin = loc ? { city: loc.city, lat: loc.lat ?? null, lng: loc.lng ?? null } : null;
+  const price = await getPriceHero(loc, sp.unit);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_SCHEMA) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_SCHEMA) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }} />
-      <GoldHome data={data} origin={origin} faq={<GoldFaq entries={FAQ_ENTRIES} />} />
+      <GoldHome data={data} origin={origin} price={price} gps={loc?.source === "gps"} faq={<GoldFaq entries={FAQ_ENTRIES} />} />
     </>
   );
 }

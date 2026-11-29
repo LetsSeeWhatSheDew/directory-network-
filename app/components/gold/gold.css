@@ -443,3 +443,27 @@ a.g-line:hover { background: var(--g-cream); }
 .g-season { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--g-gold); color: var(--g-gold-hi); font-weight: 600; font-size: 14px; text-decoration: none; }
 .g-season svg { width: 16px; height: 16px; flex: none; }
 .g-season:hover, .g-season:focus-visible { background: rgba(217,172,79,.12); }
+
+/* -------------------------------------------------------------- dollars first
+   Homepage price coupon (app/components/gold/GoldPrice.tsx): same ticket,
+   a dollar figure instead of a percent, and the store ranking under it. */
+.g-units { justify-content: center; flex-wrap: wrap; overflow: visible; margin: 18px 0 0; padding: 0; }
+.g-units a { display: inline-flex; align-items: baseline; gap: 6px; }
+.g-units a small { font-size: 12px; font-weight: 600; opacity: .75; }
+@media (min-width: 900px) { .g-hero-copy .g-units { justify-content: center; } }
+.g-price { display: flex; align-items: flex-start; grid-column: 1 / -1; }
+.g-price .g-price-sign { margin: .18em 2px 0 0; font-size: clamp(36px, 11vw, 56px); }
+.g-otd { grid-column: 1 / -1; margin: 0; font-size: 14px; font-weight: 600; color: var(--g-ink-2); }
+.g-keep { color: var(--g-forest); background: var(--g-gold-grad); padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.g-ladder-box { max-width: 760px; }
+.g-ladder { list-style: none; margin: 0; padding: 0; }
+.g-ladder .g-line { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.g-ladder-rank { font-family: var(--g-display); font-weight: 700; font-size: 18px; }
+.g-ladder-best .g-ladder-rank { background: var(--g-gold-grad); color: var(--g-ink); }
+.g-ladder-store { display: block; font-weight: 700; font-size: 16px; color: var(--g-forest); text-decoration: none; }
+.g-ladder-sub { display: block; font-size: 13px; font-weight: 500; color: var(--g-ink-2); margin-top: 2px; }
+.g-ladder-cost { text-align: right; display: grid; }
+.g-ladder-cost b { font-size: 22px; color: var(--g-forest); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.g-ladder-cost small { font-size: 12px; font-weight: 700; color: var(--g-ink-2); }
+.g-ladder-best .g-ladder-cost small { color: var(--g-gold-ink); }
+.g-ladder-note { margin: 12px 0 0; font-size: 13px; color: rgba(244,234,213,.75); }

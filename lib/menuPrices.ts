@@ -124,7 +124,7 @@ type MenuRow = {
   raw_payload: { puffprice_ref?: string; listing_slug?: string; source_url?: string } | null;
 };
 
-type ListingRow = { slug: string; name: string | null; city: string | null };
+type ListingRow = { slug: string; name: string | null; city: string | null; lat?: number | null; lng?: number | null };
 
 export type CheapestItem = {
   ref: RefUnit;
@@ -141,7 +141,9 @@ export type CheapestItem = {
   onSale: boolean;
   checkedAt: string;         // ISO — when the store's menu was read
   sourceUrl: string | null;  // the store's own menu page
-  milesFrom?: number;        // set when scoped to a city
+  milesFrom?: number;        // set when scoped to a city or an origin point
+  lat?: number | null;       // the store's own point, when the listing has one
+  lng?: number | null;
 };
 
 export type CheapestBoard = {
@@ -191,7 +193,7 @@ async function readListings(slugs: string[]): Promise<ListingRow[]> {
   if (!slugs.length) return [];
   try {
     const r = await fetch(
-      `${SUPABASE_URL}/rest/v1/master_listings?select=slug,name,city&project_tag=eq.green&is_active=eq.true&slug=in.(${slugs.map(encodeURIComponent).join(",")})`,
+      `${SUPABASE_URL}/rest/v1/master_listings?select=slug,name,city,lat,lng&project_tag=eq.green&is_active=eq.true&slug=in.(${slugs.map(encodeURIComponent).join(",")})`,
       { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 900, tags: ["listings"] } }
     );
     return r.ok ? await r.json() : [];
@@ -205,7 +207,9 @@ async function readListings(slugs: string[]): Promise<ListingRow[]> {
  * store's most recent menu read (within MENU_FRESH_HOURS). With `nearCity`,
  * only stores within NEAR_MILES of that city are included.
  */
-export async function getCheapestBoard(opts: { nearCity?: string } = {}): Promise<CheapestBoard> {
+export async function getCheapestBoard(
+  opts: { nearCity?: string; origin?: { lat: number; lng: number } | null } = {}
+): Promise<CheapestBoard> {
   let rows = await readRows(ANON);
   if ((rows === null || rows.length === 0) && SERVICE) rows = await readRows(SERVICE);
   if (!rows || rows.length === 0) return EMPTY;
@@ -223,8 +227,14 @@ export async function getCheapestBoard(opts: { nearCity?: string } = {}): Promis
   const listings = await readListings([...newestSnap.keys()]);
   const listingBySlug = new Map(listings.map((l) => [l.slug, l]));
 
-  const center = opts.nearCity ? cityCenter(opts.nearCity) : null;
-  if (opts.nearCity && !center) return EMPTY;
+  // With `origin` (a phone's GPS point or a city center), distance runs from
+  // that point to the store's own lat/lng (city center when the store has
+  // none): the same points lib/exhale.ts milesTo uses for deals, so a store
+  // shows the same miles everywhere on a page. Without it, `nearCity` keeps
+  // the older city-center-to-city-center filter the /cheapest pages use.
+  const origin = opts.origin ?? null;
+  const center = origin ? null : opts.nearCity ? cityCenter(opts.nearCity) : null;
+  if (!origin && opts.nearCity && !center) return EMPTY;
 
   const best = new Map<string, CheapestItem>(); // `${ref}|${slug}`
   for (const r of rows) {
@@ -240,7 +250,14 @@ export async function getCheapestBoard(opts: { nearCity?: string } = {}): Promis
     const [lo, hi] = REF_DEF[ref].band;
     if (!(pretax >= lo && pretax <= hi) || !(otd > pretax) || !(regular >= pretax)) continue; // belt and braces
     let milesFrom: number | undefined;
-    if (center) {
+    if (origin) {
+      const p = l.lat != null && l.lng != null && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))
+        ? { lat: Number(l.lat), lng: Number(l.lng) }
+        : cityCenter(citySlugOf(l.city));
+      if (!p) continue;
+      milesFrom = Math.round(milesBetween(origin, p) * 10) / 10;
+      if (milesFrom > NEAR_MILES) continue;
+    } else if (center) {
       const c = cityCenter(citySlugOf(l.city));
       if (!c) continue;
       milesFrom = Math.round(milesBetween(center, c) * 10) / 10;
@@ -262,6 +279,8 @@ export async function getCheapestBoard(opts: { nearCity?: string } = {}): Promis
       checkedAt: r.scraped_at,
       sourceUrl: r.raw_payload?.source_url || null,
       milesFrom,
+      lat: l.lat != null && Number.isFinite(Number(l.lat)) ? Number(l.lat) : null,
+      lng: l.lng != null && Number.isFinite(Number(l.lng)) ? Number(l.lng) : null,
     };
     const k = `${ref}|${slug}`;
     const cur = best.get(k);
@@ -290,6 +309,42 @@ export function storesNearEachCity(board: CheapestBoard): Record<string, number>
     out[c.slug] = n;
   }
   return out;
+}
+
+// Words that stay in capitals when a shouted menu name is re-cased.
+const KEEP_CAPS = new Set(["OG", "GMO", "THC", "CBD", "CBN", "CBG", "AIO", "RSO", "BHO", "FSHO", "GSC", "NGW", "RYTHM", "IL", "XL", "XXL", "LA", "SFV", "MAC", "ZKZ"]);
+// Menu fields that only repeat the category, not the product.
+const GENERIC_PART = /^(flower|cartridge|cart|vape|vape cartridge|pod|edible|edibles|gummies|gummy|pre-?roll|concentrate|indica|sativa|hybrid)$/i;
+const WEIGHT_PART = /^\(?\d+(\.\d+)?\s*(g|mg|oz|gram|grams)\)?$/i;
+
+function recase(s: string): string {
+  if (/[a-z]/.test(s) || !/[A-Z].*[A-Z]/.test(s)) return s; // has lowercase already, or nothing to fix
+  return s.replace(/[A-Za-z0-9'’.]+/g, (w) => {
+    const bare = w.replace(/['’.]/g, "");
+    if (KEEP_CAPS.has(bare)) return w;
+    if (/\d/.test(w)) return w.toLowerCase(); // 10PK -> 10pk
+    return w.charAt(0) + w.slice(1).toLowerCase();
+  });
+}
+
+/** A brand as people say it: "BETTY'S EDDIES" -> "Betty's Eddies"; "RYTHM" stays. */
+export function cleanBrand(brand: string | null | undefined): string | null {
+  const b = String(brand || "").trim();
+  return b ? recase(b) : null;
+}
+
+/**
+ * A menu item name fit to read aloud. Menus pack "BRAND | 3.5G | STRAIN" into
+ * one field and some shout it in capitals. Drops the parts that repeat the
+ * brand, the size or the category, and re-cases all-caps names.
+ */
+export function cleanProduct(name: string | null | undefined, brand?: string | null): string {
+  const raw = String(name || "").trim();
+  if (!raw) return "";
+  const b = String(brand || "").trim().toLowerCase();
+  const parts = raw.split(/\s*\|\s*/).map((p) => p.trim()).filter(Boolean);
+  const kept = parts.filter((p) => !WEIGHT_PART.test(p) && !GENERIC_PART.test(p) && p.toLowerCase() !== b);
+  return recase((kept.length ? kept : parts).join(" · "));
 }
 
 export const money = (n: number) => `$${n.toFixed(2)}`;
