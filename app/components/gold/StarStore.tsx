@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { MAX_STARS, STARS_COOKIE, parseStars, toggleStar } from "../../../lib/stars";
 import { track } from "../../../lib/track";
@@ -21,24 +21,32 @@ function writeStars(list: string[]) {
   } catch {}
 }
 
+const listeners = new Set<() => void>();
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+function notify() {
+  listeners.forEach((fn) => fn());
+}
+
 /** "Add to my stores" toggle. Saved on this phone only (a cookie), so home
  *  opens on these stores' deals next time. No account, no email. */
 export default function StarStore({ slug, name, tone = "dark" }: { slug: string; name: string; tone?: "dark" | "light" }) {
   const router = useRouter();
-  const [on, setOn] = useState(false);
-  const [full, setFull] = useState(false);
-  useEffect(() => {
-    const list = readStars();
-    setOn(list.includes(slug));
-    setFull(!list.includes(slug) && list.length >= MAX_STARS);
-  }, [slug]);
+  // Read the cookie as an external store: "" on the server, the real value after hydration.
+  const raw = useSyncExternalStore(subscribe, () => document.cookie, () => "");
+  const list = raw ? readStars() : [];
+  const on = list.includes(slug);
+  const full = !on && list.length >= MAX_STARS;
 
   const click = () => {
     const next = toggleStar(readStars(), slug);
     writeStars(next);
     const nowOn = next.includes(slug);
-    setOn(nowOn);
-    setFull(false);
+    notify();
     track(nowOn ? "star_add" : "star_remove", { slug });
     router.refresh();
   };
