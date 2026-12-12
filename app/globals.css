@@ -1272,7 +1272,7 @@ h1 em, .bh-h1 em, h2 em {
 .pp-haze, .pp-fireflies, .pp-firefly, .pp-plume, .pp-plume-b { display: none !important; }
 /* Gold Leaf: the Morning Haze photo-less bands become a slim forest band
    with the gold leaf watermark, so legacy pages open like the rest. */
-.pp-band { background: var(--pp-canopy) url("/gold-leaf-band.svg") no-repeat right -40px center / auto 140% !important; max-height: 120px; }
+.pp-band { background: var(--pp-canopy) url("/puffprice-mark-band.svg") no-repeat right -40px center / auto 140% !important; max-height: 120px; }
 .pp-band > div, .bh-haze > *, .hz-sky, .hz-sun, .hz-river, .hz-w, .dk-mist { display: none !important; }
 .bh-band.bh-haze { background: var(--pp-canopy) !important; }
 :root { --pp-haze: #FFFAF0; --pp-haze-border: #E6D8BB; }

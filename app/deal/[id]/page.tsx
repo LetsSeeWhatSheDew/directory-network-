@@ -438,7 +438,7 @@ export default async function DealPage({
         .city{font-size:.85rem;color:var(--pp-muted);font-family:var(--font-body);margin-bottom:22px}
         .city a{color:var(--pp-signal);text-decoration:none}
         .savings-block{background:#F4EAD5;border:0;border-radius:22px;overflow:hidden;padding:24px;margin-bottom:18px}
-        .sv-exhale{position:relative;margin:-24px -24px 18px;padding:28px 24px 22px;border-radius:20px 20px 0 0;background:var(--pp-canopy) url("/gold-leaf-band.svg") no-repeat right -60px top -20px / 200px auto;border-bottom:2px dashed rgba(217,172,79,.5);overflow:hidden}
+        .sv-exhale{position:relative;margin:-24px -24px 18px;padding:28px 24px 22px;border-radius:20px 20px 0 0;background:var(--pp-canopy) url("/puffprice-mark-band.svg") no-repeat right -60px top -20px / 200px auto;border-bottom:2px dashed rgba(217,172,79,.5);overflow:hidden}
         .sv-exhale .sv-label{font-size:12px;letter-spacing:.18em;color:#D9AC4F;font-weight:700}
         .sv-exhale .sv-amt{display:flex;align-items:baseline;gap:8px;color:#F4EAD5;margin:6px 0 10px}
         .sv-exhale .sv-amt b{font-family:var(--font-gold-display),Fraunces,serif;font-variation-settings:"SOFT" 100,"opsz" 144;font-weight:800;font-size:clamp(64px,18vw,88px);line-height:.95;letter-spacing:-.055em}

@@ -26,7 +26,7 @@ export default function NotFound() {
       `}</style>
       <div className="nf-shell">
         <div className="nf-wrap">
-          <img src="/gold-leaf.svg" alt="" width={88} height={88} style={{ display: "block", margin: "0 auto 14px" }} />
+          <img src="/puffprice-mark.svg" alt="" width={88} height={88} style={{ display: "block", margin: "0 auto 14px" }} />
           <div className="nf-eyebrow">404 · Not found</div>
           <h1 className="nf-title">Nothing here. <em>The deals are this way.</em></h1>
           <p className="nf-sub">

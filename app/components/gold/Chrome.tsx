@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PrerollLockup } from "./Mark";
-import { LeafMark, Leaf } from "./Art";
+import { Leaf } from "./Art";
 import CityChip from "./CityChip";
 
 const MENU: [string, string][] = [
@@ -68,8 +68,7 @@ export function GoldFooter() {
     <footer className="g-foot">
       <div className="g-wrap g-foot-in">
         <Link href="/" className="g-logo" aria-label="PuffPrice home">
-          <LeafMark />
-          <b>PuffPrice</b>
+          <PrerollLockup />
         </Link>
         <nav className="g-foot-links" aria-label="Footer">
           {FOOT_LINKS.map(([label, href]) => (

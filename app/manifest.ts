@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Central Illinois cannabis deals, checked every morning.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F6F1E8",
-    theme_color: "#F6F1E8",
+    background_color: "#10291C",
+    theme_color: "#10291C",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/logo-512.png", sizes: "512x512", type: "image/png" },

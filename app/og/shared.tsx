@@ -44,10 +44,10 @@ export async function loadFonts() {
   ];
 }
 
-// The gold leaf from the Nov 10 flyers (public/gold-leaf.svg), inlined for Satori.
+// The gold leaf from the Nov 10 flyers (public/puffprice-mark.svg), inlined for Satori.
 let leafUri = "";
 try {
-  leafUri = `data:image/svg+xml;base64,${readFileSync(join(process.cwd(), "public/gold-leaf.svg")).toString("base64")}`;
+  leafUri = `data:image/svg+xml;base64,${readFileSync(join(process.cwd(), "public/puffprice-mark.svg")).toString("base64")}`;
 } catch {}
 export const LEAF_URI = leafUri;
 

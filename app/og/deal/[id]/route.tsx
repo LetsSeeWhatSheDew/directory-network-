@@ -3,7 +3,7 @@
 //
 // No leaf in this image. Illinois cannabis advertising rules bar pictures of
 // the leaf or bud, and a shared deal link is advertising, so this route does
-// NOT use shared.tsx's Backdrop or Wordmark (both draw public/gold-leaf.svg).
+// NOT use shared.tsx's Backdrop or Wordmark (they once drew the leaf; now the pre-roll mark).
 // Text and the coupon only.
 //
 // Real data only: a deal we can't read (retired, out of scope, bad id) gets a

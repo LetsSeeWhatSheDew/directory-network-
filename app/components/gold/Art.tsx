@@ -1,12 +1,14 @@
-// Gold Leaf art: the signature leaf (from the Nov 10 flyers Matthew approved)
-// and hand-drawn category pictures. Everything is SVG drawn in code: no stock
-// art, no AI images. Colors come from CSS variables so one palette rules all.
+// Gold Leaf art: the signature mark and hand-drawn category pictures.
+// Everything is SVG drawn in code: no stock art, no AI images. Colors come
+// from CSS variables so one palette rules all.
+//
+// Dec 12, 2026: the signature is now the unlit pre-roll with gold "deal" rays
+// (Matthew's pick, option #10). The cannabis leaf is gone: Illinois bars leaf
+// and bud images in cannabis advertising (410 ILCS 705/55-20(a)(6)). The
+// component keeps its old name and props so every page switched at once.
 
-import { leafPaths } from "../../../lib/leaf";
-
-const LEAF = leafPaths();
-
-/** The signature leaf. `tone` picks the treatment. */
+/** The signature mark, drawn large: an unlit pre-roll on a diagonal with
+ *  rays at its rolled end. `tone` picks the treatment. */
 export function Leaf({
   tone = "gold",
   className,
@@ -16,13 +18,15 @@ export function Leaf({
   className?: string;
   title?: string;
 }) {
-  const id = `lf-${tone}`;
-  const fill =
+  const id = `pr-${tone}`;
+  const body =
     tone === "gold" ? `url(#${id})` : tone === "cream" ? "var(--g-cream)" : tone === "ghost" ? "currentColor" : "none";
-  const stroke = tone === "line" ? "var(--g-gold)" : "none";
+  const end = tone === "gold" ? "#b3812c" : tone === "cream" ? "var(--g-gold)" : tone === "ghost" ? "currentColor" : "none";
+  const line = tone === "line" ? "var(--g-gold)" : "none";
+  const ray = tone === "ghost" ? "currentColor" : "var(--g-gold)";
   return (
     <svg
-      viewBox="40 60 920 900"
+      viewBox="0 0 100 100"
       className={className}
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : true}
@@ -30,38 +34,42 @@ export function Leaf({
     >
       {tone === "gold" && (
         <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={id} x1="0" y1="1" x2="1" y2="0">
             <stop offset="0" stopColor="#f8e3a1" />
-            <stop offset=".42" stopColor="#d9ac4f" />
-            <stop offset=".7" stopColor="#b3812c" />
-            <stop offset="1" stopColor="#7d5a1d" />
+            <stop offset=".55" stopColor="#e6c272" />
+            <stop offset="1" stopColor="#d9ac4f" />
           </linearGradient>
         </defs>
       )}
-      <g fill={fill} stroke={stroke} strokeWidth={tone === "line" ? 5 : 0} strokeLinejoin="round">
-        {LEAF.leaflets.map((d, i) => (
-          <path key={i} d={d} />
-        ))}
+      <g transform="rotate(-40 50 54)">
+        <path
+          d="M8 57.4c.3-1.7 1.5-2.7 3.3-2.9L80 44.6l2.6 17.3L11.6 60.9c-2 0-3.4-1.4-3.6-3.5Z"
+          fill={body}
+          stroke={line}
+          strokeWidth={tone === "line" ? 2 : 0}
+          strokeLinejoin="round"
+        />
+        <ellipse cx="81.3" cy="53.2" rx="5.2" ry="8.8" transform="rotate(-9 81.3 53.2)" fill={end} stroke={line} strokeWidth={tone === "line" ? 2 : 0} />
+        {tone !== "line" && (
+          <path
+            d="M81.5 53.5c.8-.3 1.1-1.3.4-1.8-.8-.7-2.2-.2-2.4.9-.3 1.4.9 2.7 2.4 2.6 1.8-.1 2.9-1.9 2.6-3.6-.3-2-2.3-3.3-4.2-2.9"
+            fill="none"
+            stroke={tone === "gold" ? "rgba(40,28,8,.55)" : "rgba(0,0,0,.25)"}
+            strokeWidth={1.3}
+            strokeLinecap="round"
+          />
+        )}
       </g>
-      <path
-        d={LEAF.stem}
-        fill="none"
-        stroke={tone === "line" ? "var(--g-gold)" : fill}
-        strokeWidth={tone === "line" ? 7 : 11}
-        strokeLinecap="round"
-      />
-      {tone !== "line" && (
-        <g stroke={tone === "gold" ? "rgba(60,40,10,.38)" : "rgba(0,0,0,.18)"} strokeWidth={3.2} strokeLinecap="round" fill="none">
-          {LEAF.veins.map((d, i) => (
-            <path key={i} d={d} />
-          ))}
-        </g>
-      )}
+      <g stroke={ray} strokeWidth={4.2} strokeLinecap="round">
+        <path d="M71 10.5l2.4-7" />
+        <path d="M81.5 16l6.6-4.4" />
+        <path d="M86 27h8" />
+      </g>
     </svg>
   );
 }
 
-/** Small leaf mark for the wordmark. */
+/** Small mark for tight spots (footer wordmark). */
 export function LeafMark({ className }: { className?: string }) {
   return <Leaf tone="gold" className={className} />;
 }
