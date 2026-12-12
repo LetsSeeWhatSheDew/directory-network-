@@ -1,8 +1,11 @@
 // app/green-wednesday/page.tsx — the Green Wednesday hub (Wed, Nov 25, 2026:
 // the day before Thanksgiving). Before the day it helps people plan and
-// surfaces any deal a store has already announced for it; on the day it
-// becomes the full list, biggest everyday saving first, with out-the-door
-// prices where the store posts one. Real deals only, from the live view.
+// surfaces any deal a store has already announced for it; on the day (and
+// through Black Friday weekend) it becomes the full list, biggest everyday
+// saving first, with out-the-door prices where the store posts one. After
+// that it says the day has passed, gives next year's date and shows today's
+// best deals; it never promises a morning that's gone. Dates: lib/events.ts.
+// Real deals only, from the live view.
 import type { Metadata } from "next";
 import Link from "next/link";
 import GuideShell from "../components/GuideShell";
@@ -14,19 +17,28 @@ import { watchesAvailable } from "../../lib/dealWatch";
 import { CENTRAL_IL_CITIES, CENTRAL_IL_PUBLIC_CITIES } from "../../lib/constants/regions";
 import { capPerStore, STORE_CAP } from "../../lib/storeCap";
 import { brand } from "../../lib/brand";
+import { eventById, eventPhase, daysUntil, nextOccurrence, dateLabelOf } from "../../lib/events";
 import { amountOf, isConditional, needsQuantity, saveLabel, storeName, cleanDealTitle, type ExDeal } from "../../lib/exhale";
 
 export const revalidate = 900;
 
-const DAY = "2026-11-25";
-const DAY_LABEL = "Wednesday, November 25, 2026";
+const EV = eventById("green-wednesday-2026")!;
+const DAY = EV.date;
+const DAY_LABEL = EV.dateLabel;
+/** The holiday list stays up Green Wednesday through Black Friday weekend (Nov 25-30). */
+const HOLD_DAYS = 5;
+const NEXT_LABEL = dateLabelOf(nextOccurrence(EV));
 
-export const metadata: Metadata = {
-  title: "Green Wednesday 2026 Dispensary Deals in Central Illinois",
-  description:
-    "Green Wednesday is Wednesday, Nov. 25, 2026, the day before Thanksgiving. Every Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield dispensary deal on one page, checked on each store's own site.",
-  alternates: { canonical: `${brand.url}/green-wednesday` },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const past = eventPhase(EV, new Date(), HOLD_DAYS) === "past";
+  return {
+    title: "Green Wednesday 2026 Dispensary Deals in Central Illinois",
+    description: past
+      ? `Green Wednesday 2026 was Nov. 25. The next one is ${NEXT_LABEL}, the day before Thanksgiving. Until then, today's best Central Illinois dispensary deals, checked on each store's own site.`
+      : "Green Wednesday is Wednesday, Nov. 25, 2026, the day before Thanksgiving. Every Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield dispensary deal on one page, checked on each store's own site.",
+    alternates: { canonical: `${brand.url}/green-wednesday` },
+  };
+}
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
 const ANON =
@@ -47,39 +59,41 @@ async function getDeals(): Promise<(ExDeal & { deal_id: string })[]> {
   }
 }
 
-function daysUntil(): number {
-  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Chicago" }));
-  const day = new Date(`${DAY}T00:00:00`);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((day.getTime() - today.getTime()) / 86400000);
-}
-
 export default async function GreenWednesdayPage() {
   const all = await getDeals();
-  const n = daysUntil();
+  const n = daysUntil(EV);
   // The full live list stays up from Green Wednesday through Black Friday
   // weekend (Nov 25-30): stores run their holiday sales all weekend.
-  const isDay = n <= 0 && n >= -5;
-  const isWeekend = n < 0 && n >= -5;
+  const phase = eventPhase(EV, new Date(), HOLD_DAYS);
+  const isDay = phase === "today" || phase === "after";
+  const isWeekend = phase === "after";
+  const past = phase === "past";
   const announced = all.filter((d) => /green\s*wednesday|thanksgiving|black\s*friday|turkey/i.test(`${d.deal_title || ""} ${(d as { deal_description?: string }).deal_description || ""}`));
   const everyday = all
     .filter((d) => amountOf(d) && !isConditional(d))
     .sort((a, b) => (needsQuantity(a) ? 1 : 0) - (needsQuantity(b) ? 1 : 0) || amountOf(b)!.value - amountOf(a)!.value);
   // Fairness: a store can take at most STORE_CAP.cityList rows of the list
   // and STORE_CAP.shortList of the 5-row preview; its store page has the rest.
-  const cappedList = capPerStore(isDay ? everyday : announced, STORE_CAP.cityList);
+  const cappedList = capPerStore(isDay ? everyday : past ? [] : announced, STORE_CAP.cityList);
   const list = cappedList.kept;
   const preview = capPerStore(everyday, STORE_CAP.shortList).kept.slice(0, 5);
 
   const faq = [
-    { q: "When is Green Wednesday 2026?", a: `${DAY_LABEL}, the day before Thanksgiving.` },
-    {
-      q: "Can PuffPrice email me on Green Wednesday?",
-      a: "Yes. Leave your email on this page and we'll send one email the morning of Green Wednesday with the best deals we find, near your city if you pick one. It's the only one; nothing else follows unless you sign up for it.",
-    },
+    past
+      ? { q: "When is the next Green Wednesday?", a: `${NEXT_LABEL}, the day before Thanksgiving. Green Wednesday 2026 was ${DAY_LABEL}.` }
+      : { q: "When is Green Wednesday 2026?", a: `${DAY_LABEL}, the day before Thanksgiving.` },
+    past
+      ? {
+          q: "Can PuffPrice email me deals?",
+          a: "Yes. Our free Monday report has the best deals in your city every week. One email a week, unsubscribe in a click.",
+        }
+      : {
+          q: "Can PuffPrice email me on Green Wednesday?",
+          a: "Yes. Leave your email on this page and we'll send one email the morning of Green Wednesday with the best deals we find, near your city if you pick one. It's the only one; nothing else follows unless you sign up for it.",
+        },
     {
       q: "Where can I find Green Wednesday dispensary deals near Peoria?",
-      a: "On this page. The morning of Green Wednesday we check every Central Illinois dispensary's own website and list every deal we find, biggest saving first, with the price after tax where the store posts a price.",
+      a: (past ? `On this page. The morning of the next Green Wednesday (${NEXT_LABEL})` : "On this page. The morning of Green Wednesday") + " we check every Central Illinois dispensary's own website and list every deal we find, biggest saving first, with the price after tax where the store posts a price.",
     },
   ];
   const jsonLd = [
@@ -105,15 +119,21 @@ export default async function GreenWednesdayPage() {
   return (
     <GuideShell
       crumbs={[{ href: "/deals/all", label: "Deals" }]}
-      eyebrow={`Green Wednesday · ${isWeekend ? "Black Friday weekend" : isDay ? "today" : n > 0 ? `${n} day${n === 1 ? "" : "s"} away` : "Nov 25, 2026"}`}
+      eyebrow={`Green Wednesday · ${isWeekend ? "Black Friday weekend" : isDay ? "today" : n > 0 ? `${n} day${n === 1 ? "" : "s"} away` : `next: ${NEXT_LABEL.replace(/^\w+, /, "")}`}`}
       title="Green Wednesday in Central Illinois"
       lede={
+        past ? (
+          <>
+            Green Wednesday 2026 was <b>{DAY_LABEL}</b>, the day before Thanksgiving. The next one is <b>{NEXT_LABEL}</b>. Until then, here are today&apos;s best deals from the stores&apos; own sites.
+          </>
+        ) : (
         <>
           Green Wednesday is <b>{DAY_LABEL}</b>, the day before Thanksgiving. A lot of dispensaries save their biggest fall sales for it.
           {isDay
             ? " Here's every deal we found on the stores' own sites this morning, biggest saving first."
             : " That morning we'll check every Central Illinois store's own site and put every deal on this page, biggest saving first, with the price after tax where a store posts one. Bookmark it. You won't have to open twenty tabs."}
         </>
+        )
       }
       jsonLd={jsonLd}
     >
@@ -140,6 +160,14 @@ export default async function GreenWednesdayPage() {
         </div>
       )}
 
+      {past && preview.length > 0 && (
+        <>
+          <h2 className="gp-h2">The best deals today</h2>
+          <div className="gp-list">{preview.map((d) => <Row key={d.deal_id} d={d} />)}</div>
+          <p className="gp-note"><Link href="/deals/all">Every deal live today</Link> · <Link href="/sale-days">Upcoming sale days</Link></p>
+        </>
+      )}
+
       {list.length > 0 ? (
         <>
           <h2 className="gp-h2">{isDay ? `${isWeekend ? "Every deal this holiday weekend" : "Every deal today"} · ${everyday.length}` : "Announced early"}</h2>
@@ -147,7 +175,7 @@ export default async function GreenWednesdayPage() {
           <div className="gp-list">{list.map((d) => <Row key={d.deal_id} d={d} />)}</div>
           <StoreOverflowLinks stores={cappedList.overflow} />
         </>
-      ) : !isDay ? (
+      ) : !isDay && !past ? (
         <p className="gp-note" style={{ marginTop: 18 }}>No store has announced a Green Wednesday deal yet. The first one that does shows up here.</p>
       ) : null}
 
@@ -161,7 +189,7 @@ export default async function GreenWednesdayPage() {
 
       <div className="gw-panel">
         <b className="t">Get it in your inbox</b>
-        <p>Our free Monday report has the best deals in your city every week, including the week of Green Wednesday. One email, unsubscribe in a click.</p>
+        <p>Our free Monday report has the best deals in your city every week{past ? "" : ", including the week of Green Wednesday"}. One email, unsubscribe in a click.</p>
         <WeeklySignup tone="light" />
       </div>
 
@@ -180,7 +208,7 @@ export default async function GreenWednesdayPage() {
         ))}
       </nav>
 
-      {!isDay && preview.length > 0 && (
+      {!isDay && !past && preview.length > 0 && (
         <>
           <h2 className="gp-h2">Can&apos;t wait? The best deals today</h2>
           <div className="gp-list">{preview.map((d) => <Row key={d.deal_id} d={d} />)}</div>

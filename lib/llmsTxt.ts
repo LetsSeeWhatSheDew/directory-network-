@@ -30,6 +30,7 @@ Coverage is the 12 Central Illinois cities only: the ${CENTRAL_IL_PUBLIC_CITIES.
 - [Cheapest eighth, cart and gummies today](${u}/cheapest): lowest out-the-door menu price per store for 3.5g flower, a 1g vape cartridge and 100mg gummies, read twice a day from each store's own online menu (same size, any brand; never an average). Per city: ${u}/cheapest/<city>
 - [Out-the-door prices](${u}/out-the-door): today's deals with Illinois cannabis excise and local sales tax added
 - [Illinois cannabis tax calculator](${u}/illinois-cannabis-tax-calculator) and [how the tax works](${u}/illinois-cannabis-tax)
+- [Central Illinois Cannabis Price Check](${u}/price-check): monthly, frozen snapshot of the typical (median store) and cheapest out-the-door price for an eighth, a 1g cart and 100mg gummies, town by town, with the stores read and the method. Each month: ${u}/price-check/<yyyy-mm>
 - [Price watch](${u}/price-watch): email alert when the cheapest eighth, 1g cart or 100mg gummies at a chosen store drops (out-the-door, from the store's own menu)
 
 ## On the way (deals along a drive)
@@ -37,6 +38,7 @@ Coverage is the 12 Central Illinois cities only: the ${CENTRAL_IL_PUBLIC_CITIES.
 ${COMMON_PAIRS.map(([a, b]) => `- [${routeCity(a)!.name} to ${routeCity(b)!.name}](${u}/route/${pairSlug(a, b)})`).join("\n")}
 
 ## Sale days
+- [All sale days](${u}/sale-days): dates, soonest first
 ${SALE_EVENTS.map((e) => `- [${e.name}, ${e.dateLabel}](${u}${e.path}): every Central Illinois deal that morning; announced deals before`).join("\n")}
 
 ## Ways to buy

@@ -176,7 +176,11 @@ type SlimRow = Omit<MenuRow, "raw_payload" | "dispensary_id" | "raw_sale_price">
   src: string | null;
 };
 
-async function readRows(key: string): Promise<MenuRow[] | null> {
+// Dec 12: the view now sits near the statement timeout, so a page can fail
+// on one try and pass on the next. Each page gets one retry. With `strict`
+// (the monthly Price Check), a page that still fails voids the whole read:
+// a frozen snapshot must not silently miss stores.
+async function readRows(key: string, strict = false): Promise<MenuRow[] | null> {
   const since = new Date(Math.ceil((Date.now() - MENU_FRESH_HOURS * HOUR) / HOUR) * HOUR).toISOString();
   const base =
     `${SUPABASE_URL}/rest/v1/latest_menu_items` +
@@ -186,7 +190,9 @@ async function readRows(key: string): Promise<MenuRow[] | null> {
     `&scraped_at=gte.${encodeURIComponent(since)}` +
     `&price_out_the_door=not.is.null` +
     `&order=snapshot_id.asc,raw_name.asc,raw_weight.asc,price_out_the_door.asc`;
-  const page = async (n: number, count = false): Promise<{ rows: SlimRow[]; total: number | null } | null> => {
+  const page = async (n: number, count = false): Promise<{ rows: SlimRow[]; total: number | null } | null> =>
+    (await pageOnce(n, count)) ?? (await pageOnce(n, count));
+  const pageOnce = async (n: number, count = false): Promise<{ rows: SlimRow[]; total: number | null } | null> => {
     const r = await fetch(`${base}&limit=${PAGE}&offset=${n * PAGE}`, {
       headers: { apikey: key, Authorization: `Bearer ${key}`, ...(count ? { Prefer: "count=exact" } : {}) },
       next: { revalidate: 900, tags: ["menu-prices"] },
@@ -211,13 +217,15 @@ async function readRows(key: string): Promise<MenuRow[] | null> {
     const pages = Math.min(MAX_PAGES, first.total != null ? Math.ceil(first.total / PAGE) : MAX_PAGES);
     if (first.total != null) {
       const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) => page(i + 1)));
+      if (strict && rest.some((p) => !p)) return null;
       for (const p of rest) if (p) out.push(...p.rows.map(toRow));
+      if (strict && out.length !== first.total) return null;
       return out;
     }
     // No count came back: the old way, one page at a time until a short one.
     for (let n = 1; n < pages; n++) {
       const p = await page(n);
-      if (!p) break;
+      if (!p) { if (strict) return null; break; }
       out.push(...p.rows.map(toRow));
       if (p.rows.length < PAGE) break;
     }
@@ -246,10 +254,10 @@ async function readListings(slugs: string[]): Promise<ListingRow[]> {
  * only stores within NEAR_MILES of that city are included.
  */
 export async function getCheapestBoard(
-  opts: { nearCity?: string; origin?: { lat: number; lng: number } | null } = {}
+  opts: { nearCity?: string; origin?: { lat: number; lng: number } | null; strict?: boolean } = {}
 ): Promise<CheapestBoard> {
-  let rows = await readRows(ANON);
-  if ((rows === null || rows.length === 0) && SERVICE) rows = await readRows(SERVICE);
+  let rows = await readRows(ANON, opts.strict);
+  if ((rows === null || rows.length === 0) && SERVICE) rows = await readRows(SERVICE, opts.strict);
   if (!rows || rows.length === 0) return EMPTY;
 
   // Only each store's newest snapshot: an item missing from the latest read
