@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import GuideShell from "../../components/GuideShell";
 import { brand } from "../../../lib/brand";
+import { greenWednesdayState } from "../../../lib/greenWednesday";
 import {
   getLiveDeals, getObservations, getMarketDays, getRegionStores,
   weekdaysInTitle, normalizeWeekday, weekdayOfDay, fmtDay, todayCT, todayIsoCT,
@@ -113,7 +114,7 @@ export default async function BestDayPage() {
     { q: "What day do Central Illinois dispensaries have the best deals?", a: quick },
     { q: "Do Central Illinois dispensaries do daily specials like Munchie Monday or Wax Wednesday?", a: withDeals.length ? `A few do. On stores' own sites we've seen: ${withDeals.map((r) => `${r.w}: ${r.deals.map((d) => `${d.title} at ${d.store} (last seen ${fmtDay(d.lastSeen)})`).join("; ")}`).join(". ")}.` : "We haven't seen a standing weekday special on any Central Illinois store's own site yet." },
     { q: "Where does this data come from?", a: `From PuffPrice's own log. Every day we check each Central Illinois dispensary's website and record every deal we see. Deals from aggregator sites are left out. Daily logging started ${fmtDay(DAILY_LOG_START)}; before that, only the first and last time we saw a deal were kept.` },
-    { q: "Is there a big sale day coming up?", a: "Green Wednesday, the day before Thanksgiving (Nov 25, 2026), is when a lot of dispensaries run their biggest fall sales. We list every Central Illinois deal that morning." },
+    { q: "Is there a big sale day coming up?", a: `Green Wednesday, the day before Thanksgiving (${greenWednesdayState().nextDateLabel.replace(/^Wednesday, /, "")}), is when a lot of dispensaries run their biggest fall sales. We list every Central Illinois deal that morning.` },
   ];
 
   return (
@@ -177,7 +178,7 @@ export default async function BestDayPage() {
         <li>Check <Link href="/out-the-door">out-the-door prices</Link>. Illinois taxes add a lot at the register, and a smaller discount in a lower-tax town can win.</li>
         <li>Ask about <Link href="/guides/dispensary-first-time-discounts-central-illinois">first-time, veteran and senior discounts</Link>. They often beat the posted deal.</li>
         <li>Medical card holders pay far less tax. See <Link href="/guides/illinois-medical-cannabis-card-2026">whether a card is worth it</Link>.</li>
-        <li>Mark <Link href="/green-wednesday">Green Wednesday</Link> (Nov 25, 2026) on your calendar.</li>
+        <li>Mark <Link href="/green-wednesday">Green Wednesday</Link> ({greenWednesdayState().nextDateLabel.replace(/^Wednesday, /, "")}) on your calendar.</li>
       </ul>
 
       <FaqBlock faqs={faqs} />
