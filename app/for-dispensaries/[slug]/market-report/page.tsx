@@ -5,6 +5,9 @@
 // Every number comes from a live table (deal_observations, deals, the menu
 // reader's latest_menu_items via getCheapestBoard) or from lib/searchDemand.ts
 // (Search Console, copied by hand with its date). Missing data says so.
+//
+// Private: opens only from the store's signed link (?k=…[&e=…],
+// lib/storeLink.ts); anything else gets LockedReport and no data.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Host_Grotesk } from "next/font/google";
@@ -12,8 +15,11 @@ import { getRegionStores, type RegionStore } from "../../../../lib/waysToBuy";
 import { getCheapestBoard, REF_DEF, REF_UNITS, money, citySlugOf, type CheapestItem } from "../../../../lib/menuPrices";
 import { cityCenter, milesBetween } from "../../../../lib/cityProfiles";
 import { CITY_IMPRESSIONS, SEARCH_WINDOW, TOP_SEARCHES } from "../../../../lib/searchDemand";
+import { verifyStoreLink, firstParam } from "../../../../lib/storeLink";
+import LockedReport from "../../LockedReport";
 
-export const revalidate = 3600;
+// Per request: the page depends on the link's signature.
+export const dynamic = "force-dynamic";
 
 const sans = Host_Grotesk({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--mr-sans" });
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -22,7 +28,7 @@ const RADIUS = 15;
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const store = (await getRegionStores()).find((s) => s.slug === slug);
-  return { title: store ? `Market report: ${nice(store)}` : "Market report", robots: { index: false, follow: false } };
+  return { title: store ? `Market report: ${nice(store)}` : "Market report", robots: { index: false, follow: false }, referrer: "same-origin" };
 }
 
 const nice = (s: Pick<RegionStore, "name" | "city">) => {
@@ -49,8 +55,16 @@ function median(xs: number[]) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-export default async function MarketReport({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export default async function MarketReport({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const access = await verifyStoreLink(slug, firstParam(sp.k), firstParam(sp.e));
+  if (access !== "ok") return <LockedReport slug={slug} result={access} />;
   const stores = await getRegionStores();
   const store = stores.find((s) => s.slug === slug);
   if (!store) notFound();

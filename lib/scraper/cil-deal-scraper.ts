@@ -709,7 +709,10 @@ export function planDuplicateRetirements(
  * can't see JS menus), and vice versa. In BOTH modes only stores that were
  * read cleanly this run (no fetch_error: not a failed read, timeout, rate
  * limit or skip) can lose deals — a Cloudflare challenge or a dead page never
- * retires anything.
+ * retires anything. Deals a store posted itself (source='store_submitted',
+ * approved at /admin/submissions) are never retired by a scrape: we didn't
+ * read them on the site, so not finding them there proves nothing. They end
+ * at their expiry date or by hand.
  */
 export function planRetirements(
   existing: ExistingDeal[],
@@ -722,6 +725,7 @@ export function planRetirements(
       e.is_active &&
       e.source !== "leafly" &&
       e.source !== "weedmaps" &&
+      e.source !== "store_submitted" &&
       loadedOk.has(e.listing_slug) &&
       (source === "website_rendered" ? e.source === "website_rendered" : e.source !== "website_rendered") &&
       e.status_reason !== "not_seen_last_scrape" &&

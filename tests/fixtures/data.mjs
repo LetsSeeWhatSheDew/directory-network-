@@ -305,8 +305,31 @@ export function buildTables(nowMs = Date.now()) {
     ...(i === 2 ? [{ id: id(9501 + i * 2), deal_id: d.id, listing_slug: d.listing_slug, reason: "expired", created_at: ago(30), project_tag: "green" }] : []),
   ]);
 
+  // Store owners asking for their listing (/claim → /admin/claims).
+  const listing_claims = [
+    { id: id(9600), listing_slug: "noxx-east-peoria", claimant_name: "Pat Example", claimant_role: "General manager", claimant_email: "pat@store.example", claimant_phone: "(309) 555-0100", verification_method: "phone_call", message: "Please send our report.", status: "pending", created_at: ago(3) },
+    { id: id(9601), listing_slug: "_generic_unclaimed_", claimant_name: "Sam Example", claimant_role: "Owner", claimant_email: "sam@store.example", claimant_phone: null, verification_method: "email_reply", message: "Store: Example Cannabis, Pekin", status: "contacted", created_at: ago(50) },
+  ];
+
+  // Store-posted deals waiting for review (/deals/submit, /dispensary/submit-deal → /admin/submissions).
+  const deal_submissions_pending = [
+    { id: id(9700), dispensary_slug: "noxx-east-peoria", dispensary_name: "NOXX East Peoria", dispensary_city: "East Peoria", submitter_email: "pat@store.example", submitter_role: "other", deal_title: "25% off all pre-rolls", deal_description: "Fridays", category: "pre-roll", brand: null, weight_grams: 1, mg_thc: null, count: null, regular_price_usd: null, sale_price_usd: null, price_per_gram_computed: null, price_per_mg_computed: null, price_per_unit_computed: null, is_recurring: true, recurring_days: ["fri"], source_url: null, notes: "via /dispensary/submit-deal\ndiscount: percent 25\nunit: 1g", submitted_at: ago(2) },
+    { id: id(9701), dispensary_slug: null, dispensary_name: "Example Cannabis", dispensary_city: "Pekin", submitter_email: "sam@store.example", submitter_role: "owner", deal_title: "$5 off eighths", deal_description: null, category: "flower", brand: null, weight_grams: 3.5, mg_thc: null, count: null, regular_price_usd: 40, sale_price_usd: 35, price_per_gram_computed: 10, price_per_mg_computed: null, price_per_unit_computed: null, is_recurring: false, recurring_days: null, source_url: null, notes: null, submitted_at: ago(5) },
+  ];
+
+  const deal_submissions = deal_submissions_pending.map(({ dispensary_name, dispensary_city, ...r }) => ({
+    ...r,
+    dispensary_name_freetext: r.dispensary_slug ? null : dispensary_name,
+    dispensary_city_freetext: r.dispensary_slug ? null : dispensary_city,
+    approved: false,
+    rejected_at: null,
+  }));
+
   return {
     deal_reports,
+    listing_claims,
+    deal_submissions,
+    deal_submissions_pending,
     master_listings: listings,
     listing_hours: hours,
     deals,

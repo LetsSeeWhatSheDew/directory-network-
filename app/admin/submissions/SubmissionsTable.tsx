@@ -22,6 +22,7 @@ export type Submission = {
   price_per_mg_computed: number | null;
   price_per_unit_computed: number | null;
   source_url: string | null;
+  notes?: string | null;
   submitted_at: string;
 };
 
@@ -95,7 +96,7 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
         setDecisions((d) => ({ ...d, [id]: { state: "done", ok: false, message: body.error ?? `HTTP ${res.status}` } }));
         return;
       }
-      setDecisions((d) => ({ ...d, [id]: { state: "done", ok: true, message: `Approved → deal ${body.deal_id ?? ""}` } }));
+      setDecisions((d) => ({ ...d, [id]: { state: "done", ok: true, message: `Live as store_submitted → deal ${body.deal_id ?? ""}` } }));
     } catch (e) {
       setDecisions((d) => ({ ...d, [id]: { state: "done", ok: false, message: (e as Error).message } }));
     }
@@ -182,6 +183,14 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
                         {r.deal_description.slice(0, 120)}
                         {r.deal_description.length > 120 ? "…" : ""}
                       </div>
+                    )}
+                    {r.notes && (
+                      <div style={{ color: "#6b7280", fontSize: "0.72rem", maxWidth: 280, whiteSpace: "pre-wrap", marginTop: 4 }}>
+                        {r.notes.slice(0, 240)}
+                      </div>
+                    )}
+                    {!r.dispensary_slug && (
+                      <div style={{ color: "#b45309", fontSize: "0.72rem", marginTop: 4 }}>Not linked to a listing: can&apos;t be approved</div>
                     )}
                   </Td>
                   <Td>{r.brand ?? "—"}</Td>
