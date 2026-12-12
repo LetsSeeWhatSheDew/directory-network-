@@ -293,8 +293,8 @@ export async function generateMetadata({
     return { robots: { index: false, follow: false } };
   }
 
-  const title = listing.meta_title ||
-    `${listing.name} — Current Deals & Directions | PuffPrice`;
+  // The root layout's title.template adds " | PuffPrice".
+  const title = (listing.meta_title || `${listing.name} — Current Deals & Directions`).replace(/\s*[|—-]\s*PuffPrice\s*$/i, "");
   const description = listing.meta_description ||
     stripRatingClaims(listing.short_description) ||
     `Current deals and directions for ${listing.name}. Save on cannabis in ${listing.city}, IL.`;

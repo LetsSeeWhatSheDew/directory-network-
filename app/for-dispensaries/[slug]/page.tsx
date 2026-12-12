@@ -14,7 +14,7 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmr
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  return { title: "Store deal report | PuffPrice", robots: { index: false, follow: true }, alternates: { canonical: `${brand.url}/for-dispensaries/${slug}` } };
+  return { title: "Store deal report", robots: { index: false, follow: true }, alternates: { canonical: `${brand.url}/for-dispensaries/${slug}` } };
 }
 
 type Obs = { deal_id: string; event: string; observed_day: string; title: string | null; discount_pct: number | null };
