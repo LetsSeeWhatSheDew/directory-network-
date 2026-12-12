@@ -14,6 +14,7 @@ import { estimateSavings, formatSavingsDollars } from "../../../lib/dealScoring"
 import { visitDispensaryHref } from "../../../lib/links";
 import { displayDispensaryName } from "../../../lib/dispensaryName";
 import ShareDealButton from "../../components/ShareDealButton";
+import UsedDealButton from "../../components/UsedDealButton";
 import DealFreshnessBadge from "../../components/DealFreshnessBadge";
 import { isNewDeal } from "../../../lib/newDeals";
 import ReportIssueLink from "../../components/ReportIssueLink";
@@ -573,6 +574,13 @@ export default async function DealPage({
               variant="block"
             />
           </div>
+          <UsedDealButton
+            dealId={id}
+            store={disp}
+            title={headline}
+            dollars={dollars}
+            pct={exAmt?.kind === "percent" && !exAmt.upTo ? exAmt.value : null}
+          />
           <Link href={`/dispensary/${deal.listing_slug}`} className="secondary">
             See full {disp} profile
           </Link>
