@@ -143,7 +143,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
               </div>
             )}
           </div>
-          <a className="g-btn" href={directionsHref(deal)} target="_blank" rel="noopener noreferrer">
+          <a className="g-btn" href={directionsHref(deal)} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="best_ticket">
             Take me there <Arrow />
           </a>
         </div>
@@ -163,7 +163,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
   const isPct = a.kind === "percent";
   const br = brandOf(deal);
   return (
-    <Link className={`g-mini${br ? " g-branded" : ""}`} style={br?.style} href={storeHref(deal)}>
+    <Link className={`g-mini${br ? " g-branded" : ""}`} style={br?.style} href={storeHref(deal)} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="mini_ticket">
       {br && <Watermark />}
       <div className="g-mini-top">
         <div className="g-mini-save g-display">
@@ -249,7 +249,7 @@ export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: str
     </>
   );
   return href ? (
-    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={href}>{inner}</Link>
+    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={href} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="deal_line">{inner}</Link>
   ) : (
     <div className={`g-line${art ? "" : " g-line-noart"}`}>{inner}</div>
   );
