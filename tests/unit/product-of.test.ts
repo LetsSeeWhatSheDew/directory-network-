@@ -24,3 +24,9 @@ test("closestList puts the nearest store first, one deal per store", () => {
   const out = closestList(deals, 4, { city: "Peoria", lat: 40.7714, lng: -89.655 });
   assert.deepEqual(out.map((d) => d.deal_id), ["c", "a"]);
 });
+
+test("productOf keeps real product names intact", () => {
+  assert.equal(t("50% off Incredibles 100mg 1:1 THC:CBG Gummies"), "Incredibles 100mg 1:1 THC:CBG Gummies");
+  assert.equal(t("40% off Pumpkin Bites"), "Pumpkin Bites");
+  assert.equal(t("12 Days of Christmas: 35% off Enliven edibles"), "Enliven edibles");
+});
