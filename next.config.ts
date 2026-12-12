@@ -101,6 +101,11 @@ const nextConfig: NextConfig = {
       { source: "/best-deals/morton", destination: "/city/east-peoria", permanent: true },
       { source: "/best-deals/washington", destination: "/city/east-peoria", permanent: true },
       { source: "/best-deals/:city", destination: "/city/:city", permanent: true },
+      // One deal-submission flow: /deals/submit → deal_submissions → the
+      // /admin/submissions approve/reject queue. The old form wrote inactive
+      // rows straight into deals, where no review screen ever showed them.
+      { source: "/dispensary/submit-deal", destination: "/deals/submit", permanent: true },
+      { source: "/dispensary/submit-deal/:path*", destination: "/deals/submit", permanent: true },
     ];
   },
 };

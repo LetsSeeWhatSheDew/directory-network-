@@ -1,11 +1,8 @@
 // app/deals/submit/page.tsx
 // Dispensary-facing deal submission form. Public, no account required.
 // Spec: docs/handoffs/deal-submission-ui-spec-20260421.md
-// Writes: app/api/deals/submit/route.ts → deal_submissions table.
-//
-// The underlying table (sql/migrations/2026-04-21-deal-submissions.sql)
-// is NOT YET APPLIED — until Matthew runs the migration, the API route
-// returns 503 and the form surfaces a friendly "coming soon" notice.
+// Writes: app/api/deals/submit/route.ts → deal_submissions table →
+// /admin/submissions review queue. /dispensary/submit-deal 308s here.
 
 import type { Metadata } from "next";
 import Link from "next/link";

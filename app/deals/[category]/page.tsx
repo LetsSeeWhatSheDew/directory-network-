@@ -598,7 +598,7 @@ export default async function DealsPage({
               )}
               <p className="g-note">
                 Checked on each store&apos;s own site. No store pays to rank. <Link href="/how-we-rank">How we rank</Link> ·{" "}
-                <Link href="/dispensary/submit-deal">Submit your deal</Link>
+                <Link href="/deals/submit">Submit your deal</Link>
               </p>
             </div>
           ) : (

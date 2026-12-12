@@ -1,12 +1,10 @@
 // app/api/deals/submit/route.ts
 // POST handler for the dispensary-deal submission form.
 //
-// Guard: the underlying `deal_submissions` table (migration
-// sql/migrations/2026-04-21-deal-submissions.sql) is NOT YET APPLIED.
-// We probe for it with a 1-row HEAD against the REST API and short-circuit
-// to a 503 "temporarily unavailable" response if the table is missing.
-// Once Matthew applies the migration, the probe starts succeeding and
-// submissions land normally — no deploy required.
+// The only deal-submission path (the old /dispensary/submit-deal form, which
+// wrote straight into `deals`, was retired Dec 2026). Rows land in
+// `deal_submissions`; /admin/submissions approves or rejects them.
+// Guard: probes the table with a 1-row HEAD and returns 503 if it's missing.
 
 import { NextRequest, NextResponse } from "next/server";
 import {
