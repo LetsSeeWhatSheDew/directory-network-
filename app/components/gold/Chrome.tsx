@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PrerollLockup } from "./Mark";
 import { LeafMark, Leaf } from "./Art";
 import CityChip from "./CityChip";
 
@@ -22,8 +23,7 @@ export function GoldHeader() {
     <header className="g-head">
       <div className="g-wrap g-head-in">
         <Link href="/" className="g-logo" aria-label="PuffPrice home">
-          <LeafMark />
-          <b>PuffPrice</b>
+          <PrerollLockup />
         </Link>
         <nav className="g-head-nav" aria-label="Main">
           <Link className="g-hl" href="/deals">Deals</Link>

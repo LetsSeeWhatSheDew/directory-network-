@@ -519,3 +519,10 @@ a.g-line:hover { background: var(--g-cream); }
 .g-mine-none a { color: var(--g-gold-hi); }
 .g-star { gap: 6px; }
 .g-star.is-on { border-color: var(--g-gold); }
+
+/* Pre-roll mark (Dec 2026 mockup of option #10). */
+.g-mark { position: relative; display: inline-grid; padding-top: 6px; line-height: 1; }
+.g-mark-word { font-family: var(--font-gold-italic), var(--g-display); font-style: italic; font-weight: 500; font-variation-settings: "SOFT" 100, "opsz" 144; font-size: 24px; letter-spacing: -0.015em; color: var(--g-cream); padding-right: 3px; white-space: nowrap; }
+.g-logo .g-mark .g-mark-roll { display: block; width: 0; min-width: 104%; height: 15px; margin: 0 0 0 -3%; }
+.g-logo .g-mark .g-mark-rays { position: absolute; top: -8px; left: 50%; width: 32px; height: 13px; transform: translateX(-30%); }
+@media (min-width: 760px) { .g-mark-word { font-size: 27px; } .g-logo .g-mark .g-mark-roll { height: 17px; } .g-logo .g-mark .g-mark-rays { width: 36px; height: 14px; top: -9px; } }
