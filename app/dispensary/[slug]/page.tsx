@@ -1,10 +1,13 @@
 // app/dispensary/[slug]/page.tsx
-// Full dispensary profile page — SEO-forward, distinct from /l/[slug]
+// Full dispensary profile page — the canonical listing URL (/l/[slug] 308s here)
 // which is the "GO HERE confirmation screen" for the core flow.
 //
 // This page ranks for "[Dispensary] deals" / "[Dispensary] hours" and
 // serves as the bookmark/permalink destination for repeat visitors.
 
+import { stripRatingClaims } from "../../../lib/ratingClaims";
+import { getRecentScraperRuns } from "../../../lib/scraperRuns";
+import { storeUnreadable } from "../../../lib/storeReadStatus";
 import Link from "next/link";
 import { Band, HeroTicket, DealLine } from "../../components/gold/Kit";
 import StoreAvatar from "@/app/components/StoreAvatar";
@@ -17,8 +20,11 @@ import ReviewsSection from "../../components/ReviewsSection";
 import TrustLine from "../../components/TrustLine";
 import { dealContextTag } from "../../../lib/dealContext";
 import { getListingDealHistory, historyIsMeaningful, dayCountsReliable } from "../../../lib/dealHistory";
-import { getConfirmationsToday } from "../../../lib/confirmations";
+import { getFeedbackToday } from "../../../lib/confirmations";
+import { totalNo } from "../../../lib/dealFeedback";
 import { getStoreAccuracy } from "../../../lib/dealAccuracy";
+import { isNewDeal } from "../../../lib/newDeals";
+import { NewTag, NewTodayStyles } from "../../components/gold/NewToday";
 import DealAccuracy from "../../components/DealAccuracy";
 import { getApprovedReviews, getReviewStats, reviewsEnabled } from "../../../lib/reviews";
 import { MapPin, Phone, Menu as MenuIcon } from "lucide-react";
@@ -30,12 +36,16 @@ import { cleanDealTitle, amountOf, nearestExhale, stripStaleDealClaims } from ".
 import EmptyBreath from "../../components/EmptyBreath";
 import OtdLine from "../../components/OtdLine";
 import WatchControl from "../../components/WatchControl";
+import StarStore from "../../components/gold/StarStore";
 import { nowInCT, isOpen, formatTime as formatHourTime } from "../../../lib/hours";
 import { visitDispensaryHref } from "../../../lib/links";
 import { cityFromSlug } from "../../../lib/cityNormalize";
 import { isInCentralIL } from "../../../lib/visibility";
 import TrackPage from "../../components/TrackPage";
 import { buildDispensaryLocalBusiness, nameWithCity } from "../../../lib/dispensarySchema";
+import { getCheapestBoard, REF_UNITS, REF_DEF, money, checkedLabel, type CheapestBoard, type CheapestItem } from "../../../lib/menuPrices";
+import { getBoardComparisons } from "../../../lib/menuHistory";
+import { usualLine, usualTag, usualBasis, type UsualComparison } from "../../../lib/usualPrice";
 
 export const revalidate = 300;
 
@@ -96,6 +106,8 @@ type Deal = {
   source_url: string | null;
   verified_at: string | null;
   status_reason: string | null;
+  /** First seen by the scraper (lib/newDeals.ts). */
+  created_at?: string | null;
 };
 
 async function sbFetch<T>(path: string): Promise<T | null> {
@@ -111,6 +123,26 @@ async function sbFetch<T>(path: string): Promise<T | null> {
     return (await res.json()) as T;
   } catch {
     return null;
+  }
+}
+
+/** This store's cheapest eighth, cart and gummies today, each against the
+ *  store's own usual price (lib/menuHistory). Empty on any read failure. */
+async function getStoreShelf(slug: string): Promise<{ items: CheapestItem[]; cmp: Record<string, UsualComparison> }> {
+  try {
+    const board = await getCheapestBoard();
+    const items = REF_UNITS.map((r) => board.byRef[r].find((it) => it.listingSlug === slug)).filter(Boolean) as CheapestItem[];
+    if (!items.length) return { items, cmp: {} };
+    const mine: CheapestBoard = {
+      byRef: { eighth: [], cart_1g: [], gummies_100mg: [] },
+      stores: 1,
+      newest: null,
+      oldest: null,
+    };
+    for (const it of items) mine.byRef[it.ref].push(it);
+    return { items, cmp: await getBoardComparisons(mine) };
+  } catch {
+    return { items: [], cmp: {} };
   }
 }
 
@@ -130,7 +162,7 @@ async function getHours(listingId: string): Promise<Hours[]> {
 
 async function getDeals(slug: string): Promise<Deal[]> {
   const rows = await sbFetch<Deal[]>(
-    `deals?listing_slug=eq.${encodeURIComponent(slug)}&is_active=eq.true&project_tag=eq.green&select=id,title,description,category,discount_value,discount_unit,discount_type,original_price,sale_price,expires_at,is_recurring,source_url,verified_at,status_reason&order=discount_value.desc.nullslast&limit=500`
+    `deals?listing_slug=eq.${encodeURIComponent(slug)}&is_active=eq.true&project_tag=eq.green&select=id,title,description,category,discount_value,discount_unit,discount_type,original_price,sale_price,expires_at,is_recurring,source_url,verified_at,status_reason,created_at&order=discount_value.desc.nullslast&limit=500`
   );
   // Defensive: strip expired rows even if is_active wasn't flipped yet
   const now = Date.now();
@@ -315,7 +347,12 @@ export default async function DispensaryProfilePage({
   ]);
   const waysToBuy = (await getFeaturesForSlug(slug)).filter((r) => r.status === "yes" || r.status === "announced");
   const dealHistory = historyIsMeaningful(dealHistoryRaw) ? dealHistoryRaw : null;
-  const [confirmed, accuracy] = await Promise.all([getConfirmationsToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals)]);
+  const [feedback, accuracy] = await Promise.all([getFeedbackToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals)]);
+  const confirmed: Record<string, number> = Object.fromEntries(Object.entries(feedback).map(([id, t]) => [id, t.yes]));
+  const offToday = totalNo(feedback, deals.map((d) => d.id));
+  // No deals: did we read the site and find nothing, or not read it at all?
+  const cantRead = deals.length === 0 && storeUnreadable(slug, await getRecentScraperRuns());
+  const shelf = await getStoreShelf(slug);
 
   const ct = nowInCT();
   const status = todayOpenStatus(hours, ct);
@@ -370,6 +407,7 @@ export default async function DispensaryProfilePage({
     listing.cash_only,
   ].some((v) => v === true);
 
+  const newCount = deals.filter((d) => isNewDeal(d.created_at)).length;
   const citySlugStr = city ? city.toLowerCase().trim().replace(/\s+/g, "-") : null;
   const kitDeals = deals.map((d) => ({ ...d, deal_id: String(d.id), deal_title: d.title, name, slug, city, lat: listing.lat ?? null, lng: listing.lng ?? null }));
   const heroPick = nearestExhale(kitDeals, null);
@@ -396,6 +434,7 @@ export default async function DispensaryProfilePage({
             {status.label}
           </span>
           <span className="g-stat"><b>{deals.length}</b> deal{deals.length === 1 ? "" : "s"} today</span>
+          {newCount > 0 && <span className="g-stat"><b>{newCount}</b> new since yesterday</span>}
           {dealHistory?.best_discount_pct != null && <span className="g-stat">best seen <b>{dealHistory.best_discount_pct}%</b></span>}
         </div>
         <div className="g-sc-actions" style={{ marginTop: 18 }}>
@@ -414,8 +453,14 @@ export default async function DispensaryProfilePage({
               <MenuIcon size={18} strokeWidth={2.2} /> {listing.menu_url ? "Menu" : "Website"}
             </a>
           )}
+          <StarStore slug={slug} name={name} />
         </div>
-        {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Best everyday deal here" status={{ isOpen: status.open, label: status.label }} />}
+        {heroPick && (
+          <NewTag isNew={isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)}>
+            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Best everyday deal here" status={{ isOpen: status.open, label: status.label }} />
+          </NewTag>
+        )}
+        {newCount > 0 && <NewTodayStyles />}
       </Band>
 
       <main className="g-page">
@@ -444,8 +489,23 @@ export default async function DispensaryProfilePage({
 
           <section className="g-block" aria-label="Active deals">
             <div className="g-eyebrow">On their own site today</div>
-            <h2 className="g-display">{restDeals.length > 0 ? (heroPick ? "More deals here" : "Today's deals") : deals.length > 0 ? "That's the one deal today" : "No deal today"}</h2>
-            {deals.length === 0 ? (
+            <h2 className="g-display">{restDeals.length > 0 ? (heroPick ? "More deals here" : "Today's deals") : deals.length > 0 ? "That's the one deal today" : cantRead ? "Check their menu" : "No deal today"}</h2>
+            {cantRead ? (
+              <div className="g-answer">
+                We can&apos;t read this store&apos;s deals automatically.{" "}
+                {menuHref ? (
+                  <a href={menuHref} target="_blank" rel="noopener noreferrer" data-track="website_tap" data-track-slug={slug} data-track-from="store-unreadable">
+                    Check their menu →
+                  </a>
+                ) : (
+                  <>Check their menu or call the store.</>
+                )}
+                <div className="g-near" style={{ marginTop: 12 }}>
+                  {citySlugStr && <Link href={`/city/${citySlugStr}`}>See deals in {city}</Link>}
+                  <Link href="/deals">Every deal today</Link>
+                </div>
+              </div>
+            ) : deals.length === 0 ? (
               <div className="g-answer">
                 {name} doesn&apos;t have a deal on its own site today. We check every morning; watch this store below and we&apos;ll
                 email you when one posts.
@@ -484,10 +544,46 @@ export default async function DispensaryProfilePage({
             {heroId && (confirmed[heroId] || 0) > 0 && (
               <p className="g-note">✓ {confirmed[heroId]} {confirmed[heroId] === 1 ? "person" : "people"} confirmed the top deal today</p>
             )}
+            {offToday > 0 && (
+              <p className="g-note">
+                {offToday} {offToday === 1 ? "shopper" : "shoppers"} said a deal here was off today (over or a different price). Check the store&apos;s menu before you go.
+              </p>
+            )}
             <div style={{ marginTop: 14 }}>
               <WatchControl kind="store" slug={slug} storeName={name} />
             </div>
           </section>
+
+          {shelf.items.length > 0 && (
+            <section className="g-block" aria-label="Shelf prices here today">
+              <div className="g-eyebrow">On their menu today · tax included</div>
+              <h2 className="g-display">Is it actually a deal?</h2>
+              <div className="g-hours">
+                {shelf.items.map((it) => {
+                  const c = shelf.cmp[`${it.ref}|${slug}`];
+                  return (
+                    <div key={it.ref} className="g-hr" style={{ alignItems: "baseline", gap: 12 }}>
+                      <span>
+                        Cheapest {REF_DEF[it.ref].short} <span>({REF_DEF[it.ref].size})</span>
+                        {c && <><br /><b style={{ fontSize: ".85rem" }}>{usualTag(c)}</b></>}
+                      </span>
+                      <span style={{ textAlign: "right" }}>
+                        {c ? usualLine(c) : `${money(it.otd)} today`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="g-note">
+                Out the door with tax, from {name}&apos;s own online menu, read {checkedLabel(shelf.items[0].checkedAt)} Central.{" "}
+                {(() => {
+                  const c = shelf.items.map((it) => shelf.cmp[`${it.ref}|${slug}`]).find(Boolean);
+                  return c ? usualBasis(c) : "We don't have enough days of this store's menu yet to say what's usual, so we don't.";
+                })()}{" "}
+                <Link href="/cheapest#usual">How we work it out</Link>
+              </p>
+            </section>
+          )}
 
           <div className="g-two">
           {hours.length > 0 && (
@@ -514,7 +610,7 @@ export default async function DispensaryProfilePage({
             <section className="g-block" aria-label={`About ${name}`}>
               <div className="g-eyebrow">The store</div>
               <h2 className="g-display">About {name}</h2>
-              <p className="g-answer" style={{ borderLeftColor: "var(--g-line-ink)" }}>{stripStaleDealClaims(listing.long_description || listing.short_description)}</p>
+              <p className="g-answer" style={{ borderLeftColor: "var(--g-line-ink)" }}>{stripRatingClaims(stripStaleDealClaims(listing.long_description || listing.short_description))}</p>
             </section>
           )}
 

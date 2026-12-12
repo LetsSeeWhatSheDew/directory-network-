@@ -46,6 +46,7 @@ import { getLiveDeals, type LiveDeal } from "./guides";
 import { amountOf, isConditional, needsQuantity, cleanDealTitle, storeName } from "./exhale";
 import { nowInCT, formatTime } from "./hours";
 import { brand } from "./brand";
+import { EMPTY_CENTRAL_IL_CITIES } from "./visibility";
 
 // -----------------------------------------------------------------------------
 // Registry
@@ -67,6 +68,9 @@ export type TopicDef = {
   /** The question as people ask it. */
   question: (city: string) => string;
   path: (citySlug: string) => string;
+  /** The path is another page's canonical URL (no answer page of its own),
+   *  so the sitemap and IndexNow leave it to that page. */
+  sharedPage?: true;
 };
 
 /** /cheapest/[city]/[item] item slugs → reference unit. */
@@ -76,11 +80,18 @@ export const CHEAPEST_ITEMS: Record<string, { topic: AnswerTopic; ref: RefUnit }
   edibles: { topic: "cheapest-edibles", ref: "gummies_100mg" },
 };
 
+/** The city page for a scope city. Bartonville, Morton and Washington have no
+ *  store and no city page, so they point at their nearest city's page. */
+export function cityPagePath(citySlug: string): string {
+  const empty = EMPTY_CENTRAL_IL_CITIES[citySlug];
+  return `/city/${empty ? empty.nearestCity.toLowerCase().replace(/\s+/g, "-") : citySlug}`;
+}
+
 export const ANSWER_TOPICS: TopicDef[] = [
   { topic: "cheapest-eighth", short: "Cheapest eighth", question: (c) => `What's the cheapest eighth in ${c}?`, path: (s) => `/cheapest/${s}/eighth` },
   { topic: "cheapest-vape-cart", short: "Cheapest vape cart", question: (c) => `What's the cheapest vape cart in ${c}?`, path: (s) => `/cheapest/${s}/vape-cart` },
   { topic: "cheapest-edibles", short: "Cheapest edibles", question: (c) => `What are the cheapest edibles in ${c}?`, path: (s) => `/cheapest/${s}/edibles` },
-  { topic: "best-deals", short: "Best deals today", question: (c) => `What are the best weed deals in ${c} today?`, path: (s) => `/best-deals/${s}` },
+  { topic: "best-deals", short: "Best deals today", question: (c) => `What are the best weed deals in ${c} today?`, path: cityPagePath, sharedPage: true }, // /best-deals/:city 308s to the city page (Dec 2026)
   { topic: "open-late", short: "Open latest tonight", question: (c) => `Which dispensary is open latest in ${c}?`, path: (s) => `/open-late/${s}` },
   { topic: "medical", short: "Medical dispensary", question: (c) => `Is there a medical dispensary in ${c}?`, path: (s) => `/medical/${s}` },
   { topic: "drive-thru", short: "Drive-thru", question: (c) => `Is there a drive-thru dispensary near ${c}?`, path: (s) => `/drive-thru/${s}` },
@@ -815,7 +826,7 @@ export async function indexableAnswers(): Promise<Answer[]> {
 /** Sitemap entries for indexable answer pages. */
 export async function answerSitemapEntries() {
   try {
-    return (await indexableAnswers()).map((a) => ({
+    return (await indexableAnswers()).filter((a) => !topicDef(a.topic).sharedPage).map((a) => ({
       url: a.url,
       lastModified: new Date(),
       changeFrequency: "daily" as const,
@@ -829,7 +840,7 @@ export async function answerSitemapEntries() {
 /** URLs for the IndexNow ping (indexable answers only). */
 export async function answerUrlsForIndexNow(): Promise<string[]> {
   try {
-    return (await indexableAnswers()).map((a) => a.url);
+    return (await indexableAnswers()).filter((a) => !topicDef(a.topic).sharedPage).map((a) => a.url);
   } catch {
     return [];
   }

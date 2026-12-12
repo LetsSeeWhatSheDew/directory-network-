@@ -5,9 +5,12 @@ import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow, Check } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
+import { pickDealOfTheDay, type LiveDeal } from "../../../lib/dealOfTheDay";
+import { NewTodayStyles, NewTodayCount, NewTag } from "./NewToday";
 import {
   nearestExhale,
   lowestList,
+  closestList,
   amountOf,
   productOf,
   storeName,
@@ -28,17 +31,37 @@ const CATS: { slug: string; label: string }[] = [
   { slug: "concentrate", label: "Dabs & wax" },
 ];
 
-export default function GoldHome({ data, origin, faq, price, gps = false }: { data: Data; origin: Origin | null; faq?: ReactNode; price?: PriceHero | null; gps?: boolean }) {
+export default function GoldHome({ data, origin, faq, price, gps = false, starred = [] }: { data: Data; origin: Origin | null; faq?: ReactNode; price?: PriceHero | null; gps?: boolean; starred?: string[] }) {
+  // "My stores": the best everyday deal at each store this phone starred, in
+  // the order they were starred. Stores with nothing today are named, not hidden.
+  const mine = starred.map((slug) => {
+    const at = data.all.filter((d) => (d.slug || d.listing_slug) === slug);
+    // Everyday deal first; else any deal with a saving (veterans, first-time…), so a
+    // starred store with a real deal never reads "nothing posted".
+    const deal = (lowestList(at, 1, null)[0] || at.find((d) => amountOf(d))) as GoldDeal | undefined;
+    return { slug, deal, count: at.length };
+  });
+  const mineWith = mine.filter((m) => m.deal);
+  const mineWithout = mine.filter((m) => !m.deal);
   // Open stores first: the best deal at a store you can walk into right now.
-  const pick = pickOpenFirst(data.pool, origin, data.open);
+  const near = pickOpenFirst(data.pool, origin, data.open);
+  // No location: the hero is exactly today's Deal of the Day (same rules,
+  // same tie rotation), so the two pages never name different "best" deals.
+  const dotd = near?.scope === "region" ? pickDealOfTheDay(data.all as LiveDeal[]) : null;
+  const pick = dotd?.status === "ok" ? { deal: dotd.pick, miles: null, scope: "region" as const } : near;
   const hero = (pick?.deal as GoldDeal) || null;
-  const more = lowestList(data.pool, 4, origin, hero?.deal_id || null) as GoldDeal[];
+  // With a GPS point, the row is literally the closest stores; otherwise the
+  // biggest savings in town.
+  const nearest = gps && origin?.lat != null && origin?.lng != null;
+  const more = (nearest ? closestList(data.all, 4, origin, hero?.deal_id || null) : lowestList(data.pool, 4, origin, hero?.deal_id || null)) as GoldDeal[];
   const city = origin?.city || null;
   const towns = CENTRAL_IL_PUBLIC_CITIES.map((c) => ({ ...c, n: data.byCity[c.name] || 0 })).filter((c) => c.n > 0);
 
   const gwDays = greenWednesdayDays();
+  const fresh = new Set(data.fresh.map((d) => d.deal_id));
   return (
     <div className="g-root">
+      <NewTodayStyles />
       <section className="g-hero" aria-labelledby="g-h1">
         <Grain />
         <span className="g-hero-glow" aria-hidden="true" />
@@ -49,6 +72,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
             <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores · all of Central IL</div>
+            <NewTodayCount deals={data.fresh} />
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">
                 {gwDays === 0 ? "Green Wednesday is today" : gwDays === 1 ? "Green Wednesday is tomorrow" : "Green Wednesday · Nov 25"} <Arrow />
@@ -57,26 +81,62 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
             <GoldLocate serverCity={city} serverGps={gps} />
           </div>
           {hero ? (
-            <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} />
+            <NewTag isNew={fresh.has(hero.deal_id)}>
+              <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} />
+            </NewTag>
           ) : (
             <p className="g-hero-sub">Nothing worth the drive yet today. We check again tomorrow morning.</p>
           )}
         </div>
       </section>
 
+      {mine.length > 0 && (
+        <section className="g-sec" aria-labelledby="g-mine">
+          <div className="g-wrap">
+            <div className="g-sec-head">
+              <div>
+                <div className="g-eyebrow">Saved on this phone</div>
+                <h2 id="g-mine" className="g-display">My stores</h2>
+              </div>
+            </div>
+            {mineWith.length > 0 && (
+              <div className="g-row">
+                {mineWith.map((m) => (
+                  <MiniTicket key={m.slug} deal={m.deal!} origin={origin} />
+                ))}
+              </div>
+            )}
+            {mineWithout.length > 0 && (
+              <p className="g-mine-none">
+                No deal with a clear saving today at{" "}
+                {mineWithout.map((m, i) => (
+                  <span key={m.slug}>
+                    {i > 0 ? (i === mineWithout.length - 1 ? " or " : ", ") : ""}
+                    <Link href={`/dispensary/${m.slug}`}>{storeName({ slug: m.slug })}</Link>
+                  </span>
+                ))}
+                . We check again in the morning.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
       {more.length > 0 && (
         <section className="g-sec g-sec-paper" aria-labelledby="g-more">
           <div className="g-wrap">
             <div className="g-sec-head">
               <div>
-                <div className="g-eyebrow">Also worth the trip</div>
-                <h2 id="g-more" className="g-display">More near {city || "you"}</h2>
+                <div className="g-eyebrow">{nearest ? "Nearest stores, best deal at each" : "Also worth the trip"}</div>
+                <h2 id="g-more" className="g-display">{nearest ? "Closest to you" : `More near ${city || "you"}`}</h2>
               </div>
               <Link className="g-more" href="/deals">All {data.total}</Link>
             </div>
             <div className="g-row g-row-paper">
               {more.map((d) => (
-                <MiniTicket key={d.deal_id} deal={d} origin={origin} />
+                <NewTag key={d.deal_id} isNew={fresh.has(d.deal_id)} inside>
+                  <MiniTicket deal={d} origin={origin} />
+                </NewTag>
               ))}
             </div>
           </div>

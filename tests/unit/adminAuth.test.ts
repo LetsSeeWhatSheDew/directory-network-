@@ -53,7 +53,7 @@ test("every /api/admin route calls isAdmin", () => {
   const routes = (readdirSync(join(root, "app/api/admin"), { recursive: true }) as string[])
     .filter((f) => /route\.(ts|tsx|js)$/.test(f))
     .map((f) => join("app/api/admin", f));
-  assert.ok(routes.length >= 6);
+  assert.ok(routes.length >= 5); // deals, reviews, submissions approve/reject, update-lead-status
   for (const r of routes) {
     const src = readFileSync(join(root, r), "utf8");
     assert.match(src, /await isAdmin\(/, `${r} must check isAdmin`);

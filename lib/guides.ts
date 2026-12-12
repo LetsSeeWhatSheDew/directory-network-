@@ -44,6 +44,7 @@ export const EXISTING_GUIDES: { href: string; title: string; blurb: string }[] =
   { href: "/cannabis/illinois/laws", title: "Illinois cannabis laws", blurb: "Age, possession limits, where you can use it, what changed in 2026." },
   { href: "/illinois-cannabis-tax", title: "Illinois cannabis tax explained", blurb: "Why the shelf price isn't the price." },
   { href: "/illinois-cannabis-tax-calculator", title: "Tax calculator", blurb: "Your out-the-door price by city and product." },
+  { href: "/illinois-medical-card-calculator", title: "Medical card calculator", blurb: "A year of tax, adult-use vs medical, minus the card fee." },
   { href: "/cheapest", title: "Cheapest eighth, cart and gummies today", blurb: "Lowest menu price per store, tax included, from each store's own menu." },
   { href: "/out-the-door", title: "Out-the-door prices", blurb: "Today's deals with tax already added." },
   { href: "/ways-to-buy", title: "Ways to buy", blurb: "Order ahead, curbside, medical, closing times." },
@@ -54,7 +55,8 @@ export const EXISTING_GUIDES: { href: string; title: string; blurb: string }[] =
   { href: "/illinois-cannabis-delivery", title: "Is delivery legal in Illinois?", blurb: "Not yet. Where the bills stand." },
   { href: "/illinois-hemp-law", title: "The Nov 12 hemp change", blurb: "Delta-8 leaves gas stations and smoke shops." },
   { href: "/deal-index", title: "Deal Index", blurb: "Deals live and average discount by city, daily." },
-  { href: "/green-wednesday", title: "Green Wednesday", blurb: "Nov 25, 2026. Every deal on one page." },
+  { href: "/sale-days", title: "Sale days", blurb: "New Year's, 4/20, 7/10, Green Wednesday: dates and deals." },
+  { href: "/price-check", title: "Price Check", blurb: "What an eighth, a cart and gummies cost, town by town, monthly." },
 ];
 
 export function guideBySlug(slug: string): GuideDef {

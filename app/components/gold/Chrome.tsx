@@ -1,13 +1,16 @@
 import Link from "next/link";
-import { LeafMark, Leaf } from "./Art";
+import { PrerollLockup } from "./Mark";
+import { Leaf } from "./Art";
 import CityChip from "./CityChip";
 
 const MENU: [string, string][] = [
   ["Today's deals", "/deals"],
-  ["Deals by town", "/city/peoria"],
+  ["Deals by town", "/dispensaries"],
+  ["Search", "/search"],
+  ["What $40 buys", "/budget"],
+  ["Cheapest today", "/cheapest"],
   ["Map", "/map"],
   ["Open late", "/open-late"],
-  ["Drive-thru", "/drive-thru"],
   ["Free alerts", "/alerts"],
   ["Tax calculator", "/illinois-cannabis-tax-calculator"],
   ["Law updates", "/law-updates"],
@@ -20,8 +23,7 @@ export function GoldHeader() {
     <header className="g-head">
       <div className="g-wrap g-head-in">
         <Link href="/" className="g-logo" aria-label="PuffPrice home">
-          <LeafMark />
-          <b>PuffPrice</b>
+          <PrerollLockup />
         </Link>
         <nav className="g-head-nav" aria-label="Main">
           <Link className="g-hl" href="/deals">Deals</Link>
@@ -48,7 +50,7 @@ export function GoldHeader() {
 
 const FOOT_LINKS: [string, string][] = [
   ["All deals", "/deals"],
-  ["Towns", "/city/peoria"],
+  ["Towns", "/dispensaries"],
   ["Map", "/map"],
   ["Free alerts", "/alerts"],
   ["How we rank", "/how-we-rank"],
@@ -66,8 +68,7 @@ export function GoldFooter() {
     <footer className="g-foot">
       <div className="g-wrap g-foot-in">
         <Link href="/" className="g-logo" aria-label="PuffPrice home">
-          <LeafMark />
-          <b>PuffPrice</b>
+          <PrerollLockup />
         </Link>
         <nav className="g-foot-links" aria-label="Footer">
           {FOOT_LINKS.map(([label, href]) => (

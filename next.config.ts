@@ -11,7 +11,7 @@ import type { NextConfig } from "next";
 //            Vercel analytics (same origin: /_vercel/*)
 //   images   any https (store logos live on each store's own site; Google
 //            Places photos redirect to googleusercontent; OSM map tiles)
-//   frames   Google Maps embed on /l/[id]
+//   frames   Google Maps embed (was on /l/[id], removed 2026-12; allowance kept)
 //   fonts    self-hosted next/font, plus Google Fonts on two /lab pages
 const SUPABASE_ORIGIN = (process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co").replace(/\/$/, "");
 const isDev = process.env.NODE_ENV !== "production";
@@ -89,9 +89,26 @@ const nextConfig: NextConfig = {
       { source: "/upgrade/:path*", destination: "/alerts", permanent: true },
       // There's no /deals index; the list lives at /deals/all.
       { source: "/deals", destination: "/deals/all", permanent: true },
+      // The savings "dashboard" counted deal clicks as savings; /savings now
+      // adds up only deals the shopper marked used (Dec 12, 2026).
+      { source: "/savings/dashboard", destination: "/savings", permanent: true },
       // /about/index described a statewide blended $/g "index" — against the
       // no-blended-price rule. The real index is the per-city Deal Index.
       { source: "/about/index", destination: "/deal-index", permanent: true },
+      // Fewer, sharper pages (Dec 2026). /best-deals/:city answered the same
+      // question as the city page ("best deals in Peoria today") and split its
+      // search traffic. lib/answers keeps the answer text for llms-full.txt.
+      // Storeless towns have no city page; send them to the nearest one
+      // (lib/visibility EMPTY_CENTRAL_IL_CITIES). These must precede the catch-all.
+      { source: "/best-deals/bartonville", destination: "/city/peoria", permanent: true },
+      { source: "/best-deals/morton", destination: "/city/east-peoria", permanent: true },
+      { source: "/best-deals/washington", destination: "/city/east-peoria", permanent: true },
+      { source: "/best-deals/:city", destination: "/city/:city", permanent: true },
+      // One deal-submission flow: /deals/submit → deal_submissions → the
+      // /admin/submissions approve/reject queue. The old form wrote inactive
+      // rows straight into deals, where no review screen ever showed them.
+      { source: "/dispensary/submit-deal", destination: "/deals/submit", permanent: true },
+      { source: "/dispensary/submit-deal/:path*", destination: "/deals/submit", permanent: true },
     ];
   },
 };

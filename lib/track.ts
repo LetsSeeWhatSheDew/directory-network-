@@ -22,6 +22,8 @@ export const TRACK_TYPES = [
   "qr_scan",
   "share_tap",
   "search",
+  "star_add",
+  "star_remove",
 ] as const;
 
 export type TrackType = (typeof TRACK_TYPES)[number];

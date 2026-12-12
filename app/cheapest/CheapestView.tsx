@@ -5,7 +5,7 @@
 import Link from "next/link";
 import GuideShell from "../components/GuideShell";
 import { brand } from "../../lib/brand";
-import { CENTRAL_IL_CITIES } from "../../lib/constants/regions";
+import { CENTRAL_IL_PUBLIC_CITIES } from "../../lib/constants/regions";
 import {
   REF_UNITS,
   REF_DEF,
@@ -19,6 +19,7 @@ import {
 } from "../../lib/menuPrices";
 import { QuickAnswer, FaqBlock, GUIDE_EXTRA_CSS, type Faq } from "../guides/GuideParts";
 import { townTable } from "../../lib/priceCheck";
+import { usualShort, usualLine, usualTag, saleHonesty, USUAL_MIN_DAYS, USUAL_WINDOW_DAYS, type UsualComparison } from "../../lib/usualPrice";
 
 const CSS = `
 .cp-best{display:grid;grid-template-columns:1fr;gap:10px;margin:6px 0 4px}
@@ -45,6 +46,10 @@ const CSS = `
 .cp-r b{font-family:var(--font-mono);font-weight:500;font-size:1.15rem;letter-spacing:-.02em}
 .cp-r span{font-size:.76rem;color:var(--pp-muted);white-space:nowrap}
 .cp-sale{display:inline-block;margin-top:2px;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--pp-note-bg);color:var(--pp-note-fg)}
+.cp-usual{font-size:.74rem;font-weight:600;white-space:nowrap;color:var(--pp-muted)}
+.cp-usual.below{color:var(--pp-canopy)}
+.cp-usual.above,.cp-usual.fake{color:var(--pp-note-fg)}
+.cp-best-u{font-size:.8rem;color:#D9AC4F;font-weight:600}
 .cp-empty{margin-top:22px;padding:18px;border-radius:14px;background:var(--pp-haze);border:1px solid var(--pp-haze-border)}
 .cp-empty b{font-family:var(--font-display);font-size:1.1rem;font-weight:400}
 .cp-towns{overflow-x:auto;margin:6px 0 8px}
@@ -123,6 +128,7 @@ export default function CheapestView({
   currentCity,
   jsonLd,
   eyebrow,
+  usual = {},
 }: {
   board: CheapestBoard;
   title: string;
@@ -131,7 +137,16 @@ export default function CheapestView({
   currentCity: string | null;
   jsonLd: object[];
   eyebrow: string;
+  /** Today vs the store's usual price, keyed `${ref}|${slug}` (lib/menuHistory). */
+  usual?: Record<string, UsualComparison>;
 }) {
+  const cmpOf = (ref: RefUnit, it: CheapestItem): UsualComparison | undefined => usual[`${ref}|${it.listingSlug}`];
+  const honesty = saleHonesty(REF_UNITS.flatMap((r) => board.byRef[r].map((it) => cmpOf(r, it)).filter(Boolean) as UsualComparison[]));
+  const usualCell = (ref: RefUnit, it: CheapestItem) => {
+    const c = cmpOf(ref, it);
+    if (c) return <span className={`cp-usual ${c.saleNotLower ? "fake" : c.verdict}`} title={`${usualLine(c)}. ${usualTag(c)}.`}>{usualShort(c)}</span>;
+    return it.onSale ? <span className="cp-sale">regular {money(it.regular)}</span> : null;
+  };
   const quick = quickAnswerText(board, where);
   const hasData = REF_UNITS.some((r) => board.byRef[r].length > 0);
   const faqs = faqsFor(board, where);
@@ -165,6 +180,10 @@ export default function CheapestView({
                 <b>{money(it.otd)}</b>
                 <span className="cp-best-s">{it.storeName}</span>
                 <span className="cp-best-p">{itemLine(it)}</span>
+                {(() => {
+                  const c = cmpOf(ref, it);
+                  return c && !c.saleNotLower && c.verdict !== "same" ? <span className="cp-best-u">{usualLine(c)}</span> : null;
+                })()}
               </Link>
             );
           })}
@@ -221,7 +240,7 @@ export default function CheapestView({
                       <span className="cp-r">
                         <b>{money(it.otd)}</b>
                         <span>{money(it.pretax)} + tax</span>
-                        {it.onSale && <span className="cp-sale">regular {money(it.regular)}</span>}
+                        {usualCell(ref, it)}
                       </span>
                     </div>
                   ))}
@@ -243,6 +262,7 @@ export default function CheapestView({
                         <span className="cp-r">
                           <b>{money(it.otd)}</b>
                           <span>{money(it.pretax)} + tax</span>
+                          {usualCell(ref, it)}
                         </span>
                       </div>
                     ))}
@@ -296,11 +316,23 @@ export default function CheapestView({
         <Link href="/illinois-cannabis-tax">Illinois cannabis tax</Link> table; percent-off deals are on <Link href="/out-the-door">out the door</Link>.
         Want to hear when one of these drops? <Link href="/price-watch">Watch a price</Link>.
       </p>
+      <h2 className="gp-h2" id="usual">Is it actually a deal?</h2>
+      <p className="gp-p">
+        &ldquo;Usually&rdquo; is the store&apos;s own usual price for the same thing: the middle of its cheapest price at that size on each day we read its menu
+        in the last {USUAL_WINDOW_DAYS} days, with tax added the same way. &ldquo;Usual price&rdquo; means today is within 50 cents (or 3%) of it. A store we&apos;ve
+        read on fewer than {USUAL_MIN_DAYS} days gets no comparison; we don&apos;t guess.
+        {honesty.notLower > 0 && (
+          <>
+            {" "}Menus mark a lot of everyday prices as sales: of the {honesty.sales} prices on this page that a menu calls a sale today,{" "}
+            {honesty.notLower} {honesty.notLower === 1 ? "is" : "are"} no lower than that store&apos;s usual price. Those rows say &ldquo;Sale&rdquo; = usual price.
+          </>
+        )}
+      </p>
 
       <h2 className="gp-h2">By city</h2>
       <div className="cp-cities">
         <Link href="/cheapest" aria-current={currentCity ? undefined : "page"}>All Central IL</Link>
-        {CENTRAL_IL_CITIES.map((c) => (
+        {CENTRAL_IL_PUBLIC_CITIES.map((c) => (
           <Link key={c.slug} href={`/cheapest/${c.slug}`} aria-current={currentCity === c.slug ? "page" : undefined}>{c.name}</Link>
         ))}
       </div>

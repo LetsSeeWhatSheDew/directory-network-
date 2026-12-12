@@ -10,7 +10,7 @@
 //   1. The handful of routes that read `public.deals` directly
 //      (`/deal/[id]`, `/sitemap.ts`, `/search`, `/map`) can apply the
 //      same gate without an extra round-trip through the view.
-//   2. Client-side fetched lists (e.g. /api/deals/recommend → grid)
+//   2. Client-side fetched lists
 //      can defensively re-filter, in case stale per-row data sneaks
 //      through after midnight rolls over in Chicago and the view
 //      filter has cached output.

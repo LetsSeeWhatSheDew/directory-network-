@@ -239,7 +239,7 @@ export default function IllinoisCannabisTaxPage() {
         <p>
           <strong>Local sales tax — varies.</strong> An additional municipal
           sales tax (separate from the cannabis-specific tax) of 2.75%–3.50%
-          across our nine cities, on top of the 6.25% state ROT. Springfield,
+          across the nine towns we cover with stores, on top of the 6.25% state ROT. Springfield,
           Bloomington, Normal, and Peoria Heights sit at 3.50%; Peoria and
           Urbana at 2.75%.
         </p>

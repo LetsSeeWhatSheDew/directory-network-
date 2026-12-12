@@ -3,19 +3,34 @@
 import type { Metadata } from "next";
 import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_UNITS } from "../../lib/menuPrices";
+import { getBoardComparisons } from "../../lib/menuHistory";
 import CheapestView, { faqsFor } from "./CheapestView";
 
 export const revalidate = 900;
 
-export const metadata: Metadata = {
-  title: "Cheapest Eighth, Cart and Gummies in Central Illinois Today (Tax Included)",
-  description:
-    "The lowest price each Peoria, Springfield, Bloomington-Normal and Champaign-Urbana dispensary lists today for an eighth, a 1g vape cart and 100mg of gummies, read from the store's own menu, with tax added.",
-  alternates: { canonical: `${brand.url}/cheapest` },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const board = await getCheapestBoard();
+  const hasData = REF_UNITS.some((r) => board.byRef[r].length > 0);
+  // Don't promise prices the page can't show (e.g. the menu read failed).
+  if (!hasData) {
+    return {
+      title: "Menu Prices in Central Illinois",
+      description: "Out-the-door menu prices from Central Illinois dispensaries' own menus, when we can read them.",
+      alternates: { canonical: `${brand.url}/cheapest` },
+      robots: { index: false, follow: true },
+    };
+  }
+  return {
+    title: "Cheapest Eighth, Cart and Gummies in Central Illinois Today (Tax Included)",
+    description:
+      "The lowest price each Peoria, Springfield, Bloomington-Normal and Champaign-Urbana dispensary lists today for an eighth, a 1g vape cart and 100mg of gummies, read from the store's own menu, with tax added.",
+    alternates: { canonical: `${brand.url}/cheapest` },
+  };
+}
 
 export default async function CheapestPage() {
   const board = await getCheapestBoard();
+  const usual = await getBoardComparisons(board).catch(() => ({}));
   const where = "in Central Illinois";
   const faqs = faqsFor(board, where);
   const url = `${brand.url}/cheapest`;
@@ -41,6 +56,7 @@ export default async function CheapestPage() {
       cityLabel={null}
       currentCity={null}
       jsonLd={jsonLd}
+      usual={usual}
       eyebrow="Menu prices · tax included"
     />
   );

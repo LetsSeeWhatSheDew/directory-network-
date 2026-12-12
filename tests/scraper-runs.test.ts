@@ -56,6 +56,13 @@ test("planRetirements: only stores read cleanly this run can lose deals, in both
   assert.deepEqual(planRetirements(existing, new Set(["store-b|10 off rove vapes"]), ok, "website_rendered"), []);
 });
 
+test("planRetirements: a deal the store posted itself is never retired by a scrape", () => {
+  const existing = [deal("1", "store-b", "BOGO pre-rolls Friday", "store_submitted"), deal("2", "store-b", "Veteran 10% off", "website")];
+  const ok = new Set(["store-b"]);
+  assert.deepEqual(planRetirements(existing, new Set(), ok, "website").map((d) => d.id), ["2"]);
+  assert.deepEqual(planRetirements(existing, new Set(), ok, "website_rendered").map((d) => d.id), []);
+});
+
 test("rendered run: a store whose every page fails (e.g. Cloudflare) is a failed read and keeps its deals", async () => {
   const listings = [
     { slug: "bloom-a", city: "Peoria", website: "https://a.example/" },

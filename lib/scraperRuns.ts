@@ -127,3 +127,23 @@ export function latestGoodRun(runs: ScraperRun[]): ScraperRun | null {
   return best;
 }
 
+
+/**
+ * The newest `limit` runs, newest first. A fixed URL (no moving "since"), so
+ * the fetch cache can share it across store pages. null = unavailable.
+ */
+export async function getRecentScraperRuns(limit = 12): Promise<ScraperRun[] | null> {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+  if (!key) return null;
+  try {
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/scraper_runs?select=id,started_at,finished_at,status,trigger,dispensary_results&order=started_at.desc&limit=${limit}`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 600 } }
+    );
+    if (!r.ok) return null;
+    const rows = (await r.json()) as ScraperRun[];
+    return Array.isArray(rows) ? rows : null;
+  } catch {
+    return null;
+  }
+}

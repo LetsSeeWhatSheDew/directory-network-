@@ -1,4 +1,6 @@
-// app/for-dispensaries/[slug]/page.tsx — one store's public deal report.
+// app/for-dispensaries/[slug]/page.tsx — one store's private report (traffic,
+// live deals, links to its market report). Opens only from a signed link
+// (?k=…[&e=…], lib/storeLink.ts); anything else gets LockedReport and no data.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,19 +10,40 @@ import { getRegionStores, getFeatureRows, FEATURE_LABEL, type Feature } from "..
 import { getDealIndex } from "../../../lib/dealIndex";
 import { getStoreTraffic } from "../../../lib/traffic";
 import { COUNTING_SINCE, COUNTING_SINCE_LABEL } from "../../../lib/analyticsDb";
+import { verifyStoreLink, storeLinkQuery, firstParam } from "../../../lib/storeLink";
+import LockedReport from "../LockedReport";
 
-export const revalidate = 3600;
+// Per request: the page depends on the link's signature, so a verified render
+// must never be cached and served for the bare path.
+export const dynamic = "force-dynamic";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  return { title: "Store deal report | PuffPrice", robots: { index: false, follow: true }, alternates: { canonical: `${brand.url}/for-dispensaries/${slug}` } };
+  return {
+    title: "Store deal report",
+    robots: { index: false, follow: false },
+    // Keep the private link out of Referer headers on the way out.
+    referrer: "same-origin",
+    alternates: { canonical: `${brand.url}/for-dispensaries/${slug}` },
+  };
 }
 
 type Obs = { deal_id: string; event: string; observed_day: string; title: string | null; discount_pct: number | null };
 
-export default async function StoreReport({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export default async function StoreReport({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const k = firstParam(sp.k);
+  const e = firstParam(sp.e);
+  const access = await verifyStoreLink(slug, k, e);
+  if (access !== "ok") return <LockedReport slug={slug} result={access} />;
+  const q = storeLinkQuery({ k: k!, e });
   const stores = await getRegionStores();
   const store = stores.find((s) => s.slug === slug);
   if (!store) notFound();
@@ -55,7 +78,7 @@ export default async function StoreReport({ params }: { params: Promise<{ slug: 
       crumbs={[{ href: "/for-dispensaries", label: "For dispensaries" }]}
       eyebrow={`Store report · ${store.city}`}
       title={store.name}
-      lede={<>What PuffPrice shoppers see for your store, from our daily checks of your own site. <Link href={`/dispensary/${slug}`}>See your public page →</Link> · <Link href={`/for-dispensaries/${slug}/market-report`}>Free market report →</Link> · <Link href={`/for-dispensaries/${slug}/card`}>Print counter card →</Link></>}
+      lede={<>What PuffPrice shoppers see for your store, from our daily checks of your own site. <Link href={`/dispensary/${slug}`}>See your public page →</Link> · <Link href={`/for-dispensaries/${slug}/market-report${q}`}>Free market report →</Link> · <Link href={`/for-dispensaries/${slug}/card${q}`}>Print counter card →</Link></>}
     >
       <div className="gp-grid" style={{ marginTop: 22 }}>
         <div className="gp-card"><span>Deals live now</span><span className="gp-big">{live.length}</span><span>{cityRow ? `${store.city} total: ${cityRow.deals_live} across ${cityRow.stores_with_deals} stores` : ""}</span></div>
@@ -98,7 +121,7 @@ export default async function StoreReport({ params }: { params: Promise<{ slug: 
 
       <h2 className="gp-h2">Counter card</h2>
       <p className="gp-p">A free 4×6 card for your register: &ldquo;Compare today&apos;s deals in {store.city}&rdquo; with a code that opens your PuffPrice page. Prints two to a letter sheet.</p>
-      <p className="gp-p"><Link href={`/for-dispensaries/${slug}/card`} style={{ fontWeight: 700, color: "var(--pp-signal-ink)" }}>Print counter card →</Link></p>
+      <p className="gp-p"><Link href={`/for-dispensaries/${slug}/card${q}`} style={{ fontWeight: 700, color: "var(--pp-signal-ink)" }}>Print counter card →</Link></p>
 
       <h2 className="gp-h2">Ways to buy we confirmed</h2>
       {mine.length ? (

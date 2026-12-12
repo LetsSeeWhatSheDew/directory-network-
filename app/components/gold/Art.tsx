@@ -1,12 +1,14 @@
-// Gold Leaf art: the signature leaf (from the Nov 10 flyers Matthew approved)
-// and hand-drawn category pictures. Everything is SVG drawn in code: no stock
-// art, no AI images. Colors come from CSS variables so one palette rules all.
+// Gold Leaf art: the signature mark and hand-drawn category pictures.
+// Everything is SVG drawn in code: no stock art, no AI images. Colors come
+// from CSS variables so one palette rules all.
+//
+// Dec 12, 2026: the signature is now the unlit pre-roll with gold "deal" rays
+// (Matthew's pick, option #10). The cannabis leaf is gone: Illinois bars leaf
+// and bud images in cannabis advertising (410 ILCS 705/55-20(a)(6)). The
+// component keeps its old name and props so every page switched at once.
 
-import { leafPaths } from "../../../lib/leaf";
-
-const LEAF = leafPaths();
-
-/** The signature leaf. `tone` picks the treatment. */
+/** The signature mark, drawn large: an unlit pre-roll on a diagonal with
+ *  rays at its rolled end. `tone` picks the treatment. */
 export function Leaf({
   tone = "gold",
   className,
@@ -16,13 +18,15 @@ export function Leaf({
   className?: string;
   title?: string;
 }) {
-  const id = `lf-${tone}`;
-  const fill =
+  const id = `pr-${tone}`;
+  const body =
     tone === "gold" ? `url(#${id})` : tone === "cream" ? "var(--g-cream)" : tone === "ghost" ? "currentColor" : "none";
-  const stroke = tone === "line" ? "var(--g-gold)" : "none";
+  const end = tone === "gold" ? "#b3812c" : tone === "cream" ? "var(--g-gold)" : tone === "ghost" ? "currentColor" : "none";
+  const line = tone === "line" ? "var(--g-gold)" : "none";
+  const ray = tone === "ghost" ? "currentColor" : "var(--g-gold)";
   return (
     <svg
-      viewBox="40 60 920 900"
+      viewBox="0 0 100 100"
       className={className}
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : true}
@@ -30,38 +34,42 @@ export function Leaf({
     >
       {tone === "gold" && (
         <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={id} x1="0" y1="1" x2="1" y2="0">
             <stop offset="0" stopColor="#f8e3a1" />
-            <stop offset=".42" stopColor="#d9ac4f" />
-            <stop offset=".7" stopColor="#b3812c" />
-            <stop offset="1" stopColor="#7d5a1d" />
+            <stop offset=".55" stopColor="#e6c272" />
+            <stop offset="1" stopColor="#d9ac4f" />
           </linearGradient>
         </defs>
       )}
-      <g fill={fill} stroke={stroke} strokeWidth={tone === "line" ? 5 : 0} strokeLinejoin="round">
-        {LEAF.leaflets.map((d, i) => (
-          <path key={i} d={d} />
-        ))}
+      <g transform="rotate(-40 50 54)">
+        <path
+          d="M8 57.4c.3-1.7 1.5-2.7 3.3-2.9L80 44.6l2.6 17.3L11.6 60.9c-2 0-3.4-1.4-3.6-3.5Z"
+          fill={body}
+          stroke={line}
+          strokeWidth={tone === "line" ? 2 : 0}
+          strokeLinejoin="round"
+        />
+        <ellipse cx="81.3" cy="53.2" rx="5.2" ry="8.8" transform="rotate(-9 81.3 53.2)" fill={end} stroke={line} strokeWidth={tone === "line" ? 2 : 0} />
+        {tone !== "line" && (
+          <path
+            d="M81.5 53.5c.8-.3 1.1-1.3.4-1.8-.8-.7-2.2-.2-2.4.9-.3 1.4.9 2.7 2.4 2.6 1.8-.1 2.9-1.9 2.6-3.6-.3-2-2.3-3.3-4.2-2.9"
+            fill="none"
+            stroke={tone === "gold" ? "rgba(40,28,8,.55)" : "rgba(0,0,0,.25)"}
+            strokeWidth={1.3}
+            strokeLinecap="round"
+          />
+        )}
       </g>
-      <path
-        d={LEAF.stem}
-        fill="none"
-        stroke={tone === "line" ? "var(--g-gold)" : fill}
-        strokeWidth={tone === "line" ? 7 : 11}
-        strokeLinecap="round"
-      />
-      {tone !== "line" && (
-        <g stroke={tone === "gold" ? "rgba(60,40,10,.38)" : "rgba(0,0,0,.18)"} strokeWidth={3.2} strokeLinecap="round" fill="none">
-          {LEAF.veins.map((d, i) => (
-            <path key={i} d={d} />
-          ))}
-        </g>
-      )}
+      <g stroke={ray} strokeWidth={4.2} strokeLinecap="round">
+        <path d="M71 10.5l2.4-7" />
+        <path d="M81.5 16l6.6-4.4" />
+        <path d="M86 27h8" />
+      </g>
     </svg>
   );
 }
 
-/** Small leaf mark for the wordmark. */
+/** Small mark for tight spots (footer wordmark). */
 export function LeafMark({ className }: { className?: string }) {
   return <Leaf tone="gold" className={className} />;
 }
@@ -69,15 +77,17 @@ export function LeafMark({ className }: { className?: string }) {
 type ArtProps = { className?: string };
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
-/** A cured bud: stacked calyxes, sugar leaves, a few pistils. */
+/** Flower: a sealed eighth jar, labelled 3.5g. Illinois bars leaf and bud
+ *  images in cannabis advertising (410 ILCS 705/55-20(a)(6)), so flower is
+ *  shown as the jar it's sold in, never the plant. */
 export function BudArt({ className }: ArtProps) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <path {...S} d="M32 7c7 6 13 13 13 25 0 13-6 22-13 25-7-3-13-12-13-25C19 20 25 13 32 7Z" fill="var(--g-art-fill)" />
-      <path {...S} d="M24 22c3 2 5 2 8 0 3 2 5 2 8 0M22 31c3 3 6 3 10 0 4 3 7 3 10 0M22 40c3 3 6 3 10 0 4 3 7 3 10 0M25 49c2 2 5 2 7 0 2 2 5 2 7 0" strokeWidth={1.8} />
-      <path {...S} d="M19 45c-6 1-10-2-12-6 5-1 9 0 12 3M45 45c6 1 10-2 12-6-5-1-9 0-12 3" fill="var(--g-art-leaf)" />
-      <path d="M30 15c-2-4-1-7 1-9M35 26c3-2 6-2 8 0M27 35c-3-1-5 0-6 2M37 44c3 0 5 1 6 3" stroke="var(--g-art-hair)" strokeWidth={1.8} fill="none" strokeLinecap="round" />
-      <path {...S} d="M32 57v4" />
+      <rect {...S} x="19" y="7" width="26" height="9" rx="2.5" fill="var(--g-art-leaf)" />
+      <path {...S} d="M17 16h30v35a7 7 0 0 1-7 7H24a7 7 0 0 1-7-7V16Z" fill="var(--g-art-body)" />
+      <rect {...S} x="21" y="27" width="22" height="16" rx="2" fill="var(--g-art-fill)" />
+      <path d="M26 35h12M28 39h8" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+      <path d="M42 21v4" stroke="var(--g-art-hair)" strokeWidth={2} strokeLinecap="round" />
     </svg>
   );
 }
@@ -133,14 +143,13 @@ export function DabArt({ className }: ArtProps) {
   );
 }
 
-/** Everything: a bundle of the three. */
+/** Everything: a torn coupon (no plant imagery; see BudArt). */
 export function AllArt({ className }: ArtProps) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <circle {...S} cx="32" cy="32" r="24" fill="var(--g-art-body)" />
-      <path {...S} d="M32 14c4 4 7 8 7 15 0 8-3 13-7 15-4-2-7-7-7-15 0-7 3-11 7-15Z" fill="var(--g-art-fill)" />
-      <path {...S} d="M25 37c-4 1-7-1-8-4 3-1 6 0 8 2M39 37c4 1 7-1 8-4-3-1-6 0-8 2" fill="var(--g-art-leaf)" />
-      <path {...S} d="M32 44v6" />
+      <path {...S} d="M12 16H52a4 4 0 0 1 4 4V28a4 4 0 0 0 0 8V44a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V36a4 4 0 0 0 0-8V20a4 4 0 0 1 4-4Z" fill="var(--g-art-fill)" />
+      <path d="M22 20v24" stroke="currentColor" strokeWidth={1.8} strokeDasharray="2.4 3" strokeLinecap="round" />
+      <path {...S} d="M30 26h16M30 32h16M30 38h10" strokeWidth={2.2} />
     </svg>
   );
 }

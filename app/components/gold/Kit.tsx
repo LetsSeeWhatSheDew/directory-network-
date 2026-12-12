@@ -143,7 +143,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
               </div>
             )}
           </div>
-          <a className="g-btn" href={directionsHref(deal)} target="_blank" rel="noopener noreferrer">
+          <a className="g-btn" href={directionsHref(deal)} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="best_ticket">
             Take me there <Arrow />
           </a>
         </div>
@@ -163,7 +163,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
   const isPct = a.kind === "percent";
   const br = brandOf(deal);
   return (
-    <Link className={`g-mini${br ? " g-branded" : ""}`} style={br?.style} href={storeHref(deal)}>
+    <Link className={`g-mini${br ? " g-branded" : ""}`} style={br?.style} href={storeHref(deal)} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="mini_ticket">
       {br && <Watermark />}
       <div className="g-mini-top">
         <div className="g-mini-save g-display">
@@ -249,7 +249,7 @@ export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: str
     </>
   );
   return href ? (
-    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={href}>{inner}</Link>
+    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={href} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="deal_line">{inner}</Link>
   ) : (
     <div className={`g-line${art ? "" : " g-line-noart"}`}>{inner}</div>
   );
@@ -327,6 +327,12 @@ export function StoreCard({
   directions,
   phone,
   logo,
+  website,
+  dealId,
+  from,
+  directionsLabel = "Directions",
+  menuLabel = "Store menu",
+  storeLink = true,
 }: {
   slug: string;
   name: string;
@@ -339,7 +345,23 @@ export function StoreCard({
   directions?: string | null;
   phone?: string | null;
   logo?: ReactNode;
+  /** The store's own site (its menu). Renders a "Store menu" button. */
+  website?: string | null;
+  /** When the card sits on a deal page: tags every tap with the deal. */
+  dealId?: string | null;
+  /** data-track-from value for the tap events. */
+  from?: string;
+  directionsLabel?: string;
+  menuLabel?: string;
+  /** The "Store & deals" button; off where the name already links there. */
+  storeLink?: boolean;
 }) {
+  const track = (event: string) => ({
+    "data-track": event,
+    "data-track-slug": slug,
+    ...(dealId ? { "data-track-deal": dealId } : {}),
+    ...(from ? { "data-track-from": from } : {}),
+  });
   return (
     <div className="g-store-card">
       <div className="g-sc-top">
@@ -364,14 +386,19 @@ export function StoreCard({
       </div>
       <div className="g-sc-actions">
         {directions && (
-          <a className="g-btn g-btn-sm" href={directions} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={slug}>
-            Directions
+          <a className="g-btn g-btn-sm" href={directions} target="_blank" rel="noopener noreferrer" {...track("directions_tap")}>
+            {directionsLabel}
           </a>
         )}
-        <Link className="g-btn g-btn-sm g-btn-line" href={`/dispensary/${slug}`}>Store &amp; deals</Link>
+        {storeLink && <Link className="g-btn g-btn-sm g-btn-line" href={`/dispensary/${slug}`}>Store &amp; deals</Link>}
         {phone && (
-          <a className="g-btn g-btn-sm g-btn-line" href={`tel:${phone.replace(/[^\d+]/g, "")}`} data-track="call_tap" data-track-slug={slug}>
+          <a className="g-btn g-btn-sm g-btn-line" href={`tel:${phone.replace(/[^\d+]/g, "")}`} {...track("call_tap")}>
             Call
+          </a>
+        )}
+        {website && (
+          <a className="g-btn g-btn-sm g-btn-line" href={website} target="_blank" rel="noopener noreferrer" {...track("website_tap")}>
+            {menuLabel}
           </a>
         )}
       </div>

@@ -125,7 +125,7 @@ export default async function AdminTrafficPage() {
             <thead><tr><th style={th}>Store</th><th style={{ ...th, textAlign: "right" }}>Views</th><th style={{ ...th, textAlign: "right" }}>Unique</th><th style={{ ...th, textAlign: "right" }}>QR</th></tr></thead>
             <tbody>
               {topViews.map(([slug, s]) => (
-                <tr key={slug}><td style={td}><Link href={`/for-dispensaries/${slug}`}>{slug}</Link></td><td style={num}>{s.views}</td><td style={num}>{s.vids.size}</td><td style={num}>{s.qr}</td></tr>
+                <tr key={slug}><td style={td}><Link href={`/admin/store-links#${slug}`}>{slug}</Link></td><td style={num}>{s.views}</td><td style={num}>{s.vids.size}</td><td style={num}>{s.qr}</td></tr>
               ))}
             </tbody>
           </table>

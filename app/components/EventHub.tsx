@@ -1,7 +1,9 @@
-// Sale-day hub (4/20, 7/10; Green Wednesday has its own page with the same
-// shape). Before the day: what it is, how we'll track it, any deal a store has
-// already announced for it, and "email me that morning". On the day: every
-// live deal, biggest everyday saving first, fairness-capped per store.
+// Sale-day hub (4/20, 7/10, New Year's; Green Wednesday has its own page with
+// the same shape). Before the day: what it is, how we'll track it, any deal a
+// store has already announced for it, and "email me that morning". On the
+// day: every live deal, biggest everyday saving first, fairness-capped per
+// store. After the day: says it passed, gives the next date, shows today's
+// best deals; never "announced early" or "that morning" for a day that's gone.
 // Real deals only, from the live view (lib/dealOfTheDay readLiveDeals).
 import Link from "next/link";
 import GuideShell from "./GuideShell";
@@ -10,7 +12,7 @@ import StoreOverflowLinks from "./StoreOverflowLinks";
 import WatchControl from "./WatchControl";
 import { FaqBlock, GUIDE_EXTRA_CSS, type Faq } from "../guides/GuideParts";
 import { brand } from "../../lib/brand";
-import { daysUntil, type SaleEvent } from "../../lib/events";
+import { daysUntil, nextOccurrence, dateLabelOf, type SaleEvent } from "../../lib/events";
 import { readLiveDeals, type LiveDeal } from "../../lib/dealOfTheDay";
 import { rankStoreDeals } from "../../lib/routeDeals";
 import { capPerStore, STORE_CAP } from "../../lib/storeCap";
@@ -52,13 +54,16 @@ export default async function EventHub({ ev, extraFaqs = [] }: { ev: SaleEvent; 
   const all = deals || [];
   const announced = all.filter((d) => ev.match.test(`${d.deal_title || ""} ${d.deal_description || ""}`));
   const ranked = rankStoreDeals(all);
-  const list = capPerStore(isDay ? ranked : rankStoreDeals(announced), STORE_CAP.cityList);
+  const list = capPerStore(isDay ? ranked : past ? [] : rankStoreDeals(announced), STORE_CAP.cityList);
+  const nextLabel = past ? dateLabelOf(nextOccurrence(ev)) : null;
   const preview = capPerStore(ranked.filter((d) => saveLabel(d)), STORE_CAP.shortList).kept.slice(0, 5);
   const canWatch = !past && !isDay && watchesAvailable() && !!process.env.RESEND_API_KEY;
   const url = `${brand.url}${ev.path}`;
 
   const faqs: Faq[] = [
-    { q: `When is ${ev.name}?`, a: `${ev.dateLabel}.` },
+    past
+      ? { q: `When is the next ${ev.name}?`, a: `${nextLabel}. This year's was ${ev.dateLabel}.` }
+      : { q: `When is ${ev.name}?`, a: `${ev.dateLabel}.` },
     { q: `What is ${ev.name}?`, a: ev.what },
     {
       q: `How will PuffPrice track ${ev.name} deals?`,
@@ -85,15 +90,15 @@ export default async function EventHub({ ev, extraFaqs = [] }: { ev: SaleEvent; 
   return (
     <GuideShell
       crumbs={[{ href: "/deals/all", label: "Deals" }]}
-      eyebrow={`${ev.name} · ${isDay ? "today" : n > 0 ? `${n} day${n === 1 ? "" : "s"} away` : ev.dateLabel}`}
+      eyebrow={`${ev.name} · ${isDay ? "today" : n > 0 ? `${n} day${n === 1 ? "" : "s"} away` : `next: ${nextLabel!.replace(/^\w+, /, "")}`}`}
       title={`${ev.name} in Central Illinois`}
       lede={
         <>
-          {ev.name} is <b>{ev.dateLabel}</b>. {ev.what}{" "}
+          {past ? <>{ev.name} was <b>{ev.dateLabel}</b>. The next one is <b>{nextLabel}</b>.</> : <>{ev.name} is <b>{ev.dateLabel}</b>. {ev.what}</>}{" "}
           {isDay
             ? "Here's every live deal from the stores' own sites, biggest saving first. We re-check them every morning."
             : past
-            ? "This year's has passed; next year's date goes up here once it's set."
+            ? "Until then, here are today's best deals from the stores' own sites."
             : "This page is ready and waiting. That morning it fills with every deal we find, so you won't have to open twenty tabs."}
         </>
       }
@@ -125,7 +130,7 @@ export default async function EventHub({ ev, extraFaqs = [] }: { ev: SaleEvent; 
           <div className="gp-list">{list.kept.map((d) => <DealRow key={d.deal_id} d={d} />)}</div>
           <StoreOverflowLinks stores={list.overflow} />
         </>
-      ) : !isDay ? (
+      ) : past ? null : !isDay ? (
         <p className="gp-note" style={{ marginTop: 18 }}>No store has announced a {ev.name} deal yet. The first one that does shows up here.</p>
       ) : (
         <p className="gp-note" style={{ marginTop: 18 }}>No deals are live yet this morning. Check back after 7 AM Central.</p>
@@ -141,7 +146,7 @@ export default async function EventHub({ ev, extraFaqs = [] }: { ev: SaleEvent; 
 
       {!isDay && preview.length > 0 && (
         <>
-          <h2 className="gp-h2">Can&apos;t wait? The best deals today</h2>
+          <h2 className="gp-h2">{past ? "The best deals today" : "Can't wait? The best deals today"}</h2>
           <div className="gp-list">{preview.map((d) => <DealRow key={d.deal_id} d={d} />)}</div>
         </>
       )}

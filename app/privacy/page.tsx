@@ -53,6 +53,9 @@ export default function PrivacyPage() {
             <strong>Approximate location</strong> — if you allow browser geolocation, we read it in the browser to rank deals by proximity. Your precise GPS coordinates are not sent to our server.
           </p>
           <p>
+            <strong>My savings</strong> — if you tap &ldquo;Add it to my savings&rdquo; on a deal, the deal, the store, the date and the dollar amount (or what you said you paid) are saved in your browser only, for the <Link href="/savings" style={link}>My savings</Link> page. None of it is sent to us. Clearing your site data deletes it.
+          </p>
+          <p>
             <strong>Payment information</strong> — none. Shoppers never pay PuffPrice, so we never ask for a card.
           </p>
 
@@ -75,6 +78,9 @@ export default function PrivacyPage() {
           </p>
           <p>
             We also keep our own simple counts, so we can tell a dispensary how many people looked at its page. When you open a store or deal page, or tap Directions, Call, Website, Order, Share, or a deal, or run a search, your browser sends us the event type, the store and deal it was for, the city, your search words (for searches only), the website you came from (just its name, like google.com), any campaign tag in the link (such as a counter card QR code), whether you&apos;re on a phone or a computer, and a random ID saved in your browser so we can count unique visitors. That ID isn&apos;t linked to your name, email, account, or anything else. We don&apos;t store your IP address or your full browser details with these counts. If your browser sends Do Not Track or Global Privacy Control, we don&apos;t count you at all, and clearing your site data resets the random ID.
+          </p>
+          <p>
+            Two small cookies make the site work for you, and neither is sent to anyone else: <strong>pp_loc</strong> remembers the town you picked or, if you allowed location, your approximate spot, so deals are sorted by distance; <strong>pp_stars</strong> remembers the stores you added to &quot;My stores&quot; on this device. Starring or un-starring a store is counted the same way as the taps above. Clear your cookies to remove both.
           </p>
           <p>
             We do not use Facebook Pixel, TikTok Pixel, or any third-party advertising or retargeting tags.

@@ -141,7 +141,8 @@ export default function TaxCalculatorPage() {
           Illinois medical-cannabis patients are exempt from the state Cannabis
           Purchaser Excise Tax and pay only the ~1% pharmaceutical sales tax —
           your out-the-door is roughly the shelf price plus 1%. This calculator
-          is for adult-use purchases.
+          is for adult-use purchases.{" "}
+          <Link href="/illinois-medical-card-calculator">Compare a year of tax, medical vs adult-use →</Link>
         </div>
 
         <Calculator defaultCitySlug="peoria" />

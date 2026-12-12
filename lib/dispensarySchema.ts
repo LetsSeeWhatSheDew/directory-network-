@@ -2,6 +2,8 @@
 // Title and LocalBusiness JSON-LD for /dispensary/[slug]. Real fields only:
 // every property is emitted only when the listing row actually has it.
 
+import { stripRatingClaims } from "./ratingClaims";
+
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 /** "SHARE" in Springfield → "SHARE Springfield"; "Cookies Peoria Heights"
@@ -87,7 +89,7 @@ export function buildDispensaryLocalBusiness(i: DispensarySchemaInput): Record<s
     url: i.pageUrl,
     ...(i.image ? { image: i.image } : {}),
     ...(openingHours.length > 0 ? { openingHoursSpecification: openingHours } : {}),
-    ...(l.short_description ? { description: l.short_description } : {}),
+    ...(l.short_description ? { description: stripRatingClaims(l.short_description) } : {}),
     ...(i.ratingFields || {}),
     ...(sameAs.length ? { sameAs } : {}),
   };

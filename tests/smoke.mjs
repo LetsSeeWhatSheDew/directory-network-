@@ -57,8 +57,17 @@ async function main() {
     assert(hasCard, "/deals/flower has no deal cards or listing links");
   });
 
-  await test("/l/nuera-east-peoria renders dispensary page", async () => {
-    const { html } = await getHtml("/l/nuera-east-peoria");
+  await test("/l/nuera-east-peoria 308s to /dispensary/nuera-east-peoria", async () => {
+    const res = await fetch(`${BASE}/l/nuera-east-peoria`, {
+      redirect: "manual",
+      headers: { "User-Agent": "puffprice-smoke/1.0" },
+    });
+    assert(res.status === 308, `/l/nuera-east-peoria → ${res.status} (expected 308)`);
+    assert(/\/dispensary\/nuera-east-peoria$/.test(res.headers.get("location") || ""), "/l/ redirect has the wrong location");
+  });
+
+  await test("/dispensary/nuera-east-peoria renders dispensary page", async () => {
+    const { html } = await getHtml("/dispensary/nuera-east-peoria");
     assert(/nuera|east peoria/i.test(html), "nuera-east-peoria page missing expected copy");
   });
 

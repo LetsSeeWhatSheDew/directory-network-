@@ -17,7 +17,6 @@ import DealBadge from "../../components/DealBadge";
 import DealFreshnessBadge from "../../components/DealFreshnessBadge";
 import { isInMetro, metroCities } from "../../../lib/cityNormalize";
 import TrackView from "../../components/TrackView";
-import DealCtaLink from "../../components/DealCtaLink";
 import ShareDealButton from "../../components/ShareDealButton";
 import { getServerLocation } from "../../../lib/location";
 import { listingHref, visitDispensaryHref } from "../../../lib/links";
@@ -360,33 +359,16 @@ export async function generateMetadata({
 export const dynamic = "force-dynamic"; // Force SSR, never cache
 
 function buildItemListSchema(deals: Deal[], categoryLabel: string, category: string) {
-  const top = deals.slice(0, 4).map((d, i) => {
-    const price = d.sale_price ?? d.discount_value ?? undefined;
-    return {
-      "@type": "ListItem",
-      position: i + 1,
-      item: {
-        "@type": "Product",
-        name: d.deal_title || d.title || `${categoryLabel} deal`,
-        description: d.deal_description || d.description || `${categoryLabel} deal at ${d.name || d.listing_slug || "Illinois dispensary"}`,
-        offers: {
-          "@type": "Offer",
-          availability: "https://schema.org/InStock",
-          ...(price !== undefined ? { price: String(price), priceCurrency: "USD" } : {}),
-          seller: {
-            "@type": "Store",
-            name: d.name || d.listing_slug || "Illinois cannabis dispensary",
-            address: {
-              "@type": "PostalAddress",
-              ...(d.city ? { addressLocality: d.city } : {}),
-              addressRegion: "IL",
-              addressCountry: "US",
-            },
-          },
-        },
-      },
-    };
-  });
+  // Plain list items, not Product: most deals are "% off" with no single
+  // price, and a Product whose Offer has no price is a critical error in
+  // Google's Product snippets / Merchant listings reports (Dec 12, 2026).
+  // The old fallback also put a percentage (discount_value) in `price`.
+  const top = deals.slice(0, 4).map((d, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: d.deal_title || d.title || `${categoryLabel} deal`,
+    ...(d.id ? { url: `https://puffprice.com/deal/${d.id}` } : {}),
+  }));
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -615,7 +597,7 @@ export default async function DealsPage({
               )}
               <p className="g-note">
                 Checked on each store&apos;s own site. No store pays to rank. <Link href="/how-we-rank">How we rank</Link> ·{" "}
-                <Link href="/dispensary/submit-deal">Submit your deal</Link>
+                <Link href="/deals/submit">Submit your deal</Link>
               </p>
             </div>
           ) : (

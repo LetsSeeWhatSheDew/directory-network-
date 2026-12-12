@@ -60,7 +60,10 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
               Cheapest {unitWord(hero.unit)} <span className="g-italic">near {hero.city}</span>
             </h2>
           </div>
-          <Link className="g-more" href="/cheapest">All prices</Link>
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+            <Link className="g-more" href="/budget">What $40 buys</Link>
+            <Link className="g-more" href="/cheapest">All prices</Link>
+          </div>
         </div>
         {hero.guessed && (
           <p className="g-note">

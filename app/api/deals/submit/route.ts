@@ -1,12 +1,10 @@
 // app/api/deals/submit/route.ts
 // POST handler for the dispensary-deal submission form.
 //
-// Guard: the underlying `deal_submissions` table (migration
-// sql/migrations/2026-04-21-deal-submissions.sql) is NOT YET APPLIED.
-// We probe for it with a 1-row HEAD against the REST API and short-circuit
-// to a 503 "temporarily unavailable" response if the table is missing.
-// Once Matthew applies the migration, the probe starts succeeding and
-// submissions land normally — no deploy required.
+// The only deal-submission path (the old /dispensary/submit-deal form, which
+// wrote straight into `deals`, was retired Dec 2026). Rows land in
+// `deal_submissions`; /admin/submissions approves or rejects them.
+// Guard: probes the table with a 1-row HEAD and returns 503 if it's missing.
 
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -16,6 +14,7 @@ import {
 } from "../../../../lib/submissionValidation";
 import { rateLimited, clientKey, firstTimeWithin, forgetSeen } from "../../../../lib/rateLimit";
 import { readJsonBody, crossSiteRequest, honeypotTripped } from "../../../../lib/validation";
+import { insertDealSubmission } from "../../../../lib/storeDeals";
 
 export const runtime = "nodejs";
 
@@ -109,48 +108,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, id: null }, { status: 200 });
   }
 
-  // Insert. No IP address and no user-agent string: the columns stay null
-  // (moderation doesn't need them, and the privacy policy says we don't
-  // keep them).
-  const payload = {
-    ...toInsertPayload(body),
-    submitter_ip: null,
-    submitter_user_agent: null,
-  };
-
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/deal_submissions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        // minimal: anon has no SELECT policy on deal_submissions, so asking
-        // for the row back (RETURNING) would fail RLS.
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify(payload),
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) {
-      forgetSeen(onceKey);
-      const text = await res.text().catch(() => "");
-      console.error("[deals/submit] insert failed", res.status, text.slice(0, 200));
-      return NextResponse.json(
-        {
-          error:
-            "Submission didn't save. Our team has been notified — please try again in a few minutes.",
-        },
-        { status: 502 }
-      );
-    }
-    return NextResponse.json({ ok: true, id: null }, { status: 200 });
-  } catch {
+  // Into the review queue (lib/storeDeals.ts): nothing is public until an
+  // admin approves it at /admin/submissions, which publishes it with
+  // source='store_submitted'. No IP address and no user agent are stored.
+  const res = await insertDealSubmission(toInsertPayload(body));
+  if (!res.ok) {
     forgetSeen(onceKey);
+    console.error("[deals/submit] insert failed", res.status, res.detail);
     return NextResponse.json(
-      { error: "Network error reaching the database. Please try again." },
+      res.status === 0
+        ? { error: "Network error reaching the database. Please try again." }
+        : { error: "Submission didn't save. Our team has been notified — please try again in a few minutes." },
       { status: 502 }
     );
   }
+  return NextResponse.json({ ok: true, id: null }, { status: 200 });
 }

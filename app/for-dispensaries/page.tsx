@@ -1,5 +1,6 @@
 // app/for-dispensaries/page.tsx — the pitch for store managers, plus the
-// "Find your store" list that leads to each store's free report.
+// "Find your store" list. Each store's report is private (a signed link we
+// send after a claim, lib/storeLink.ts), so the list leads to the claim form.
 // Every number here is computed from the DB at render; nothing hardcoded.
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -93,25 +94,25 @@ export default async function ForDispensariesPage() {
       <h2 className="gp-h2">What&apos;s free, and what isn&apos;t</h2>
       <p className="gp-p">
         Being listed is free, and nobody can buy position. What stores can buy is a monthly market report: how your deals and
-        shelf prices compare with every store within 15 miles. Your first one is free. Find your store below and open
-        &ldquo;Free market report&rdquo;.
+        shelf prices compare with every store within 15 miles. Your first one is free. Find your store below and claim it;
+        we&apos;ll send your private report link.
       </p>
 
       <h2 className="gp-h2">Three free things that help</h2>
       <div className="gp-grid">
         <div className="gp-card"><b>1. Keep deals current on your site</b><span>We read your own deals page every morning. Fix it there and it&apos;s fixed here by the next morning.</span></div>
         <div className="gp-card"><b>2. Tell us the day you add something</b><span>Drive-thru, curbside or medical: <Link href="/claim">send us the page</Link> that says so and we&apos;ll list it the same day.</span></div>
-        <div className="gp-card"><b>3. Put a counter card by the register</b><span>A free 4×6 card with a code to your page. Find yours on your report below, or print the <Link href="/for-dispensaries/card">general card</Link>.</span></div>
+        <div className="gp-card"><b>3. Put a counter card by the register</b><span>A free 4×6 card with a code to your page. Yours is on your private report, or print the <Link href="/for-dispensaries/card">general card</Link>.</span></div>
       </div>
 
       <h2 className="gp-h2">Find your store</h2>
-      <p className="gp-note">Your free report: live deals, how your discounts compare with your city, and what we could confirm on your site.</p>
+      <p className="gp-note">Your free report (your traffic on PuffPrice, live deals, how your discounts compare with your city) is private to your store. Claim your listing and we&apos;ll send you the link.</p>
       <div className="gp-list">
         {stores.map((s) => (
-          <Link key={s.slug} href={`/for-dispensaries/${s.slug}`} className="gp-row">
+          <Link key={s.slug} href={`/claim/${s.slug}`} className="gp-row">
             <StoreAvatar src={storeImageUrl(s.logo_url, s.slug)} name={s.name} size={36} />
             <span className="gp-row-main"><span className="gp-row-title">{s.name}</span><span className="gp-row-sub">{s.city}</span></span>
-            <span className="gp-src">Report →</span>
+            <span className="gp-src">Get your report →</span>
           </Link>
         ))}
       </div>
