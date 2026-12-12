@@ -22,7 +22,7 @@ import ReportIssueLink from "../../components/ReportIssueLink";
 import { getConfirmationsToday } from "../../../lib/confirmations";
 import { isInCentralIL } from "../../../lib/visibility";
 import { isDealActiveNow, describeActiveDays } from "../../../lib/dealActiveFilter";
-import { cleanDealTitle, amountOf, type ExDeal } from "../../../lib/exhale";
+import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/exhale";
 import { otdFor, usd } from "../../../lib/otd";
 import TrackPage from "../../components/TrackPage";
 
@@ -170,7 +170,14 @@ function extractPromoCode(text: string | null | undefined): string | null {
 }
 
 function formatDealHeadline(d: Deal): string {
-  if (d.title && d.title.length > 0) return cleanDealTitle(d.title);
+  if (d.title && d.title.length > 0) {
+    // Lead with the saving, then the product in plain words ("35% off
+    // Revolution products"), the same wording as the deal cards.
+    const t = cleanDealTitle(d.title);
+    const a = amountOf({ deal_title: t, discount_value: d.discount_value, discount_unit: d.discount_unit, discount_type: d.discount_type });
+    const what = productOf({ deal_title: t });
+    return a && what && !/\d+\s*%?\s*off\b/i.test(what) ? `${a.upTo ? "Up to " : ""}${a.big} off ${what}` : t;
+  }
   if (d.discount_unit === "percent" && d.discount_value) {
     return `${Math.round(d.discount_value)}% off${d.category ? " " + d.category : ""}`;
   }
