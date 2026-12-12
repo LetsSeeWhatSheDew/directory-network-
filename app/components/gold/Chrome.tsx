@@ -4,10 +4,10 @@ import CityChip from "./CityChip";
 
 const MENU: [string, string][] = [
   ["Today's deals", "/deals"],
-  ["Deals by town", "/city/peoria"],
+  ["Deals by town", "/dispensaries"],
+  ["Search", "/search"],
   ["Map", "/map"],
   ["Open late", "/open-late"],
-  ["Drive-thru", "/drive-thru"],
   ["Free alerts", "/alerts"],
   ["Tax calculator", "/illinois-cannabis-tax-calculator"],
   ["Law updates", "/law-updates"],
@@ -48,7 +48,7 @@ export function GoldHeader() {
 
 const FOOT_LINKS: [string, string][] = [
   ["All deals", "/deals"],
-  ["Towns", "/city/peoria"],
+  ["Towns", "/dispensaries"],
   ["Map", "/map"],
   ["Free alerts", "/alerts"],
   ["How we rank", "/how-we-rank"],
