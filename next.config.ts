@@ -92,6 +92,15 @@ const nextConfig: NextConfig = {
       // /about/index described a statewide blended $/g "index" — against the
       // no-blended-price rule. The real index is the per-city Deal Index.
       { source: "/about/index", destination: "/deal-index", permanent: true },
+      // Fewer, sharper pages (Dec 2026). /best-deals/:city answered the same
+      // question as the city page ("best deals in Peoria today") and split its
+      // search traffic. lib/answers keeps the answer text for llms-full.txt.
+      // Storeless towns have no city page; send them to the nearest one
+      // (lib/visibility EMPTY_CENTRAL_IL_CITIES). These must precede the catch-all.
+      { source: "/best-deals/bartonville", destination: "/city/peoria", permanent: true },
+      { source: "/best-deals/morton", destination: "/city/east-peoria", permanent: true },
+      { source: "/best-deals/washington", destination: "/city/east-peoria", permanent: true },
+      { source: "/best-deals/:city", destination: "/city/:city", permanent: true },
     ];
   },
 };

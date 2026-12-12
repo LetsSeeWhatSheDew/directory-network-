@@ -1,5 +1,5 @@
 // Shared body for the city answer pages (/cheapest/[city]/[item],
-// /best-deals/[city], /open-late/[city], /medical/[city], /drive-thru/[city]).
+// /open-late/[city], /medical/[city], /drive-thru/[city]).
 // Built from the Breathe guide parts — GuideShell, QuickAnswer, FaqBlock —
 // so every answer page looks like the rest of /guides: the quotable answer
 // first, then the list it came from, then a short FAQ with FAQPage schema.
