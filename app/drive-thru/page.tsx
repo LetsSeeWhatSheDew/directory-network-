@@ -102,7 +102,7 @@ export default async function DriveThruPage() {
         <li><b>IDFPR reviews the floor plan, security plan and procedures.</b> <span className="gp-src">(<a href="https://www.shawlocal.com/sauk-valley/2026/09/13/dixon-council-clears-way-for-cannabis-drive-thru/" rel="nofollow noopener" target="_blank">Shaw Local</a>)</span></li>
         <li><b>Time and money.</b> The law is new, and September went to adding medical sales.</li>
       </ol>
-      <p className="gp-p"><b>Watching the city councils:</b> Peoria is the only one of our nine cities where a drive-thru rule has reached the City Council (put off on Oct 27; see above). As of {LAST_CHECKED} we haven&apos;t seen one in the news for East Peoria, Peoria Heights, Pekin, Bloomington, Normal, Champaign, Urbana or Springfield. The next one goes here — sign up above and you&apos;ll hear it first.</p>
+      <p className="gp-p"><b>Watching the city councils:</b> Peoria is the only one of the nine towns we cover with stores where a drive-thru rule has reached the City Council (put off on Oct 27; see above). As of {LAST_CHECKED} we haven&apos;t seen one in the news for East Peoria, Peoria Heights, Pekin, Bloomington, Normal, Champaign, Urbana or Springfield. The next one goes here — sign up above and you&apos;ll hear it first.</p>
 
       <h2 className="gp-h2">Fastest pickup in Central Illinois today</h2>
       <p className="gp-p">No drive-thru yet — but these stores let you order ahead or pick up curbside, which is the closest thing.</p>

@@ -88,8 +88,9 @@ export default function AboutPage() {
         <p>
           We start in Central Illinois — twelve cities across Peoria,
           Bloomington-Normal, Champaign-Urbana, Springfield, and the
-          small-city belt between them. Real coverage in twelve cities
-          beats fake coverage in a hundred. When we have a city locked,
+          small-city belt between them. Nine of them have licensed
+          dispensaries today, and we cover every store in those nine. Real
+          coverage in a few towns beats fake coverage in a hundred. When we have a city locked,
           we&apos;ll add the next one. Not before.
         </p>
 

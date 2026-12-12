@@ -70,7 +70,7 @@ export default async function DirectionB() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/photography/cities-il-farmland.jpg" alt="Central Illinois farmland" />
             </figure>
-            <div className="tb-cap">Central Illinois — nine cities, {d.storeCount} dispensaries, checked every day.</div>
+            <div className="tb-cap">Central Illinois — nine towns with stores, {d.storeCount} dispensaries, checked every day.</div>
           </div>
           <aside>
             <div className="tb-box">
