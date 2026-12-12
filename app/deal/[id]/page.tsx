@@ -15,6 +15,7 @@ import { visitDispensaryHref } from "../../../lib/links";
 import { displayDispensaryName } from "../../../lib/dispensaryName";
 import ShareDealButton from "../../components/ShareDealButton";
 import DealFreshnessBadge from "../../components/DealFreshnessBadge";
+import { isNewDeal } from "../../../lib/newDeals";
 import ReportIssueLink from "../../components/ReportIssueLink";
 import { getConfirmationsToday } from "../../../lib/confirmations";
 import { isInCentralIL } from "../../../lib/visibility";
@@ -50,6 +51,7 @@ type Deal = {
   active_until?: string | null;
   source_url: string | null;
   is_active: boolean | null;
+  created_at?: string | null;
 };
 
 type ListingMini = {
@@ -498,6 +500,11 @@ export default async function DealPage({
           >
             {expiry.text}
           </span>
+            {isNewDeal(deal.created_at) && (
+              <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: 999, background: "#d9ac4f", color: "#10291c", fontSize: ".72rem", fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase" }}>
+                New since yesterday
+              </span>
+            )}
             <DealFreshnessBadge
               verifiedAt={(deal as ExDeal).verified_at}
               statusReason={(deal as { status_reason?: string | null }).status_reason}

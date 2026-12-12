@@ -5,6 +5,7 @@ import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow, Check } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
+import { NewTodayStyles, NewTodayCount, NewTag } from "./NewToday";
 import {
   nearestExhale,
   lowestList,
@@ -37,8 +38,10 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
   const towns = CENTRAL_IL_PUBLIC_CITIES.map((c) => ({ ...c, n: data.byCity[c.name] || 0 })).filter((c) => c.n > 0);
 
   const gwDays = greenWednesdayDays();
+  const fresh = new Set(data.fresh.map((d) => d.deal_id));
   return (
     <div className="g-root">
+      <NewTodayStyles />
       <section className="g-hero" aria-labelledby="g-h1">
         <Grain />
         <span className="g-hero-glow" aria-hidden="true" />
@@ -49,6 +52,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
             <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores · all of Central IL</div>
+            <NewTodayCount deals={data.fresh} />
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">
                 {gwDays === 0 ? "Green Wednesday is today" : gwDays === 1 ? "Green Wednesday is tomorrow" : "Green Wednesday · Nov 25"} <Arrow />
@@ -57,7 +61,9 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
             <GoldLocate serverCity={city} serverGps={gps} />
           </div>
           {hero ? (
-            <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} />
+            <NewTag isNew={fresh.has(hero.deal_id)}>
+              <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} />
+            </NewTag>
           ) : (
             <p className="g-hero-sub">Nothing worth the drive yet today. We check again tomorrow morning.</p>
           )}
@@ -76,7 +82,9 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
             </div>
             <div className="g-row g-row-paper">
               {more.map((d) => (
-                <MiniTicket key={d.deal_id} deal={d} origin={origin} />
+                <NewTag key={d.deal_id} isNew={fresh.has(d.deal_id)} inside>
+                  <MiniTicket deal={d} origin={origin} />
+                </NewTag>
               ))}
             </div>
           </div>

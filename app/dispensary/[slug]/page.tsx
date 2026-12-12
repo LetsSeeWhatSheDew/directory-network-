@@ -19,6 +19,8 @@ import { dealContextTag } from "../../../lib/dealContext";
 import { getListingDealHistory, historyIsMeaningful, dayCountsReliable } from "../../../lib/dealHistory";
 import { getConfirmationsToday } from "../../../lib/confirmations";
 import { getStoreAccuracy } from "../../../lib/dealAccuracy";
+import { isNewDeal } from "../../../lib/newDeals";
+import { NewTag, NewTodayStyles } from "../../components/gold/NewToday";
 import DealAccuracy from "../../components/DealAccuracy";
 import { getApprovedReviews, getReviewStats, reviewsEnabled } from "../../../lib/reviews";
 import { MapPin, Phone, Menu as MenuIcon } from "lucide-react";
@@ -96,6 +98,8 @@ type Deal = {
   source_url: string | null;
   verified_at: string | null;
   status_reason: string | null;
+  /** First seen by the scraper (lib/newDeals.ts). */
+  created_at?: string | null;
 };
 
 async function sbFetch<T>(path: string): Promise<T | null> {
@@ -130,7 +134,7 @@ async function getHours(listingId: string): Promise<Hours[]> {
 
 async function getDeals(slug: string): Promise<Deal[]> {
   const rows = await sbFetch<Deal[]>(
-    `deals?listing_slug=eq.${encodeURIComponent(slug)}&is_active=eq.true&project_tag=eq.green&select=id,title,description,category,discount_value,discount_unit,discount_type,original_price,sale_price,expires_at,is_recurring,source_url,verified_at,status_reason&order=discount_value.desc.nullslast&limit=500`
+    `deals?listing_slug=eq.${encodeURIComponent(slug)}&is_active=eq.true&project_tag=eq.green&select=id,title,description,category,discount_value,discount_unit,discount_type,original_price,sale_price,expires_at,is_recurring,source_url,verified_at,status_reason,created_at&order=discount_value.desc.nullslast&limit=500`
   );
   // Defensive: strip expired rows even if is_active wasn't flipped yet
   const now = Date.now();
@@ -370,6 +374,7 @@ export default async function DispensaryProfilePage({
     listing.cash_only,
   ].some((v) => v === true);
 
+  const newCount = deals.filter((d) => isNewDeal(d.created_at)).length;
   const citySlugStr = city ? city.toLowerCase().trim().replace(/\s+/g, "-") : null;
   const kitDeals = deals.map((d) => ({ ...d, deal_id: String(d.id), deal_title: d.title, name, slug, city, lat: listing.lat ?? null, lng: listing.lng ?? null }));
   const heroPick = nearestExhale(kitDeals, null);
@@ -396,6 +401,7 @@ export default async function DispensaryProfilePage({
             {status.label}
           </span>
           <span className="g-stat"><b>{deals.length}</b> deal{deals.length === 1 ? "" : "s"} today</span>
+          {newCount > 0 && <span className="g-stat"><b>{newCount}</b> new since yesterday</span>}
           {dealHistory?.best_discount_pct != null && <span className="g-stat">best seen <b>{dealHistory.best_discount_pct}%</b></span>}
         </div>
         <div className="g-sc-actions" style={{ marginTop: 18 }}>
@@ -415,7 +421,12 @@ export default async function DispensaryProfilePage({
             </a>
           )}
         </div>
-        {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Best everyday deal here" status={{ isOpen: status.open, label: status.label }} />}
+        {heroPick && (
+          <NewTag isNew={isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)}>
+            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Best everyday deal here" status={{ isOpen: status.open, label: status.label }} />
+          </NewTag>
+        )}
+        {newCount > 0 && <NewTodayStyles />}
       </Band>
 
       <main className="g-page">
