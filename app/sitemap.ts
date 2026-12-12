@@ -130,6 +130,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const nearCounts = storesNearEachCity(await getCheapestBoard().catch(() => ({ byRef: { eighth: [], cart_1g: [], gummies_100mg: [] }, stores: 0, newest: null, oldest: null })));
   const cheapestUrls: MetadataRoute.Sitemap = [
     { url: `${brand.url}/cheapest`, lastModified: new Date(), changeFrequency: "daily" as const, priority: 0.85 },
+    { url: `${brand.url}/budget`, lastModified: new Date(), changeFrequency: "daily" as const, priority: 0.8 },
     ...Object.entries(nearCounts)
       .filter(([, n]) => n >= 2)
       .map(([slug]) => ({ url: `${brand.url}/cheapest/${slug}`, lastModified: new Date(), changeFrequency: "daily" as const, priority: 0.75 })),

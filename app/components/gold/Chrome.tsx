@@ -6,6 +6,8 @@ const MENU: [string, string][] = [
   ["Today's deals", "/deals"],
   ["Deals by town", "/dispensaries"],
   ["Search", "/search"],
+  ["What $40 buys", "/budget"],
+  ["Cheapest today", "/cheapest"],
   ["Map", "/map"],
   ["Open late", "/open-late"],
   ["Free alerts", "/alerts"],
