@@ -158,6 +158,27 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
   },
 ];
 
+/** Stores whose street address sits outside their city's business-district
+ *  sales tax, so the city row above overstates their tax. Value replaces
+ *  `localSalesTax` for that store only.
+ *  Source: IL DOR address rate file ordmacha-current.txt, read 2026-12-12.
+ *  East Peoria's 9.50% rate covers a listed set of addresses, including
+ *  406 W Camp St (Cloud 9). 300 S Main St (NOXX) and 504 Riverside Dr (nuEra)
+ *  are not in that list, so they pay the city's base 8.50% (6.25% + 2.25%).
+ *  The cannabis address file (mrfcannabisaddress-current.txt) agrees:
+ *  14.50% base, 15.50% at Cloud 9. Re-check whenever the city table is. */
+export const STORE_LOCAL_SALES_TAX: Readonly<Record<string, { city: string; localSalesTax: number }>> = {
+  "noxx-east-peoria": { city: "East Peoria", localSalesTax: 0.0225 },
+  "nuera-east-peoria": { city: "East Peoria", localSalesTax: 0.0225 },
+};
+
+/** City rates, corrected for a store that sits outside the city's district.
+ *  Applies only when the store is in that city. */
+export function storeRates(rates: CityTaxRates, storeSlug?: string | null): CityTaxRates {
+  const o = storeSlug ? STORE_LOCAL_SALES_TAX[storeSlug] : undefined;
+  return o && o.city === rates.city ? { ...rates, localSalesTax: o.localSalesTax } : rates;
+}
+
 /** Display copy: when this calculator was last verified, used by the
  *  "Tax rates current as of …" line under the breakdown. */
 export const TAX_RATES_LAST_UPDATED = "2026-10-04";

@@ -272,8 +272,8 @@ export function splitCandidates(all: MenuCandidate[]): { kept: MenuCandidate[]; 
 }
 
 /** Out-the-door price in the store's city (lib/taxRates stacking). */
-export function otdPrice(pretax: number, ref: RefUnit, city: string): number | null {
-  const rates = ratesFor(city);
+export function otdPrice(pretax: number, ref: RefUnit, city: string, storeSlug?: string | null): number | null {
+  const rates = ratesFor(city, storeSlug);
   if (!rates) return null;
   return Math.round(calculateOutTheDoor(pretax, REF_DEF[ref].taxTier, rates).outTheDoor * 100) / 100;
 }
@@ -1439,7 +1439,7 @@ export async function persistStoreMenu(
   // Rows we'd write (need a tax rate for the city — no rate, no row).
   const rows = result.items
     .map((c) => ({ c, pretax: c.sale ?? c.regular }))
-    .map((x) => ({ ...x, otd: otdPrice(x.pretax, x.c.ref, listing.city) }))
+    .map((x) => ({ ...x, otd: otdPrice(x.pretax, x.c.ref, listing.city, listing.slug) }))
     .filter((x) => x.otd != null);
   const status = rows.length === 0 && result.status !== "error" ? "empty" : result.status;
   const snap = ((await rest(env, "menu_snapshots", {

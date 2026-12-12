@@ -3,7 +3,7 @@
 // product type and the store's city (lib/otd.ts). No guesses.
 import { otdFor, usd } from "../../lib/otd";
 
-type DealLike = { deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null };
+type DealLike = { deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; slug?: string | null; listing_slug?: string | null };
 
 export default function OtdLine({ deal, city, className = "" }: { deal: DealLike; city?: string | null; className?: string }) {
   const o = otdFor(deal, city);

@@ -498,7 +498,7 @@ function printMenuResult(r: StoreMenuResult, city: string) {
     if (!rows.length) { console.log(`      ${REF_DEF[ref].short.padEnd(8)} none found`); continue; }
     const best = rows.reduce((a, b) => ((b.sale ?? b.regular) < (a.sale ?? a.regular) ? b : a));
     const pre = best.sale ?? best.regular;
-    const otd = otdPrice(pre, ref, city);
+    const otd = otdPrice(pre, ref, city, r.slug);
     console.log(
       `      ${REF_DEF[ref].short.padEnd(8)} ${String(rows.length).padStart(3)} found · cheapest $${pre.toFixed(2)}${best.sale != null ? ` (reg $${best.regular.toFixed(2)})` : ""} → $${otd != null ? otd.toFixed(2) : "?"} out the door · ${best.brand ? best.brand + " · " : ""}${best.name} [${best.weight}]`
     );
