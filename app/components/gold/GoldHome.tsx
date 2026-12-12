@@ -8,6 +8,7 @@ import { PriceBoardSection, type PriceHero } from "./GoldPrice";
 import {
   nearestExhale,
   lowestList,
+  closestList,
   amountOf,
   productOf,
   storeName,
@@ -32,7 +33,10 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
   // Open stores first: the best deal at a store you can walk into right now.
   const pick = pickOpenFirst(data.pool, origin, data.open);
   const hero = (pick?.deal as GoldDeal) || null;
-  const more = lowestList(data.pool, 4, origin, hero?.deal_id || null) as GoldDeal[];
+  // With a GPS point, the row is literally the closest stores; otherwise the
+  // biggest savings in town.
+  const nearest = gps && origin?.lat != null && origin?.lng != null;
+  const more = (nearest ? closestList(data.all, 4, origin, hero?.deal_id || null) : lowestList(data.pool, 4, origin, hero?.deal_id || null)) as GoldDeal[];
   const city = origin?.city || null;
   const towns = CENTRAL_IL_PUBLIC_CITIES.map((c) => ({ ...c, n: data.byCity[c.name] || 0 })).filter((c) => c.n > 0);
 
@@ -69,8 +73,8 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
           <div className="g-wrap">
             <div className="g-sec-head">
               <div>
-                <div className="g-eyebrow">Also worth the trip</div>
-                <h2 id="g-more" className="g-display">More near {city || "you"}</h2>
+                <div className="g-eyebrow">{nearest ? "Nearest stores, best deal at each" : "Also worth the trip"}</div>
+                <h2 id="g-more" className="g-display">{nearest ? "Closest to you" : `More near ${city || "you"}`}</h2>
               </div>
               <Link className="g-more" href="/deals">All {data.total}</Link>
             </div>

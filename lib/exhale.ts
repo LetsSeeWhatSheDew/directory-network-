@@ -293,6 +293,26 @@ export function lowestList(deals: ExDeal[], n: number, city?: string | Origin | 
   return out;
 }
 
+/** With a real GPS point: the best everyday deal at each store, nearest store
+ *  first. "Near you" means the store you can reach, not the biggest discount
+ *  inside 25 miles (Dec 12 audit: the store a shopper stood at was missing). */
+export function closestList(deals: ExDeal[], n: number, origin: Origin | null, skipId?: string | null): ExDeal[] {
+  if (!origin || origin.lat == null || origin.lng == null) return lowestList(deals, n, origin, skipId);
+  const best = new Map<string, { d: ExDeal; m: number }>();
+  for (const d of deals) {
+    if (!amountOf(d) || isConditional(d)) continue;
+    const id = d.deal_id || d.id || "";
+    if (skipId && id === skipId) continue;
+    const m = milesTo(d, origin);
+    if (m == null) continue;
+    const key = (d.slug || d.listing_slug || d.name || "").toLowerCase();
+    const cur = best.get(key);
+    const better = !cur || (needsQuantity(cur.d) && !needsQuantity(d)) || (needsQuantity(cur.d) === needsQuantity(d) && amountOf(d)!.value > amountOf(cur.d)!.value);
+    if (better) best.set(key, { d, m });
+  }
+  return [...best.values()].sort((a, b) => a.m - b.m).slice(0, n).map((x) => x.d);
+}
+
 // Gold Leaf voice (2026-11-11): short, plain, a little wry. No urgency.
 export const EXHALE_LINES = [
   "Best bud for your buck$.",

@@ -307,6 +307,22 @@ export default function LocationAware() {
         } catch {}
       }
       if (cached) {
+        // The tab remembers a city but the cookie is gone (expired, cleared,
+        // or another tab removed it): write it back, or the server keeps
+        // rendering the region-wide pick under a "near Peoria" label.
+        if (cachedRaw && !readCookieCity()) {
+          let lat: number | undefined;
+          let lng: number | undefined;
+          try {
+            const a = Number.parseFloat(sessionStorage.getItem(LAT_KEY) || "");
+            const b = Number.parseFloat(sessionStorage.getItem(LNG_KEY) || "");
+            if (Number.isFinite(a) && Number.isFinite(b)) {
+              lat = a;
+              lng = b;
+            }
+          } catch {}
+          save(cached, lat, lng);
+        }
         if (!cancelled) {
           setLoc(cached);
           applyPlaceholder(cached.city);
