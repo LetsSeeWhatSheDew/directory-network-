@@ -17,7 +17,7 @@ import ShareDealButton from "../../components/ShareDealButton";
 import DealFreshnessBadge from "../../components/DealFreshnessBadge";
 import { isNewDeal } from "../../../lib/newDeals";
 import ReportIssueLink from "../../components/ReportIssueLink";
-import { getConfirmationsToday } from "../../../lib/confirmations";
+import { getFeedbackToday } from "../../../lib/confirmations";
 import { isInCentralIL } from "../../../lib/visibility";
 import { isDealActiveNow, describeActiveDays } from "../../../lib/dealActiveFilter";
 import { cleanDealTitle, amountOf, type ExDeal } from "../../../lib/exhale";
@@ -261,7 +261,9 @@ export default async function DealPage({
   // instead of a 404. Deal URLs get shared and indexed; the dispensary page
   // is the durable resource they hang off (it's already the canonical).
   if (!deal.is_active) permanentRedirect(`/dispensary/${deal.listing_slug}`);
-  const confirmedToday = (await getConfirmationsToday([deal.id]))[deal.id] || 0;
+  const feedbackToday = (await getFeedbackToday([deal.id]))[deal.id] || { yes: 0, no: 0 };
+  const confirmedToday = feedbackToday.yes;
+  const offToday = feedbackToday.no;
   // Day-of-week + active_until visibility gate. The page renders even when
   // not active today (so the URL stays a stable resource), but the savings
   // block flips to a "not active today" notice that names the days the
@@ -584,6 +586,11 @@ export default async function DealPage({
             {confirmedToday > 0 && (
               <p style={{ margin: "0 0 8px", fontSize: ".82rem", fontWeight: 600, color: "var(--pp-signal-ink)" }}>
                 ✓ {confirmedToday} {confirmedToday === 1 ? "person" : "people"} confirmed this today
+              </p>
+            )}
+            {offToday > 0 && (
+              <p style={{ margin: "0 0 8px", fontSize: ".82rem", fontWeight: 600, color: "var(--pp-body)" }}>
+                {offToday} {offToday === 1 ? "person" : "people"} said this deal was off today (over or a different price). Check the store&apos;s menu before you go.
               </p>
             )}
             <ReportIssueLink

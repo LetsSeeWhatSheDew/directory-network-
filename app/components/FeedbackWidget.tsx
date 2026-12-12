@@ -15,12 +15,16 @@ type Props = {
   label?: string;
 };
 
+// "No" asks one follow-up. The first two send on the tap (and count toward
+// the store's deal accuracy, lib/dealAccuracy.ts); "Something else" opens an
+// optional note, because "other" on its own tells us nothing.
 const DEAL_REASONS: { code: string; label: string }[] = [
-  { code: "price_changed", label: "Price is different" },
-  { code: "expired", label: "Deal is over" },
-  { code: "wrong_store", label: "Wrong store" },
+  { code: "expired", label: "Deal's over" },
+  { code: "price_changed", label: "Wrong price" },
   { code: "other", label: "Something else" },
 ];
+/** Deal reasons that send immediately, with no note step. */
+const ONE_TAP = new Set(["expired", "price_changed"]);
 const PAGE_REASONS: { code: string; label: string }[] = [
   { code: "wrong_info", label: "Hours or details wrong" },
   { code: "expired", label: "A deal is over" },
@@ -68,7 +72,9 @@ export default function FeedbackWidget({
   if (state === "thanks") {
     return (
       <p className="fbw fbw-done" role="status">
-        Thanks — that helps keep every price honest.
+        {mode === "deal" && reason && reason !== "confirmed"
+          ? "Thanks for the heads-up. We re-check the store's own site every morning."
+          : "Thanks — that helps keep every price honest."}
       </p>
     );
   }
@@ -122,20 +128,23 @@ export default function FeedbackWidget({
       {(state === "choosing" || state === "sending") && (
         <>
           <div className="fbw-row" role="group" aria-label="What's wrong?">
-            <span className="fbw-q">What&apos;s off?</span>
+            <span className="fbw-q">{mode === "deal" ? "What was off?" : "What's off?"}</span>
             {reasons.map((r) => (
               <button
                 key={r.code}
                 type="button"
                 aria-pressed={reason === r.code}
-                onClick={() => setReason(r.code)}
+                onClick={() => {
+                  setReason(r.code);
+                  if (mode === "deal" && ONE_TAP.has(r.code)) send(r.code);
+                }}
                 disabled={state === "sending"}
               >
                 {r.label}
               </button>
             ))}
           </div>
-          {reason && (
+          {reason && !(mode === "deal" && ONE_TAP.has(reason)) && (
             <div className="fbw-more">
               <textarea
                 placeholder="Optional — what did you see? (e.g. $35 at the register)"

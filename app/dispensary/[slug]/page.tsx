@@ -17,7 +17,8 @@ import ReviewsSection from "../../components/ReviewsSection";
 import TrustLine from "../../components/TrustLine";
 import { dealContextTag } from "../../../lib/dealContext";
 import { getListingDealHistory, historyIsMeaningful, dayCountsReliable } from "../../../lib/dealHistory";
-import { getConfirmationsToday } from "../../../lib/confirmations";
+import { getFeedbackToday } from "../../../lib/confirmations";
+import { totalNo } from "../../../lib/dealFeedback";
 import { getStoreAccuracy } from "../../../lib/dealAccuracy";
 import { isNewDeal } from "../../../lib/newDeals";
 import { NewTag, NewTodayStyles } from "../../components/gold/NewToday";
@@ -319,7 +320,9 @@ export default async function DispensaryProfilePage({
   ]);
   const waysToBuy = (await getFeaturesForSlug(slug)).filter((r) => r.status === "yes" || r.status === "announced");
   const dealHistory = historyIsMeaningful(dealHistoryRaw) ? dealHistoryRaw : null;
-  const [confirmed, accuracy] = await Promise.all([getConfirmationsToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals)]);
+  const [feedback, accuracy] = await Promise.all([getFeedbackToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals)]);
+  const confirmed: Record<string, number> = Object.fromEntries(Object.entries(feedback).map(([id, t]) => [id, t.yes]));
+  const offToday = totalNo(feedback, deals.map((d) => d.id));
 
   const ct = nowInCT();
   const status = todayOpenStatus(hours, ct);
@@ -494,6 +497,11 @@ export default async function DispensaryProfilePage({
             <DealAccuracy accuracy={accuracy} />
             {heroId && (confirmed[heroId] || 0) > 0 && (
               <p className="g-note">✓ {confirmed[heroId]} {confirmed[heroId] === 1 ? "person" : "people"} confirmed the top deal today</p>
+            )}
+            {offToday > 0 && (
+              <p className="g-note">
+                {offToday} {offToday === 1 ? "shopper" : "shoppers"} said a deal here was off today (over or a different price). Check the store&apos;s menu before you go.
+              </p>
             )}
             <div style={{ marginTop: 14 }}>
               <WatchControl kind="store" slug={slug} storeName={name} />
