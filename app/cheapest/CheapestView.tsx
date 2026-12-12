@@ -5,7 +5,7 @@
 import Link from "next/link";
 import GuideShell from "../components/GuideShell";
 import { brand } from "../../lib/brand";
-import { CENTRAL_IL_CITIES } from "../../lib/constants/regions";
+import { CENTRAL_IL_PUBLIC_CITIES } from "../../lib/constants/regions";
 import {
   REF_UNITS,
   REF_DEF,
@@ -300,7 +300,7 @@ export default function CheapestView({
       <h2 className="gp-h2">By city</h2>
       <div className="cp-cities">
         <Link href="/cheapest" aria-current={currentCity ? undefined : "page"}>All Central IL</Link>
-        {CENTRAL_IL_CITIES.map((c) => (
+        {CENTRAL_IL_PUBLIC_CITIES.map((c) => (
           <Link key={c.slug} href={`/cheapest/${c.slug}`} aria-current={currentCity === c.slug ? "page" : undefined}>{c.name}</Link>
         ))}
       </div>
