@@ -11,6 +11,7 @@
  * schema change.
  */
 
+import { stripRatingClaims } from "./ratingClaims";
 export type CityListing = {
   id: string;
   slug: string | null;
@@ -40,7 +41,7 @@ type MasterListingRow = {
  * bare. Falls back to a simple city-framed stub when there's no prose.
  */
 function shortBlurb(row: MasterListingRow): string | null {
-  const src = (row.long_description || "").trim();
+  const src = stripRatingClaims(row.long_description);
   if (!src) return null;
   // First sentence, capped at 200 chars to fit the line-clamp-3 card.
   const firstSentence = src.split(/(?<=[.!?])\s+/)[0] || src;

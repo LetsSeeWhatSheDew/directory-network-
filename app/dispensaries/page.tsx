@@ -14,7 +14,7 @@ const SUPABASE_ANON_KEY =
 
 export const metadata = {
   title: "All Central Illinois Dispensaries",
-  description: "Browse every licensed Central Illinois cannabis dispensary by city. Hours, ratings, and active deals from Peoria, Bloomington-Normal, Champaign-Urbana, and Springfield.",
+  description: "Browse every licensed Central Illinois cannabis dispensary by city. Hours and active deals from Peoria, Bloomington-Normal, Champaign-Urbana, and Springfield.",
   alternates: { canonical: "https://www.puffprice.com/dispensaries" },
   openGraph: {
     title: "All Central Illinois Dispensaries",
@@ -185,9 +185,9 @@ export default async function DispensariesIndexPage() {
                               </span>
                             )}
                           </div>
-                          {(l.google_rating || attrs.length > 0) && (
+                          {attrs.length > 0 && (
                             <div style={{ marginTop: 6, fontSize: ".78rem", color: "var(--pp-muted)", fontFamily: "var(--font-body)" }}>
-                              {[l.google_rating ? `${l.google_rating.toFixed(1)} ★` : null, ...attrs].filter(Boolean).join(" · ")}
+                              {attrs.join(" · ")}
                             </div>
                           )}
                           {count > 0 && (

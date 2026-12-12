@@ -18,7 +18,7 @@ export default function GetListedPage() {
         <h1 className="pp-h1" style={{ marginBottom: 14 }}>List your dispensary</h1>
         <p style={{ color: "var(--color-gray-600, var(--pp-body))", fontFamily: "var(--font-body)", fontSize: 17, lineHeight: 1.55, maxWidth: 640 }}>
           Free, forever. No featured tier, no paid placement. Submit the basics and we&apos;ll
-          get the listing live on PuffPrice within 24 hours.
+          review it and follow up within 1–2 business days.
         </p>
       </header>
 

@@ -2,14 +2,10 @@
 
 import { useState, FormEvent } from "react";
 
-const DIRECTORY_OPTIONS = [
-  { value: "green", label: "PuffPrice · Cannabis" },
-  { value: "heal", label: "Project Heal · Holistic" },
-  { value: "her", label: "Project Her · Women’s Wellness" },
-  { value: "machine", label: "Project Machine · AI Tools" },
-  { value: "bid", label: "Project Bid · Gov Contractors" },
-  { value: "rent", label: "Project Rent · FSBO Rentals" },
-];
+// PuffPrice only lists cannabis dispensaries. The leads table is shared with
+// the other directory projects, so the value stays "green" (project_tag) and
+// the picker is gone: a dispensary owner should never see the other projects.
+const DIRECTORY = "green";
 
 export function GetListedForm() {
   const [status, setStatus] = useState<
@@ -25,7 +21,7 @@ export function GetListedForm() {
     const form = e.currentTarget;
     const formData = new FormData(form);
 
-    const directory = String(formData.get("directory") || "");
+    const directory = DIRECTORY;
     const business_name = String(formData.get("business_name") || "");
     const name = String(formData.get("name") || "");
     const email = String(formData.get("email") || "");
@@ -69,35 +65,12 @@ export function GetListedForm() {
           Get listed on PuffPrice
         </h2>
         <p className="text-sm text-[color:var(--pp-body)]">
-          Tell us about your business and which directory you belong in. We&apos;ll
-          review and follow up with next steps within 1–2 business days.
+          Tell us about your dispensary. We&apos;ll review it and follow up within
+          1–2 business days.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3 text-xs md:text-sm">
-        {/* Directory */}
-        <div className="space-y-1.5">
-          <label className="block text-[color:var(--pp-body)]" htmlFor="directory">
-            Which directory should this appear in?
-          </label>
-          <select
-            id="directory"
-            name="directory"
-            required
-            className="w-full rounded-md border border-[color:var(--pp-border)] bg-[color:var(--pp-surface)] px-2 py-1.5 text-sm text-[color:var(--pp-ink)] focus:outline-none focus:ring-2 focus:ring-[color:var(--pp-signal)]/40 focus:border-[color:var(--pp-signal)]"
-            defaultValue=""
-          >
-            <option value="" disabled>
-              Select a directory…
-            </option>
-            {DIRECTORY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
         {/* Business name + website */}
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1.5">

@@ -54,7 +54,7 @@ export const EXISTING_GUIDES: { href: string; title: string; blurb: string }[] =
   { href: "/illinois-cannabis-delivery", title: "Is delivery legal in Illinois?", blurb: "Not yet. Where the bills stand." },
   { href: "/illinois-hemp-law", title: "The Nov 12 hemp change", blurb: "Delta-8 leaves gas stations and smoke shops." },
   { href: "/deal-index", title: "Deal Index", blurb: "Deals live and average discount by city, daily." },
-  { href: "/green-wednesday", title: "Green Wednesday", blurb: "Nov 25, 2026. Every deal on one page." },
+  { href: "/green-wednesday", title: "Green Wednesday", blurb: "The day before Thanksgiving. Every deal on one page." },
 ];
 
 export function guideBySlug(slug: string): GuideDef {

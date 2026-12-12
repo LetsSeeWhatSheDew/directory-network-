@@ -1,5 +1,6 @@
 export const revalidate = 0;
 
+import { stripRatingClaims } from "../../../lib/ratingClaims";
 import Link from "next/link";
 import { storeImageUrl } from "@/lib/storeImage";
 import { notFound } from "next/navigation";
@@ -292,10 +293,10 @@ export async function generateMetadata({
     return { robots: { index: false, follow: false } };
   }
 
-  const title = listing.meta_title ||
-    `${listing.name} — Current Deals & Directions | PuffPrice`;
+  // The root layout's title.template adds " | PuffPrice".
+  const title = (listing.meta_title || `${listing.name} — Current Deals & Directions`).replace(/\s*[|—-]\s*PuffPrice\s*$/i, "");
   const description = listing.meta_description ||
-    listing.short_description ||
+    stripRatingClaims(listing.short_description) ||
     `Current deals and directions for ${listing.name}. Save on cannabis in ${listing.city}, IL.`;
   // /dispensary/[slug] is the canonical listing URL. /l/[slug] 308-redirects
   // to it (next.config.ts), so this metadata only renders if the redirect
@@ -374,7 +375,7 @@ function buildSchemaOrg(listing: Listing, hours: ListingHour[]) {
     url: listing.website ?? `https://www.puffprice.com/dispensary/${listing.slug}`,
     ...(storeImageUrl(listing.logo_url, listing.slug) ? { image: storeImageUrl(listing.logo_url, listing.slug) } : {}),
     ...(openingHours.length > 0 ? { openingHoursSpecification: openingHours } : {}),
-    ...(listing.short_description ? { description: listing.short_description } : {}),
+    ...(listing.short_description ? { description: stripRatingClaims(listing.short_description) } : {}),
     sameAs: [`https://www.puffprice.com/dispensary/${listing.slug}`],
   });
 }
@@ -808,7 +809,7 @@ export default async function ListingPage({
                   <p className="dn-hero-location">Illinois</p>
                 )}
                 {listing.short_description && (
-                  <p className="dn-hero-tagline">{listing.short_description}</p>
+                  <p className="dn-hero-tagline">{stripRatingClaims(listing.short_description)}</p>
                 )}
               </div>
 
@@ -932,12 +933,12 @@ export default async function ListingPage({
                   <p className="dn-card-title">About {listing.name ?? "this dispensary"}</p>
                   {listing.long_description ? (
                     <div className="dn-about-prose" style={{ whiteSpace: "pre-line" }}>
-                      {listing.long_description}
+                      {stripRatingClaims(listing.long_description)}
                     </div>
                   ) : (
                     <>
                       <div className="dn-about-prose">
-                        <p>{listing.short_description}</p>
+                        <p>{stripRatingClaims(listing.short_description)}</p>
                       </div>
                       <p className="dn-about-foot">More details coming soon.</p>
                     </>

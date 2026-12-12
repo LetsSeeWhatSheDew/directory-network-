@@ -4,6 +4,7 @@
 // /cannabis/illinois/[city] (the legacy content hub). Links between
 // all three via internal linking.
 
+import { stripRatingClaims } from "../../../lib/ratingClaims";
 import Link from "next/link";
 import { isConditional, type ExDeal } from "@/lib/exhale";
 import { cityMeta } from "@/lib/cityMeta";
@@ -222,7 +223,8 @@ async function getCityListings(city: string): Promise<Listing[]> {
     );
     if (!res.ok) return [];
     const data = await res.json();
-    return Array.isArray(data) ? data : [];
+    if (!Array.isArray(data)) return [];
+    return data.map((l: Listing) => ({ ...l, short_description: stripRatingClaims(l.short_description) || null }));
   } catch {
     return [];
   }

@@ -104,9 +104,10 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmr
 const ANON =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300";
-// latest_menu_items is a plain view (owner rights), so anon can read it today.
-// If a future RLS change closes it to anon, fall back to the service key —
-// server-only, the same pattern as lib/analyticsDb.ts and lib/priceBoard.ts.
+// menu_items / menu_snapshots are RLS-closed to anon, so the fast path
+// (readRowsBySnapshot) needs the service key — server-only, the same pattern
+// as lib/analyticsDb.ts and lib/priceBoard.ts. Without it, the anon-readable
+// latest_menu_items view is the fallback (slow; see readRowsBySnapshot).
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
 
 type MenuRow = {
@@ -176,16 +177,61 @@ type SlimRow = Omit<MenuRow, "raw_payload" | "dispensary_id" | "raw_sale_price">
   src: string | null;
 };
 
+const ROW_SELECT =
+  `select=snapshot_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,is_on_sale,price_pretax,price_out_the_door,` +
+  `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url` +
+  `&raw_payload->>puffprice_ref=in.(${REF_UNITS.join(",")})` +
+  `&price_out_the_door=not.is.null`;
+const ROW_ORDER = `&order=snapshot_id.asc,raw_name.asc,raw_weight.asc,price_out_the_door.asc`;
+
+function freshSince(): string {
+  return new Date(Math.ceil((Date.now() - MENU_FRESH_HOURS * HOUR) / HOUR) * HOUR).toISOString();
+}
+
+/**
+ * Dec 12: latest_menu_items (DISTINCT ON over all of menu_items, 315k rows)
+ * hits the anon statement timeout on every request, so /cheapest showed "No
+ * menu prices yet" with ~5,000 fresh priced rows in the table. With the
+ * service key, read the newest good snapshot per store from menu_snapshots
+ * (small) and then only those snapshots' rows via the (dispensary_id,
+ * snapshot_id) index: ~0.1 s instead of a timeout. Same rows the page used:
+ * the board only ever kept each store's newest snapshot.
+ */
+async function readRowsBySnapshot(key: string): Promise<MenuRow[] | null> {
+  try {
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/menu_snapshots?select=id,dispensary_id,scraped_at&status=eq.ok` +
+        `&scraped_at=gte.${encodeURIComponent(freshSince())}&order=scraped_at.desc&limit=1000`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 900, tags: ["menu-prices"] } }
+    );
+    if (!r.ok) return null;
+    const snaps = (await r.json()) as { id: string; dispensary_id: string; scraped_at: string }[];
+    if (!Array.isArray(snaps)) return null;
+    const newest = new Map<string, string>();
+    for (const sn of snaps) if (sn?.dispensary_id && !newest.has(sn.dispensary_id)) newest.set(sn.dispensary_id, sn.id);
+    if (newest.size === 0) return [];
+    const base =
+      `${SUPABASE_URL}/rest/v1/menu_items?${ROW_SELECT}` +
+      `&dispensary_id=in.(${[...newest.keys()].join(",")})` +
+      `&snapshot_id=in.(${[...newest.values()].join(",")})` +
+      `&canonical_product_id=not.is.null` +
+      ROW_ORDER;
+    return await readPaged(base, key);
+  } catch {
+    return null;
+  }
+}
+
+/** The view path: anon can read it, but it times out at today's table size. */
 async function readRows(key: string): Promise<MenuRow[] | null> {
-  const since = new Date(Math.ceil((Date.now() - MENU_FRESH_HOURS * HOUR) / HOUR) * HOUR).toISOString();
   const base =
-    `${SUPABASE_URL}/rest/v1/latest_menu_items` +
-    `?select=snapshot_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,is_on_sale,price_pretax,price_out_the_door,` +
-    `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url` +
-    `&raw_payload->>puffprice_ref=in.(${REF_UNITS.join(",")})` +
-    `&scraped_at=gte.${encodeURIComponent(since)}` +
-    `&price_out_the_door=not.is.null` +
-    `&order=snapshot_id.asc,raw_name.asc,raw_weight.asc,price_out_the_door.asc`;
+    `${SUPABASE_URL}/rest/v1/latest_menu_items?${ROW_SELECT}` +
+    `&scraped_at=gte.${encodeURIComponent(freshSince())}` +
+    ROW_ORDER;
+  return readPaged(base, key);
+}
+
+async function readPaged(base: string, key: string): Promise<MenuRow[] | null> {
   const page = async (n: number, count = false): Promise<{ rows: SlimRow[]; total: number | null } | null> => {
     const r = await fetch(`${base}&limit=${PAGE}&offset=${n * PAGE}`, {
       headers: { apikey: key, Authorization: `Bearer ${key}`, ...(count ? { Prefer: "count=exact" } : {}) },
@@ -248,8 +294,8 @@ async function readListings(slugs: string[]): Promise<ListingRow[]> {
 export async function getCheapestBoard(
   opts: { nearCity?: string; origin?: { lat: number; lng: number } | null } = {}
 ): Promise<CheapestBoard> {
-  let rows = await readRows(ANON);
-  if ((rows === null || rows.length === 0) && SERVICE) rows = await readRows(SERVICE);
+  let rows = SERVICE ? await readRowsBySnapshot(SERVICE) : null;
+  if (rows === null || rows.length === 0) rows = await readRows(ANON);
   if (!rows || rows.length === 0) return EMPTY;
 
   // Only each store's newest snapshot: an item missing from the latest read
