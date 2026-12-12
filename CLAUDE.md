@@ -129,7 +129,7 @@ Phase 3 target: public MCP server at mcp.puffprice.com — Month 3-6.
 - lib/brand.ts — brand config (site name / tagline / URL)
 - lib/brands.ts — brand data layer (stub until Cowork's research lands)
 - lib/decisionEngine.ts — ranking algorithm
-- lib/puffpriceIndex.ts — Index computation
+- lib/dealIndex.ts — per-city Deal Index (the old statewide lib/puffpriceIndex.ts was deleted Dec 2026)
 - sentry.*.config.ts, instrumentation*.ts — error monitoring scaffold
 - app/error.tsx, app/global-error.tsx — error boundaries
 
