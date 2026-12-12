@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_UNITS } from "../../lib/menuPrices";
+import { getBoardComparisons } from "../../lib/menuHistory";
 import CheapestView, { faqsFor } from "./CheapestView";
 
 export const revalidate = 900;
@@ -29,6 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CheapestPage() {
   const board = await getCheapestBoard();
+  const usual = await getBoardComparisons(board).catch(() => ({}));
   const where = "in Central Illinois";
   const faqs = faqsFor(board, where);
   const url = `${brand.url}/cheapest`;
@@ -54,6 +56,7 @@ export default async function CheapestPage() {
       cityLabel={null}
       currentCity={null}
       jsonLd={jsonLd}
+      usual={usual}
       eyebrow="Menu prices · tax included"
     />
   );
