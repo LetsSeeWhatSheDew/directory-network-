@@ -95,6 +95,48 @@ function titleFrom(item: MenuItem): string {
  * Fail-safe: any error or shortfall (< 2 stores) returns null — the caller
  * renders nothing rather than a broken or invented board.
  */
+/**
+ * Each store's newest good menu read (last 72h), straight from menu_snapshots
+ * and menu_items. Dec 12: the latest_menu_items view (DISTINCT ON over the
+ * whole table) hits the statement timeout, so the board silently vanished and
+ * city pages waited on it. Service key, server only; same path as
+ * lib/menuPrices.ts. Null on any failure.
+ */
+async function readLatestItems(): Promise<MenuItem[] | null> {
+  if (!SUPABASE_SERVICE_KEY) return null;
+  const since = new Date(Date.now() - 72 * 3_600_000).toISOString();
+  const sr = await fetch(
+    `${SUPABASE_URL}/rest/v1/menu_snapshots?select=id,dispensary_id&status=eq.ok&scraped_at=gte.${encodeURIComponent(since)}&order=scraped_at.desc&limit=1000`,
+    { headers: SERVICE_HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
+  );
+  if (!sr.ok) return null;
+  const snaps: Array<{ id: string; dispensary_id: string | null }> = await sr.json();
+  if (!Array.isArray(snaps)) return null;
+  const newest = new Map<string, string>();
+  for (const sn of snaps) if (sn?.dispensary_id && !newest.has(sn.dispensary_id)) newest.set(sn.dispensary_id, sn.id);
+  if (newest.size === 0) return [];
+  // One request per store: the API caps a response at 1,000 rows, and one
+  // big request would cut whole stores off the board.
+  const perStore = await Promise.all(
+    [...newest.entries()].map(async ([disp, snap]) => {
+      try {
+        const ir = await fetch(
+          `${SUPABASE_URL}/rest/v1/menu_items?select=canonical_product_id,dispensary_id,price_out_the_door,price_pretax,raw_name,raw_brand,canonical_category,canonical_unit,scraped_at` +
+            `&dispensary_id=eq.${disp}&snapshot_id=eq.${snap}` +
+            `&price_out_the_door=not.is.null&canonical_product_id=not.is.null&limit=1000`,
+          { headers: SERVICE_HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
+        );
+        if (!ir.ok) return [];
+        const rows: MenuItem[] = await ir.json();
+        return Array.isArray(rows) ? rows : [];
+      } catch {
+        return [];
+      }
+    })
+  );
+  return perStore.flat();
+}
+
 export async function getLivePriceBoard(
   opts: {
     /** Area label for the canopy strip, e.g. "CENTRAL IL". A freshness
@@ -107,13 +149,8 @@ export async function getLivePriceBoard(
 ): Promise<PriceBoardProps | null> {
   try {
     // 1. Recent canonicalized menu items that carry a real out-the-door price.
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/latest_menu_items?select=canonical_product_id,dispensary_id,price_out_the_door,price_pretax,raw_name,raw_brand,canonical_category,canonical_unit,scraped_at&price_out_the_door=not.is.null&canonical_product_id=not.is.null&dispensary_id=not.is.null&limit=500`,
-      { headers: HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
-    );
-    if (!res.ok) return null;
-    let rows: MenuItem[] = await res.json();
-    if (!Array.isArray(rows) || rows.length === 0) return null;
+    let rows = await readLatestItems();
+    if (!rows || rows.length === 0) return null;
 
     // 1b. Optional geographic scope — a city page must only compare stores
     //     near that city, never label Peoria-area prices as "Springfield".
