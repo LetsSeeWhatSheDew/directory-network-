@@ -526,3 +526,6 @@ a.g-line:hover { background: var(--g-cream); }
 .g-logo .g-mark .g-mark-roll { display: block; width: 0; min-width: 104%; height: 15px; margin: 0 0 0 -3%; }
 .g-logo .g-mark .g-mark-rays { position: absolute; top: -8px; left: 50%; width: 32px; height: 13px; transform: translateX(-30%); }
 @media (min-width: 760px) { .g-mark-word { font-size: 27px; } .g-logo .g-mark .g-mark-roll { height: 17px; } .g-logo .g-mark .g-mark-rays { width: 36px; height: 14px; top: -9px; } }
+
+/* "New since yesterday" tag inside a deal line (Kit DealLine, is_new). */
+.g-line-new { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--g-gold); color: var(--g-forest); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; vertical-align: 2px; }

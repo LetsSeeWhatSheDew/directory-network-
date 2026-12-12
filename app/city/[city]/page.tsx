@@ -26,6 +26,7 @@ import ReportIssueLink from "../../components/ReportIssueLink";
 import { capPerStore, overflowFor, STORE_CAP } from "../../../lib/storeCap";
 import { getCityProfile, nearbyCities } from "../../../lib/cityProfiles";
 import { getCityMonth, dayCountsReliable } from "../../../lib/dealHistory";
+import { getNewDealTimes } from "../../../lib/newDeals";
 import {
   nowInCT,
   isOpen,
@@ -302,12 +303,13 @@ export default async function CityPage({
   const profile = getCityProfile(slug);
 
   const featureMap = featuresBySlug(await getFeatureRows());
-  const [allDeals, listings, livePriceBoard] = await Promise.all([
+  const [allDeals, listings, livePriceBoard, firstSeen] = await Promise.all([
     getAllActiveDeals(),
     getCityListings(city),
     // Real per-store board or null. Hidden until the menu-baseline pipeline
     // has comparable prices — no invented data on city pages either.
     getLivePriceBoard({ locationTag: `${city.toUpperCase()} AREA`, nearCity: citySlug(city) }).catch(() => null),
+    getNewDealTimes(),
   ]);
   const deals = dealsInCity(allDeals, city);
   const { shown: shownDeals, overflow: dealOverflow } = visibleCityDeals(deals);
@@ -526,7 +528,7 @@ export default async function CityPage({
             <div className="g-eyebrow">Every deal, by store</div>
             <h2 className="g-display">What&apos;s on in {city}</h2>
             {deals.length > 0 ? (
-              <StoreDeals deals={deals.map((d) => ({ ...d, deal_id: d.id }))} cityParam={city} />
+              <StoreDeals deals={deals.map((d) => ({ ...d, deal_id: d.id, is_new: !!firstSeen[d.id] }))} cityParam={city} />
             ) : (
               <div className="g-answer">
                 No {city} store has a deal on its own site today. We only list what we can confirm there.

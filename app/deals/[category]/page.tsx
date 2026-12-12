@@ -22,6 +22,7 @@ import { getServerLocation } from "../../../lib/location";
 import { listingHref, visitDispensaryHref } from "../../../lib/links";
 import { displayDispensaryName } from "../../../lib/dispensaryName";
 import { brand } from "../../../lib/brand";
+import { getNewDealTimes } from "../../../lib/newDeals";
 import { citySlug } from "../../../lib/cityProfiles";
 import { CENTRAL_IL_PUBLIC_CITY_SLUGS } from "../../../lib/constants/regions";
 
@@ -445,7 +446,7 @@ export default async function DealsPage({
   const cookieLoc = await getServerLocation();
   const city = cityFromUrl || (cookieLoc?.city ? toCityCase(cookieLoc.city) : null);
 
-  const { deals: rawDeals, source } = await getDeals(category, city);
+  const [{ deals: rawDeals, source }, firstSeen] = await Promise.all([getDeals(category, city), getNewDealTimes()]);
   const deals = dedupeDeals(filterExpired(rawDeals));
   const slugs = Array.from(
     new Set(
@@ -583,7 +584,7 @@ export default async function DealsPage({
               <div className="g-eyebrow">Every one, by store</div>
               <h2 className="g-display">{category === "all" ? "All of today's deals" : `All ${categoryLabel.toLowerCase()} deals`}</h2>
               {/* One category per page, so the same picture on every line says nothing; "all" mixes kinds and keeps them. */}
-              <StoreDeals deals={deals} cityParam={city || undefined} art={category === "all"} />
+              <StoreDeals deals={deals.map((d: Deal) => ({ ...d, is_new: !!firstSeen[String(d.deal_id || d.id || "")] }))} cityParam={city || undefined} art={category === "all"} />
               {showStatewideFallback && (
                 <p className="g-note">
                   Only {deals.length} near {city} right now. <Link href={`/deals/${category}`}>See all of Central Illinois</Link> or{" "}

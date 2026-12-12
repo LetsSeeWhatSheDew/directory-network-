@@ -7,7 +7,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { unsubscribeToken } from "../../lib/alertSubscribers";
 
@@ -22,7 +22,7 @@ function walk(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
-const sources = [...["app", "lib", "components"].flatMap((d) => walk(join(ROOT, d))), join(ROOT, "middleware.ts")];
+const sources = [...["app", "lib", "components"].filter((d) => existsSync(join(ROOT, d))).flatMap((d) => walk(join(ROOT, d))), join(ROOT, "middleware.ts")];
 
 test("every read of SUPABASE_SERVICE_ROLE_KEY also accepts SUPABASE_SERVICE_KEY (the name Vercel has)", () => {
   const bad: string[] = [];

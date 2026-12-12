@@ -40,6 +40,10 @@ export type KitDeal = {
   lat?: number | null;
   lng?: number | null;
   drive_thru?: boolean | null;
+  /** 'store_submitted' = posted by the store and approved by PuffPrice. */
+  source?: string | null;
+  /** First seen in the last 24 hours (lib/newDeals.ts). */
+  is_new?: boolean;
 };
 
 export function Arrow() {
@@ -83,6 +87,7 @@ function seenLine(d: KitDeal): string {
   const day = ctDay(d.verified_at);
   const t = ctTime(d.verified_at);
   const store = storeName(d);
+  if (d.source === "store_submitted") return `Posted by ${store}, checked by PuffPrice. Nobody pays to rank.`;
   if (!day || !t) return `Seen on ${store}'s own site. Nobody pays to rank.`;
   return `Seen on ${store}'s own site ${day} at ${t}. Nobody pays to rank.`;
 }
@@ -244,7 +249,7 @@ export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: str
   const inner = (
     <>
       {art && <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} /></span>}
-      <span className="g-line-text">{text || title}</span>
+      <span className="g-line-text">{deal.is_new && <span className="g-line-new">New</span>}{text || title}</span>
       {tag ? <span className="g-pill">{tag}</span> : <span aria-hidden="true" />}
     </>
   );

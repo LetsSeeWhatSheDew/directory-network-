@@ -518,7 +518,7 @@ export default async function DispensaryProfilePage({
               <div className="g-group">
                 <div className="g-lines">
                   {restDeals.slice(0, 8).map((d) => (
-                    <DealLine key={d.deal_id} deal={d} href={`/deal/${d.deal_id}`} />
+                    <DealLine key={d.deal_id} deal={{ ...d, is_new: isNewDeal(d.created_at) }} href={`/deal/${d.deal_id}`} />
                   ))}
                 </div>
                 {restDeals.length > 8 && (
@@ -526,7 +526,7 @@ export default async function DispensaryProfilePage({
                     <summary>{restDeals.length - 8} more deals here</summary>
                     <div className="g-lines">
                       {restDeals.slice(8).map((d) => (
-                        <DealLine key={d.deal_id} deal={d} href={`/deal/${d.deal_id}`} />
+                        <DealLine key={d.deal_id} deal={{ ...d, is_new: isNewDeal(d.created_at) }} href={`/deal/${d.deal_id}`} />
                       ))}
                     </div>
                   </details>
