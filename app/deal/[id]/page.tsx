@@ -345,7 +345,7 @@ export default async function DealPage({
   const rawCity = listing?.city && listing.city !== "Illinois" ? listing.city : null;
   const city = rawCity; // null when we don't have a real city — avoid "Illinois" sentinel
   // Out-the-door price when the deal states a real price ("$120 OZ", "2 for $60").
-  const otd = otdFor({ title: deal.title, category: deal.category }, rawCity);
+  const otd = otdFor({ title: deal.title, category: deal.category, listing_slug: deal.listing_slug }, rawCity);
   const cityLabel = rawCity ? `${rawCity}, IL` : "IL";
 
   // Store box: everything a shopper in a parking lot needs to get there.

@@ -199,6 +199,11 @@ export default function Calculator({ defaultCitySlug = "peoria" }: { defaultCity
         )}
       </div>
 
+      {cityRates.slug === "east-peoria" && (
+        <p className="calc-fresh">
+          East Peoria&apos;s rate includes a 1% business-district tax that covers Cloud 9, but not NOXX or nuEra. At those two stores the total is about 1% of the price lower.
+        </p>
+      )}
       <p className="calc-fresh">
         Tax rates current as of {TAX_RATES_LAST_UPDATED}. County and city rates change quarterly; we update them when they do.
       </p>

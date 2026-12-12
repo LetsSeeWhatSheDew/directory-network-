@@ -5,7 +5,7 @@
 // excise on the shelf price, then sales + cannabis ROTs on shelf + excise).
 // Product type decides the excise tier; if we can't tell the type, no number.
 
-import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, type ThcTier, type CityTaxRates } from "./taxRates";
+import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, storeRates, type ThcTier, type CityTaxRates } from "./taxRates";
 
 export type PriceParse = { price: number; qty: number; each: number | null; kind: "flower" | "vape" | "concentrate" | "edible" | "preroll" | null; label: string };
 
@@ -59,9 +59,12 @@ export function tierOf(kind: PriceParse["kind"]): ThcTier | null {
   return null;
 }
 
-export function ratesFor(city: string | null | undefined): CityTaxRates | null {
+/** Tax rates for a city; pass the store's slug to correct for a store that
+ *  sits outside its city's business district (lib/taxRates STORE_LOCAL_SALES_TAX). */
+export function ratesFor(city: string | null | undefined, storeSlug?: string | null): CityTaxRates | null {
   const c = String(city || "").trim().toLowerCase();
-  return CITY_TAX_RATES.find((r) => r.city.toLowerCase() === c) || null;
+  const rates = CITY_TAX_RATES.find((r) => r.city.toLowerCase() === c) || null;
+  return rates ? storeRates(rates, storeSlug) : null;
 }
 
 export type Otd = {
@@ -77,7 +80,7 @@ export type Otd = {
   excise: number;
 };
 
-type DealLike = { deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; discount_unit?: string | null; discount_type?: string | null };
+type DealLike = { deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; discount_unit?: string | null; discount_type?: string | null; slug?: string | null; listing_slug?: string | null };
 
 /** Out-the-door price for a deal with a stated price, in the store's city. */
 export function otdFor(d: DealLike, cityOverride?: string | null): Otd | null {
@@ -86,7 +89,7 @@ export function otdFor(d: DealLike, cityOverride?: string | null): Otd | null {
   const p = parsePrice(title, d?.category);
   if (!p || !p.kind) return null;
   const tier = tierOf(p.kind);
-  const rates = ratesFor(cityOverride || d?.city);
+  const rates = ratesFor(cityOverride || d?.city, d?.listing_slug || d?.slug);
   if (!tier || !rates) return null;
   const r = calculateOutTheDoor(p.price, tier, rates);
   const total = Math.round(r.outTheDoor * 100) / 100;

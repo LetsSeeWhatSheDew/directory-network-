@@ -130,7 +130,7 @@ function matches(w: WatchRow, d: LiveDeal): boolean {
 function toDigest(d: LiveDeal): DigestDeal {
   const title = cleanDealTitle(d.deal_title) || "New deal";
   const city = displayCity(d);
-  const o = otdFor({ deal_title: title, category: d.category, city, discount_unit: d.discount_unit, discount_type: d.discount_type });
+  const o = otdFor({ deal_title: title, category: d.category, city, discount_unit: d.discount_unit, discount_type: d.discount_type, listing_slug: d.listing_slug || d.slug });
   return {
     id: d.deal_id,
     title,

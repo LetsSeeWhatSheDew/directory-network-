@@ -1,0 +1,35 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { findCityRates, calculateOutTheDoor, STORE_LOCAL_SALES_TAX } from "../../lib/taxRates";
+import { ratesFor, otdFor } from "../../lib/otd";
+
+// IL DOR address rate file, read 2026-12-12: East Peoria's 9.50% district
+// includes Cloud 9 (406 W Camp St) but not NOXX or nuEra (8.50% base).
+test("East Peoria stores outside the district get the base rate", () => {
+  const city = findCityRates("east-peoria")!;
+  assert.equal(city.stateSalesTax + city.localSalesTax, 0.095);
+  for (const slug of ["noxx-east-peoria", "nuera-east-peoria"]) {
+    const r = ratesFor("East Peoria", slug)!;
+    assert.equal(Math.round((r.stateSalesTax + r.localSalesTax) * 10000) / 10000, 0.085);
+  }
+  const cloud9 = ratesFor("East Peoria", "cloud-9-east-peoria")!;
+  assert.equal(cloud9.localSalesTax, city.localSalesTax);
+});
+
+test("override only touches local sales tax and only its own store", () => {
+  assert.deepEqual(Object.keys(STORE_LOCAL_SALES_TAX).sort(), ["noxx-east-peoria", "nuera-east-peoria"]);
+  assert.equal(ratesFor("Peoria", "noxx-east-peoria")!.localSalesTax, findCityRates("peoria")!.localSalesTax);
+  const noxx = ratesFor("East Peoria", "noxx-east-peoria")!;
+  const city = findCityRates("east-peoria")!;
+  assert.equal(noxx.countyCannabisRot, city.countyCannabisRot);
+  assert.equal(noxx.municipalCannabisRot, city.municipalCannabisRot);
+});
+
+test("deal out-the-door uses the store's rate when the deal names its store", () => {
+  const deal = { deal_title: "$25 eighth", category: "flower", city: "East Peoria" };
+  const atCity = otdFor(deal)!;
+  const atNoxx = otdFor({ ...deal, listing_slug: "noxx-east-peoria" })!;
+  assert.ok(atNoxx.total < atCity.total);
+  const expected = calculateOutTheDoor(25, "flower", ratesFor("East Peoria", "noxx-east-peoria")!).outTheDoor;
+  assert.equal(atNoxx.total, Math.round(expected * 100) / 100);
+});
