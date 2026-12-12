@@ -13,7 +13,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, dirname, resolve, relative } from "node:path";
 
 const ROOT = resolve(__dirname, "../..");
-const SOURCE_DIRS = ["app", "components", "lib"];
+const SOURCE_DIRS = ["app", "components", "lib"].filter((d) => existsSync(join(ROOT, d)));
 const EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 
 const SERVER_SECRETS = [
