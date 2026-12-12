@@ -69,15 +69,17 @@ export function LeafMark({ className }: { className?: string }) {
 type ArtProps = { className?: string };
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
-/** A cured bud: stacked calyxes, sugar leaves, a few pistils. */
+/** Flower: a sealed eighth jar, labelled 3.5g. Illinois bars leaf and bud
+ *  images in cannabis advertising (410 ILCS 705/55-20(a)(6)), so flower is
+ *  shown as the jar it's sold in, never the plant. */
 export function BudArt({ className }: ArtProps) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <path {...S} d="M32 7c7 6 13 13 13 25 0 13-6 22-13 25-7-3-13-12-13-25C19 20 25 13 32 7Z" fill="var(--g-art-fill)" />
-      <path {...S} d="M24 22c3 2 5 2 8 0 3 2 5 2 8 0M22 31c3 3 6 3 10 0 4 3 7 3 10 0M22 40c3 3 6 3 10 0 4 3 7 3 10 0M25 49c2 2 5 2 7 0 2 2 5 2 7 0" strokeWidth={1.8} />
-      <path {...S} d="M19 45c-6 1-10-2-12-6 5-1 9 0 12 3M45 45c6 1 10-2 12-6-5-1-9 0-12 3" fill="var(--g-art-leaf)" />
-      <path d="M30 15c-2-4-1-7 1-9M35 26c3-2 6-2 8 0M27 35c-3-1-5 0-6 2M37 44c3 0 5 1 6 3" stroke="var(--g-art-hair)" strokeWidth={1.8} fill="none" strokeLinecap="round" />
-      <path {...S} d="M32 57v4" />
+      <rect {...S} x="19" y="7" width="26" height="9" rx="2.5" fill="var(--g-art-leaf)" />
+      <path {...S} d="M17 16h30v35a7 7 0 0 1-7 7H24a7 7 0 0 1-7-7V16Z" fill="var(--g-art-body)" />
+      <rect {...S} x="21" y="27" width="22" height="16" rx="2" fill="var(--g-art-fill)" />
+      <path d="M26 35h12M28 39h8" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+      <path d="M42 21v4" stroke="var(--g-art-hair)" strokeWidth={2} strokeLinecap="round" />
     </svg>
   );
 }
@@ -133,14 +135,13 @@ export function DabArt({ className }: ArtProps) {
   );
 }
 
-/** Everything: a bundle of the three. */
+/** Everything: a torn coupon (no plant imagery; see BudArt). */
 export function AllArt({ className }: ArtProps) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <circle {...S} cx="32" cy="32" r="24" fill="var(--g-art-body)" />
-      <path {...S} d="M32 14c4 4 7 8 7 15 0 8-3 13-7 15-4-2-7-7-7-15 0-7 3-11 7-15Z" fill="var(--g-art-fill)" />
-      <path {...S} d="M25 37c-4 1-7-1-8-4 3-1 6 0 8 2M39 37c4 1 7-1 8-4-3-1-6 0-8 2" fill="var(--g-art-leaf)" />
-      <path {...S} d="M32 44v6" />
+      <path {...S} d="M12 16H52a4 4 0 0 1 4 4V28a4 4 0 0 0 0 8V44a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V36a4 4 0 0 0 0-8V20a4 4 0 0 1 4-4Z" fill="var(--g-art-fill)" />
+      <path d="M22 20v24" stroke="currentColor" strokeWidth={1.8} strokeDasharray="2.4 3" strokeLinecap="round" />
+      <path {...S} d="M30 26h16M30 32h16M30 38h10" strokeWidth={2.2} />
     </svg>
   );
 }
