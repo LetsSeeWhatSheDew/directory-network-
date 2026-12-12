@@ -6,12 +6,15 @@
 // is on file, or to Google Maps directions otherwise.
 
 import Link from "next/link";
-import { Band } from "../../components/gold/Kit";
+import { Band, StoreCard } from "../../components/gold/Kit";
+import StoreAvatar from "../../components/StoreAvatar";
+import { storeImageUrl } from "../../../lib/storeImage";
+import { computeOpenStatus, formatTime, nowInCT, type HoursRow } from "../../../lib/hours";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { brand } from "../../../lib/brand";
 import { estimateSavings, formatSavingsDollars } from "../../../lib/dealScoring";
-import { visitDispensaryHref } from "../../../lib/links";
+import { visitDispensaryHref, appendUtm } from "../../../lib/links";
 import { displayDispensaryName } from "../../../lib/dispensaryName";
 import ShareDealButton from "../../components/ShareDealButton";
 import DealFreshnessBadge from "../../components/DealFreshnessBadge";
@@ -53,12 +56,16 @@ type Deal = {
 };
 
 type ListingMini = {
+  id?: string;
   slug: string;
   name: string | null;
   city: string | null;
   address1: string | null;
   phone: string | null;
   website: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  logo_url?: string | null;
 };
 
 async function getDeal(id: string): Promise<Deal | null> {
@@ -107,7 +114,7 @@ async function getRetiredDealSlug(id: string): Promise<string | null> {
 async function getListing(slug: string): Promise<ListingMini | null> {
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/master_listings?slug=eq.${encodeURIComponent(slug)}&project_tag=eq.green&is_active=eq.true&select=slug,name,city,address1,phone,website&limit=1`,
+      `${SUPABASE_URL}/rest/v1/master_listings?slug=eq.${encodeURIComponent(slug)}&project_tag=eq.green&is_active=eq.true&select=id,slug,name,city,address1,phone,website,lat,lng,logo_url&limit=1`,
       {
         headers: {
           apikey: SUPABASE_ANON_KEY,
@@ -122,6 +129,38 @@ async function getListing(slug: string): Promise<ListingMini | null> {
   } catch {
     return null;
   }
+}
+
+// The store's week of hours (listing_hours, Central time), read the same way
+// lib/home/goldData.ts getOpenBySlug does. Empty on any failure: the store box
+// then simply leaves out open/closed rather than guessing.
+async function getHours(listingId: string | undefined): Promise<HoursRow[]> {
+  if (!listingId || !/^[0-9a-f-]{36}$/i.test(listingId)) return [];
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/listing_hours?select=weekday,opens_at,closes_at,is_closed&project_tag=eq.green&listing_id=eq.${listingId}`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        next: { revalidate: 3600, tags: ["listings"] },
+      }
+    );
+    if (!res.ok) return [];
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+/** "1234 N Main St, Peoria" from address1 (which may already carry city/state/zip). */
+function streetAndCity(address1: string | null | undefined, city: string | null): string | null {
+  const street = (address1 || "").replace(/,\s*IL\b.*$/i, "").trim();
+  if (!street) return city ? `${city}, IL` : null;
+  if (city && !street.toLowerCase().includes(city.toLowerCase())) return `${street}, ${city}`;
+  return street;
 }
 
 function extractPromoCode(text: string | null | undefined): string | null {
@@ -213,7 +252,8 @@ export async function generateMetadata({
   const canonicalUrl = deal.listing_slug
     ? `${brand.url}/dispensary/${deal.listing_slug}`
     : url;
-  const ogImage = `${brand.url}/og-image.png`;
+  // Per-deal share image: the saving, the product and the store (app/og/deal/[id]).
+  const ogImage = `${brand.url}/og/deal/${encodeURIComponent(id)}`;
   return {
     title,
     description,
@@ -223,7 +263,7 @@ export async function generateMetadata({
       description,
       url,
       siteName: brand.name,
-      images: [{ url: ogImage, width: 1200, height: 630 }],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
       locale: "en_US",
       type: "website",
     },
@@ -259,7 +299,11 @@ export default async function DealPage({
   // instead of a 404. Deal URLs get shared and indexed; the dispensary page
   // is the durable resource they hang off (it's already the canonical).
   if (!deal.is_active) permanentRedirect(`/dispensary/${deal.listing_slug}`);
-  const confirmedToday = (await getConfirmationsToday([deal.id]))[deal.id] || 0;
+  const [confirmations, hourRows] = await Promise.all([
+    getConfirmationsToday([deal.id]),
+    getHours(listing?.id),
+  ]);
+  const confirmedToday = confirmations[deal.id] || 0;
   // Day-of-week + active_until visibility gate. The page renders even when
   // not active today (so the URL stays a stable resource), but the savings
   // block flips to a "not active today" notice that names the days the
@@ -290,6 +334,25 @@ export default async function DealPage({
   // Out-the-door price when the deal states a real price ("$120 OZ", "2 for $60").
   const otd = otdFor({ title: deal.title, category: deal.category }, rawCity);
   const cityLabel = rawCity ? `${rawCity}, IL` : "IL";
+
+  // Store box: everything a shopper in a parking lot needs to get there.
+  const ct = nowInCT();
+  const openStatus = computeOpenStatus(hourRows, ct);
+  const todayRow = hourRows.find((r) => r.weekday === ct.weekday) ?? null;
+  const todayHours =
+    todayRow && !todayRow.is_closed && todayRow.opens_at && todayRow.closes_at
+      ? `${formatTime(todayRow.opens_at)} – ${formatTime(todayRow.closes_at)}`
+      : todayRow?.is_closed
+      ? "Closed today"
+      : null;
+  const storeAddress = streetAndCity(listing?.address1, rawCity);
+  const directions =
+    listing?.lat != null && listing?.lng != null
+      ? `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`
+      : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+          [disp, listing?.address1, rawCity, "IL"].filter(Boolean).join(", ")
+        )}`;
+  const storeMenu = listing?.website?.trim() ? appendUtm(listing.website.trim(), "puffprice", "deal") : null;
 
   // SpecialAnnouncement schema — Zone 4 Phase 1 "fresh & live" signal
   const schemaAnnouncement = {
@@ -401,6 +464,7 @@ export default async function DealPage({
         .cta:hover{filter:brightness(.97)}
         .secondary{display:block;text-align:center;margin-top:12px;color:var(--pp-muted);font-family:var(--font-body);font-size:.82rem;text-decoration:none}
         .secondary:hover{color:var(--pp-ink);text-decoration:underline}
+        .deal-store{margin-bottom:18px}
         @media(max-width:600px){.wrap{padding:24px 14px}.savings-block{padding:20px 18px}.sv-exhale{margin:-20px -18px 18px;padding:24px 18px 20px}}
       `}</style>
 
@@ -421,6 +485,25 @@ export default async function DealPage({
       />
 
       <main className="wrap">
+        <div className="deal-store">
+          <StoreCard
+            slug={deal.listing_slug}
+            name={disp}
+            address={storeAddress}
+            status={openStatus?.label || null}
+            open={!!openStatus?.isOpen}
+            todayLabel={todayHours}
+            directions={directions}
+            directionsLabel="Take me there"
+            phone={listing?.phone || null}
+            website={storeMenu}
+            menuLabel="Store menu"
+            storeLink={false}
+            dealId={id}
+            from="deal_store"
+            logo={<StoreAvatar src={storeImageUrl(listing?.logo_url, deal.listing_slug)} name={disp} size={44} />}
+          />
+        </div>
         <div className="savings-block">
           {!activeNow && (
             <div
