@@ -30,6 +30,7 @@ import { cleanDealTitle, amountOf, nearestExhale, stripStaleDealClaims } from ".
 import EmptyBreath from "../../components/EmptyBreath";
 import OtdLine from "../../components/OtdLine";
 import WatchControl from "../../components/WatchControl";
+import StarStore from "../../components/gold/StarStore";
 import { nowInCT, isOpen, formatTime as formatHourTime } from "../../../lib/hours";
 import { visitDispensaryHref } from "../../../lib/links";
 import { cityFromSlug } from "../../../lib/cityNormalize";
@@ -414,6 +415,7 @@ export default async function DispensaryProfilePage({
               <MenuIcon size={18} strokeWidth={2.2} /> {listing.menu_url ? "Menu" : "Website"}
             </a>
           )}
+          <StarStore slug={slug} name={name} />
         </div>
         {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Best everyday deal here" status={{ isOpen: status.open, label: status.label }} />}
       </Band>

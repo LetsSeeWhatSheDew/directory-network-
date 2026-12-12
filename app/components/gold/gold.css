@@ -513,3 +513,9 @@ a.g-line:hover { background: var(--g-cream); }
 .g-ladder-cost b { font-size: 22px; color: var(--g-forest); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .g-ladder-cost small { font-size: 12px; font-weight: 700; color: var(--g-ink-2); }
 .g-ladder-best .g-ladder-cost small { color: var(--g-gold-ink); }
+
+/* My stores (Dec 12, 2026): starred stores on home, and the star toggle. */
+.g-mine-none { margin: 14px 0 0; color: var(--g-cream-2); font-size: 15px; }
+.g-mine-none a { color: var(--g-gold-hi); }
+.g-star { gap: 6px; }
+.g-star.is-on { border-color: var(--g-gold); }

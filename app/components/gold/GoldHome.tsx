@@ -30,7 +30,18 @@ const CATS: { slug: string; label: string }[] = [
   { slug: "concentrate", label: "Dabs & wax" },
 ];
 
-export default function GoldHome({ data, origin, faq, price, gps = false }: { data: Data; origin: Origin | null; faq?: ReactNode; price?: PriceHero | null; gps?: boolean }) {
+export default function GoldHome({ data, origin, faq, price, gps = false, starred = [] }: { data: Data; origin: Origin | null; faq?: ReactNode; price?: PriceHero | null; gps?: boolean; starred?: string[] }) {
+  // "My stores": the best everyday deal at each store this phone starred, in
+  // the order they were starred. Stores with nothing today are named, not hidden.
+  const mine = starred.map((slug) => {
+    const at = data.all.filter((d) => (d.slug || d.listing_slug) === slug);
+    // Everyday deal first; else any deal with a saving (veterans, first-time…), so a
+    // starred store with a real deal never reads "nothing posted".
+    const deal = (lowestList(at, 1, null)[0] || at.find((d) => amountOf(d))) as GoldDeal | undefined;
+    return { slug, deal, count: at.length };
+  });
+  const mineWith = mine.filter((m) => m.deal);
+  const mineWithout = mine.filter((m) => !m.deal);
   // Open stores first: the best deal at a store you can walk into right now.
   const near = pickOpenFirst(data.pool, origin, data.open);
   // No location: the hero is exactly today's Deal of the Day (same rules,
@@ -72,6 +83,38 @@ export default function GoldHome({ data, origin, faq, price, gps = false }: { da
           )}
         </div>
       </section>
+
+      {mine.length > 0 && (
+        <section className="g-sec" aria-labelledby="g-mine">
+          <div className="g-wrap">
+            <div className="g-sec-head">
+              <div>
+                <div className="g-eyebrow">Saved on this phone</div>
+                <h2 id="g-mine" className="g-display">My stores</h2>
+              </div>
+            </div>
+            {mineWith.length > 0 && (
+              <div className="g-row">
+                {mineWith.map((m) => (
+                  <MiniTicket key={m.slug} deal={m.deal!} origin={origin} />
+                ))}
+              </div>
+            )}
+            {mineWithout.length > 0 && (
+              <p className="g-mine-none">
+                No deal with a clear saving today at{" "}
+                {mineWithout.map((m, i) => (
+                  <span key={m.slug}>
+                    {i > 0 ? (i === mineWithout.length - 1 ? " or " : ", ") : ""}
+                    <Link href={`/dispensary/${m.slug}`}>{storeName({ slug: m.slug })}</Link>
+                  </span>
+                ))}
+                . We check again in the morning.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       {more.length > 0 && (
         <section className="g-sec g-sec-paper" aria-labelledby="g-more">

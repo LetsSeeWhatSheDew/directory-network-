@@ -2,6 +2,7 @@ import { brand } from "../lib/brand";
 import GoldHome, { GoldFaq } from "./components/gold/GoldHome";
 import { getGoldHome } from "../lib/home/goldData";
 import { getServerLocation } from "../lib/location";
+import { getStarredSlugs } from "../lib/stars";
 import { getCheapestBoard, cityCenter, REF_UNITS } from "../lib/menuPrices";
 import { CENTRAL_IL_PUBLIC_CITIES } from "../lib/constants/regions";
 
@@ -122,14 +123,14 @@ export default async function HomePage({ searchParams }) {
   const sp = (await searchParams) || {};
   // The location cookie is instant; the deals and the price check then load side by side.
   const loc = await getServerLocation();
-  const [data, price] = await Promise.all([getGoldHome(), getPriceHero(loc, sp.unit)]);
+  const [data, price, starred] = await Promise.all([getGoldHome(), getPriceHero(loc, sp.unit), getStarredSlugs()]);
   const origin = loc ? { city: loc.city, lat: loc.lat ?? null, lng: loc.lng ?? null } : null;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_SCHEMA) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_SCHEMA) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }} />
-      <GoldHome data={data} origin={origin} price={price} gps={loc?.source === "gps"} faq={<GoldFaq entries={FAQ_ENTRIES} />} />
+      <GoldHome data={data} origin={origin} price={price} starred={starred} gps={loc?.source === "gps"} faq={<GoldFaq entries={FAQ_ENTRIES} />} />
     </>
   );
 }
