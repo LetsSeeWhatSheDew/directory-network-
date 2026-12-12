@@ -6,6 +6,8 @@
 // serves as the bookmark/permalink destination for repeat visitors.
 
 import { stripRatingClaims } from "../../../lib/ratingClaims";
+import { getRecentScraperRuns } from "../../../lib/scraperRuns";
+import { storeUnreadable } from "../../../lib/storeReadStatus";
 import Link from "next/link";
 import { Band, HeroTicket, DealLine } from "../../components/gold/Kit";
 import StoreAvatar from "@/app/components/StoreAvatar";
@@ -317,6 +319,8 @@ export default async function DispensaryProfilePage({
   const waysToBuy = (await getFeaturesForSlug(slug)).filter((r) => r.status === "yes" || r.status === "announced");
   const dealHistory = historyIsMeaningful(dealHistoryRaw) ? dealHistoryRaw : null;
   const [confirmed, accuracy] = await Promise.all([getConfirmationsToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals)]);
+  // No deals: did we read the site and find nothing, or not read it at all?
+  const cantRead = deals.length === 0 && storeUnreadable(slug, await getRecentScraperRuns());
 
   const ct = nowInCT();
   const status = todayOpenStatus(hours, ct);
@@ -445,8 +449,23 @@ export default async function DispensaryProfilePage({
 
           <section className="g-block" aria-label="Active deals">
             <div className="g-eyebrow">On their own site today</div>
-            <h2 className="g-display">{restDeals.length > 0 ? (heroPick ? "More deals here" : "Today's deals") : deals.length > 0 ? "That's the one deal today" : "No deal today"}</h2>
-            {deals.length === 0 ? (
+            <h2 className="g-display">{restDeals.length > 0 ? (heroPick ? "More deals here" : "Today's deals") : deals.length > 0 ? "That's the one deal today" : cantRead ? "Check their menu" : "No deal today"}</h2>
+            {cantRead ? (
+              <div className="g-answer">
+                We can&apos;t read this store&apos;s deals automatically.{" "}
+                {menuHref ? (
+                  <a href={menuHref} target="_blank" rel="noopener noreferrer" data-track="website_tap" data-track-slug={slug} data-track-from="store-unreadable">
+                    Check their menu →
+                  </a>
+                ) : (
+                  <>Check their menu or call the store.</>
+                )}
+                <div className="g-near" style={{ marginTop: 12 }}>
+                  {citySlugStr && <Link href={`/city/${citySlugStr}`}>See deals in {city}</Link>}
+                  <Link href="/deals">Every deal today</Link>
+                </div>
+              </div>
+            ) : deals.length === 0 ? (
               <div className="g-answer">
                 {name} doesn&apos;t have a deal on its own site today. We check every morning; watch this store below and we&apos;ll
                 email you when one posts.
