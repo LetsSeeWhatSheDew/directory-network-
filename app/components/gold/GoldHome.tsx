@@ -5,6 +5,7 @@ import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow, Check } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
+import { pickDealOfTheDay, type LiveDeal } from "../../../lib/dealOfTheDay";
 import {
   nearestExhale,
   lowestList,
@@ -31,7 +32,11 @@ const CATS: { slug: string; label: string }[] = [
 
 export default function GoldHome({ data, origin, faq, price, gps = false }: { data: Data; origin: Origin | null; faq?: ReactNode; price?: PriceHero | null; gps?: boolean }) {
   // Open stores first: the best deal at a store you can walk into right now.
-  const pick = pickOpenFirst(data.pool, origin, data.open);
+  const near = pickOpenFirst(data.pool, origin, data.open);
+  // No location: the hero is exactly today's Deal of the Day (same rules,
+  // same tie rotation), so the two pages never name different "best" deals.
+  const dotd = near?.scope === "region" ? pickDealOfTheDay(data.all as LiveDeal[]) : null;
+  const pick = dotd?.status === "ok" ? { deal: dotd.pick, miles: null, scope: "region" as const } : near;
   const hero = (pick?.deal as GoldDeal) || null;
   // With a GPS point, the row is literally the closest stores; otherwise the
   // biggest savings in town.

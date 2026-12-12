@@ -121,11 +121,21 @@ export function dealLineParts(d: ExDeal): { tag: string | null; text: string } {
 /** The product part of a deal title, without the leading "30% off". */
 export function productOf(d: ExDeal): string {
   const t = (d?.deal_title || "").trim();
-  const stripped = t
+  let s = t
+    // "Saturday's | 40% Off Cresco Brands", "12 Days of Christmas: 35% off…": drop the promo label.
+    .replace(/^[^|:]{2,40}?\s*[|:]\s*(?=(up to\s+)?\$?\d)/i, "")
+    .replace(/^select\s+/i, "")
     .replace(/^(up to\s+)?\$?\d+(\.\d+)?\s*%?\s*off\s*(on\s+)?/i, "")
     .replace(/\s+Shop Now.*$/i, "")
+    .replace(/^select\s+/i, "")
     .trim();
-  const s = stripped || t;
+  if (!s) s = /^select\b/i.test(t) ? "Select items" : t;
+  // A bare word ("Products", "Select", "Everything") says nothing at the counter.
+  if (/^(products?|items?|select|everything|storewide|sitewide)$/i.test(s)) s = "Most products in the store";
+  // A bare brand ("Revolution", "Green Growth Group"): say it's the brand's line.
+  else if (s.split(/\s+/).length <= 3 && !/\d|brand|product|item|flower|pre-?roll|vape|cart|edible|gumm|chocolate|concentrate|wax|rosin|resin|shatter|badder|tincture|topical|drink|beverage|disposable|pod|ounce|eighth|\bmenu\b/i.test(s)) {
+    s = `${s} products`;
+  }
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
