@@ -1,47 +1,23 @@
 // app/api/dispensary/submit-deal/route.ts
-// Receives a deal submission from the public form, inserts into
-// `deals` table with is_active=false (pending review), and fires a
-// notification email to the admin.
+// Receives a deal a store posts from /dispensary/submit-deal and puts it in
+// the review queue (deal_submissions). Nothing reaches the site until an
+// admin approves it at /admin/submissions; approval publishes it with
+// source='store_submitted' (lib/storeDeals.ts).
 //
-// This writes to the live deals table with the service key, so every field
-// is validated and capped here: enums for category / discount type, bounded
-// numbers, a real date for expires_at, a well-formed slug, length caps on
-// text. The row is always inactive and always project_tag='green'; nothing a
-// submitter sends can make it live.
+// Until Dec 2026 this route wrote straight into `deals` (inactive) with
+// columns `deals` doesn't have, so every submission failed. It now writes
+// only to the queue, with the public anon key (anon may insert, never read).
 //
 // Anti-abuse: honeypot field, cross-site refusal, body cap, per-client rate
-// limit (salted in-memory hash — no IP is stored or logged), and the same
+// limit (salted in-memory hash; no IP is stored or logged), and the same
 // deal from the same address is stored once per hour.
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { rateLimited, clientKey, firstTimeWithin, forgetSeen } from "@/lib/rateLimit";
-import {
-  readJsonBody,
-  crossSiteRequest,
-  honeypotTripped,
-  normalizeEmail,
-  cleanLine,
-  cleanText,
-  isSlug,
-  boundedNumber,
-  isoDateOrNull,
-} from "@/lib/validation";
+import { readJsonBody, crossSiteRequest, honeypotTripped } from "@/lib/validation";
+import { fromDispensaryForm, insertDealSubmission } from "@/lib/storeDeals";
 
-// Same lists as the form (app/dispensary/submit-deal/page.tsx).
-const CATEGORIES = new Set(["flower", "edibles", "vapes", "concentrate", "pre-roll", "accessory", "other"]);
-const DISCOUNT_TYPES = new Set(["percent", "flat", "bogo", "price_drop"]);
-
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 120);
-}
+export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
@@ -65,67 +41,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    const dispensaryName = cleanLine(body.dispensary_name, 120);
-    const email = normalizeEmail(body.contact_email);
-    const dealTitle = cleanLine(body.deal_title, 160);
-    const category = typeof body.category === "string" && CATEGORIES.has(body.category) ? body.category : null;
+    const mapped = fromDispensaryForm(body);
+    if (!mapped.ok) return NextResponse.json({ error: mapped.error }, { status: 400 });
+    const row = mapped.row;
 
-    // Required fields
-    if (!dispensaryName || !email || !dealTitle || !category) {
-      return NextResponse.json(
-        { error: "Missing required fields." },
-        { status: 400 }
-      );
-    }
-
-    const slugIn = typeof body.listing_slug === "string" ? body.listing_slug.trim().toLowerCase() : "";
-    const slug = isSlug(slugIn) ? slugIn : slugify(dispensaryName);
-    if (!slug) return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
-
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-    if (!url || !key) {
-      return NextResponse.json({ error: "Submissions are down for a moment." }, { status: 503 });
-    }
-
-    const onceKey = `submit-deal:${email}:${slug}:${dealTitle.toLowerCase()}`;
+    const onceKey = `submit-deal:${row.submitter_email}:${row.dispensary_slug || row.dispensary_name_freetext}:${row.deal_title.toLowerCase()}`;
     if (!firstTimeWithin(onceKey, 60 * 60 * 1000)) return NextResponse.json({ ok: true });
 
-    const insert = {
-      listing_slug: slug,
-      deal_title: dealTitle,
-      deal_description: cleanText(body.deal_description, 1000),
-      category,
-      discount_type: typeof body.discount_type === "string" && DISCOUNT_TYPES.has(body.discount_type) ? body.discount_type : null,
-      discount_value: boundedNumber(body.discount_value, 0, 10000),
-      original_price: boundedNumber(body.original_price, 0, 10000),
-      sale_price: boundedNumber(body.sale_price, 0, 10000),
-      unit: cleanLine(body.unit, 40),
-      is_recurring: body.is_recurring === true,
-      recurring_days: cleanLine(body.recurring_days, 80),
-      expires_at: isoDateOrNull(body.expires_at),
-      source: "submit-form",
-      project_tag: "green",
-      is_active: false, // pending review
-      submitted_by_email: email,
-      submitted_at: new Date().toISOString(),
-    };
-
-    const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await supabase.from("deals").insert(insert);
-    if (error) {
+    const res = await insertDealSubmission(row);
+    if (!res.ok) {
       forgetSeen(onceKey);
-      console.error("[submit-deal] insert error:", error.message);
+      console.error("[submit-deal] queue insert failed:", res.status, res.detail);
       return NextResponse.json(
-        { error: "Could not save your deal. Please try again." },
-        { status: 500 }
+        { error: "Could not save your deal. Please try again, or email hi@puffprice.com." },
+        { status: res.status === 0 ? 502 : 500 }
       );
     }
 
-    // Admin notification is a log line for now (no email yet). No IP and no
-    // submitter email in logs.
-    console.log("[submit-deal] new submission:", { dispensary: dispensaryName, slug, deal: dealTitle });
-
+    // No IP and no submitter email in logs.
+    console.log("[submit-deal] queued for review:", { slug: row.dispensary_slug, deal: row.deal_title });
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("[submit-deal] unexpected error:", e);

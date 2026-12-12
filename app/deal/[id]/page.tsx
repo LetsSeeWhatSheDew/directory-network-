@@ -52,6 +52,7 @@ type Deal = {
   active_days?: string[] | null;
   active_until?: string | null;
   source_url: string | null;
+  source?: string | null;
   is_active: boolean | null;
 };
 
@@ -540,7 +541,7 @@ export default async function DealPage({
                 <b>{exhaleBig}</b>
               </div>
               <p className="sv-line">Best bud for your buck$.</p>
-              <p className="sv-sub">Seen on the store&rsquo;s own site. The counter always has the final word.</p>
+              <p className="sv-sub">{deal.source === "store_submitted" ? "Posted by the store and checked by PuffPrice." : "Seen on the store\u2019s own site."} The counter always has the final word.</p>
             </div>
           ) : otd ? (
             <div className="sv-exhale">

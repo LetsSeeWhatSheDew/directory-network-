@@ -1,26 +1,10 @@
+// app/api/admin/submissions/[id]/approve/route.ts — publish one reviewed
+// store submission (deal_submissions → deals, source='store_submitted').
+// Admin only. The row mapping lives in lib/storeDeals.ts.
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { isAdmin } from "@/lib/adminAuth";
-
-const DAY_MAP: Record<string, string> = {
-  mon: "mon", monday: "mon",
-  tue: "tue", tues: "tue", tuesday: "tue",
-  wed: "wed", wednesday: "wed",
-  thu: "thu", thur: "thu", thurs: "thu", thursday: "thu",
-  fri: "fri", friday: "fri",
-  sat: "sat", saturday: "sat",
-  sun: "sun", sunday: "sun",
-};
-
-function mapToActiveDays(input: unknown): string[] | null {
-  if (!Array.isArray(input) || input.length === 0) return null;
-  const out = new Set<string>();
-  for (const raw of input) {
-    if (typeof raw !== "string") continue;
-    const k = DAY_MAP[raw.toLowerCase()];
-    if (k) out.add(k);
-  }
-  return out.size > 0 ? Array.from(out) : null;
-}
+import { submissionToDeal } from "@/lib/storeDeals";
 
 function supabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -63,72 +47,70 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     return NextResponse.json({ error: "Submission already resolved" }, { status: 409 });
   }
 
-  // 2. Build the deals row.
-  const now = new Date().toISOString();
-  const dealRow: Record<string, unknown> = {
-    listing_slug: s.dispensary_slug,
-    title: s.deal_title,
-    description: s.deal_description,
-    category: s.category,
-    brand: s.brand,
-    weight_grams: s.weight_grams,
-    mg_thc: s.mg_thc,
-    count: s.count,
-    original_price: s.regular_price_usd,
-    sale_price: s.sale_price_usd,
-    price_per_gram: s.price_per_gram_computed,
-    expires_at: s.end_date,
-    is_recurring: s.is_recurring ?? false,
-    recurring_days: s.recurring_days,
-    // Mirror recurring_days into active_days so the new day-of-week
-    // visibility filter (sql/migrations/2026-11-05-deal-hygiene.sql)
-    // applies on approval. Map both 'monday' and 'mon' shapes to the
-    // canonical 3-letter token. Unset (NULL) = always-active default.
-    active_days: mapToActiveDays(s.recurring_days),
-    source: "manual_approval",
-    source_url: s.source_url,
-    is_active: true,
-    verified_at: now,
-    status_reason: null,
-    project_tag: "green",
-  };
+  // 2. It must name a PuffPrice store (project_tag='green'); a free-text
+  // store name can't be published until it's matched to a listing.
+  const slug = typeof s.dispensary_slug === "string" ? s.dispensary_slug : "";
+  if (!slug) {
+    return NextResponse.json(
+      { error: "This submission isn't linked to a listing (store typed in by hand). Reject it, or ask the store to resubmit choosing their store." },
+      { status: 422 }
+    );
+  }
+  const listingRes = await fetch(
+    `${url}/rest/v1/master_listings?select=slug&project_tag=eq.green&slug=eq.${encodeURIComponent(slug)}&limit=1`,
+    { headers, cache: "no-store" }
+  );
+  const listing = listingRes.ok ? ((await listingRes.json()) as unknown[]) : [];
+  if (!Array.isArray(listing) || listing.length === 0) {
+    return NextResponse.json({ error: `No PuffPrice listing with slug "${slug}".` }, { status: 422 });
+  }
 
-  // 3. INSERT into deals.
+  // Build the deals row: source='store_submitted', live now, project_tag='green'.
+  const now = new Date().toISOString();
+  const dealRow = submissionToDeal(s, new Date(now));
+
+  // 3. Claim the submission first (only if still unresolved), so a double
+  // click or two tabs can't publish the same deal twice.
+  const subUrl = `${url}/rest/v1/deal_submissions?id=eq.${encodeURIComponent(id)}`;
+  const claimRes = await fetch(`${subUrl}&approved=eq.false&rejected_at=is.null`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ approved: true, approved_at: now, approved_by: "admin", verified: true }),
+  });
+  const claimed = claimRes.ok ? ((await claimRes.json()) as unknown[]) : [];
+  if (!Array.isArray(claimed) || claimed.length === 0) {
+    return NextResponse.json({ error: claimRes.ok ? "Submission already resolved" : `claim ${claimRes.status}` }, { status: claimRes.ok ? 409 : 500 });
+  }
+
+  // 4. INSERT into deals. On failure, put the submission back in the queue.
   const dealRes = await fetch(`${url}/rest/v1/deals`, {
     method: "POST",
     headers,
     body: JSON.stringify(dealRow),
   });
-  if (!dealRes.ok) {
-    const text = await dealRes.text();
-    return NextResponse.json({ error: `deal insert ${dealRes.status}: ${text}` }, { status: 500 });
-  }
-  const inserted = (await dealRes.json()) as Array<{ id: string }>;
+  const inserted = dealRes.ok ? ((await dealRes.json()) as Array<{ id: string }>) : [];
   const newDealId = inserted[0]?.id;
   if (!newDealId) {
-    return NextResponse.json({ error: "deal insert returned no id" }, { status: 500 });
-  }
-
-  // 4. UPDATE the submission.
-  const patchRes = await fetch(
-    `${url}/rest/v1/deal_submissions?id=eq.${encodeURIComponent(id)}`,
-    {
+    const text = dealRes.ok ? "no id returned" : await dealRes.text();
+    await fetch(subUrl, {
       method: "PATCH",
       headers,
-      body: JSON.stringify({
-        approved: true,
-        approved_at: now,
-        approved_by: "admin",
-        promoted_deal_id: newDealId,
-        verified: true,
-      }),
-    }
-  );
-  if (!patchRes.ok) {
-    const text = await patchRes.text();
-    // Deal is live but submission didn't update — log and continue.
-    console.error(`submission patch failed: ${patchRes.status} ${text}`);
+      body: JSON.stringify({ approved: false, approved_at: null, approved_by: null, verified: false }),
+    }).catch(() => null);
+    return NextResponse.json({ error: `deal insert ${dealRes.status}: ${text.slice(0, 300)}` }, { status: 500 });
   }
 
+  // 5. Link the submission to the new deal.
+  const patchRes = await fetch(subUrl, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ promoted_deal_id: newDealId }),
+  });
+  if (!patchRes.ok) {
+    // Deal is live and the submission is marked approved; only the link is missing.
+    console.error(`submission link failed: ${patchRes.status} ${(await patchRes.text()).slice(0, 200)}`);
+  }
+
+  revalidateTag("deals", "max");
   return NextResponse.json({ ok: true, deal_id: newDealId });
 }
