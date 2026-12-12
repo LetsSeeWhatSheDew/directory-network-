@@ -1,7 +1,7 @@
-// lib/events.ts — the three big dispensary sale days PuffPrice tracks.
+// lib/events.ts — the dispensary sale days PuffPrice tracks.
 //
 // One place for the date, the hub path and the words each hub uses, so the
-// Green Wednesday, 4/20 and 7/10 pages, the "email me that morning" watch
+// Green Wednesday, 4/20, 7/10 and New Year's pages, the /sale-days hub, the "email me that morning" watch
 // (lib/dealWatch.ts, alert_type 'event_watch') and the daily sender
 // (lib/watchRuns.ts) all agree. Dates are Central Time calendar days.
 //
@@ -52,6 +52,15 @@ export const SALE_EVENTS: SaleEvent[] = [
     what: "July 10. Flip 710 upside down and it reads OIL, so it's the day stores discount concentrates, vape carts and other extracts.",
     match: /\b7\s*\/\s*10\b|\b7-10\b|\b710\b/i,
   },
+  {
+    id: "new-years-2027",
+    path: "/new-years",
+    name: "New Year's",
+    date: "2027-01-01",
+    dateLabel: "Friday, January 1, 2027",
+    what: "New Year's Day. Some stores run sales from New Year's Eve into the 1st; others close or keep short hours on the 1st, so check a store's hours before you drive.",
+    match: /new\s*year|\bnye\b/i,
+  },
 ];
 
 export function eventById(id: string | null | undefined): SaleEvent | null {
@@ -77,4 +86,45 @@ export function daysUntil(ev: Pick<SaleEvent, "date">, now: Date = new Date()): 
 /** Events happening today (Central Time). */
 export function eventsOn(day: string): SaleEvent[] {
   return SALE_EVENTS.filter((e) => e.date === day);
+}
+
+/** Where a sale day stands today (Central Time). `hold` keeps a just-passed
+ *  day "on" for that many days after (Green Wednesday runs through Black
+ *  Friday weekend). */
+export type EventPhase = "upcoming" | "today" | "after" | "past";
+
+export function eventPhase(ev: Pick<SaleEvent, "date">, now: Date = new Date(), hold = 0): EventPhase {
+  const n = daysUntil(ev, now);
+  if (n > 0) return "upcoming";
+  if (n === 0) return "today";
+  return -n <= hold ? "after" : "past";
+}
+
+/** Green Wednesday: the day before Thanksgiving (the fourth Thursday of November). */
+export function greenWednesdayOf(year: number): string {
+  const nov1 = new Date(Date.UTC(year, 10, 1)).getUTCDay(); // 0 = Sunday
+  const firstThu = 1 + ((4 - nov1 + 7) % 7);
+  const wed = firstThu + 21 - 1;
+  return `${year}-11-${String(wed).padStart(2, "0")}`;
+}
+
+/** "2027-11-24" -> "Wednesday, November 24, 2027" (a calendar day, no time zone shift). */
+export function dateLabelOf(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+/** The next time this sale day comes around after its listed date: Green
+ *  Wednesday moves with Thanksgiving, the others keep their month and day. */
+export function nextOccurrence(ev: Pick<SaleEvent, "id" | "date">): string {
+  const y = Number(ev.date.slice(0, 4)) + 1;
+  return ev.id.startsWith("green-wednesday") ? greenWednesdayOf(y) : `${y}${ev.date.slice(4)}`;
+}
+
+/** Sale days in calendar order from today: upcoming and today first (soonest
+ *  first), then the ones already past (most recent first). */
+export function saleDaysByDate(now: Date = new Date()): { ev: SaleEvent; phase: EventPhase; days: number }[] {
+  const rows = SALE_EVENTS.map((ev) => ({ ev, phase: eventPhase(ev, now), days: daysUntil(ev, now) }));
+  const live = rows.filter((r) => r.days >= 0).sort((a, b) => a.days - b.days);
+  const gone = rows.filter((r) => r.days < 0).sort((a, b) => b.days - a.days);
+  return [...live, ...gone];
 }

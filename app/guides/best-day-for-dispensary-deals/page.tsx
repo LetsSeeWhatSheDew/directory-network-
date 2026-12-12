@@ -6,13 +6,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import GuideShell from "../../components/GuideShell";
 import { brand } from "../../../lib/brand";
-import { greenWednesdayState } from "../../../lib/greenWednesday";
 import {
   getLiveDeals, getObservations, getMarketDays, getRegionStores,
   weekdaysInTitle, normalizeWeekday, weekdayOfDay, fmtDay, todayCT, todayIsoCT,
   WEEKDAYS, DAILY_LOG_START, guideBySlug, type Weekday,
 } from "../../../lib/guides";
 import { storeName, cleanDealTitle } from "../../../lib/exhale";
+import { saleDaysByDate } from "../../../lib/events";
 import { QuickAnswer, FaqBlock, RelatedGuides, GUIDE_EXTRA_CSS, GUIDE_CRUMBS, guideJsonLd, type Faq } from "../GuideParts";
 
 export const revalidate = 3600;
@@ -110,11 +110,12 @@ export default async function BestDayPage() {
     ? `Across the ${loggedDays.length} days we've logged since ${fmtDay(DAILY_LOG_START)}, ${best.w} has had the most dispensary deals live in Central Illinois, about ${best.avgDeals} a day. ${withDeals.length ? `Standing day-of-week deals we've seen on stores' own sites: ${namedDays.join("; ")}.` : ""}`
     : `There's no single best day yet: ${liveNow ? (liveDayOnly === 0 ? `all ${liveNow} deals live at Central Illinois stores today run any day of the week` : `${liveNow - liveDayOnly} of the ${liveNow} deals live at Central Illinois stores today run any day of the week`) : "most deals we track run any day of the week"}. ${withDeals.length ? `The standing day-of-week deals we've seen on stores' own sites are ${namedDays.join("; ")}.` : ""} We've logged every day since ${fmtDay(DAILY_LOG_START)}, so a fair day-by-day comparison needs until about ${fmtDay(readyDate)}.`;
 
+  const nextSale = saleDaysByDate().find((r) => r.phase !== "past");
   const faqs: Faq[] = [
     { q: "What day do Central Illinois dispensaries have the best deals?", a: quick },
     { q: "Do Central Illinois dispensaries do daily specials like Munchie Monday or Wax Wednesday?", a: withDeals.length ? `A few do. On stores' own sites we've seen: ${withDeals.map((r) => `${r.w}: ${r.deals.map((d) => `${d.title} at ${d.store} (last seen ${fmtDay(d.lastSeen)})`).join("; ")}`).join(". ")}.` : "We haven't seen a standing weekday special on any Central Illinois store's own site yet." },
     { q: "Where does this data come from?", a: `From PuffPrice's own log. Every day we check each Central Illinois dispensary's website and record every deal we see. Deals from aggregator sites are left out. Daily logging started ${fmtDay(DAILY_LOG_START)}; before that, only the first and last time we saw a deal were kept.` },
-    { q: "Is there a big sale day coming up?", a: `Green Wednesday, the day before Thanksgiving (${greenWednesdayState().nextDateLabel.replace(/^Wednesday, /, "")}), is when a lot of dispensaries run their biggest fall sales. We list every Central Illinois deal that morning.` },
+    { q: "Is there a big sale day coming up?", a: nextSale ? `Next up: ${nextSale.ev.name}, ${nextSale.ev.dateLabel}${nextSale.phase === "today" ? " (today)" : ""}. We list every Central Illinois deal we find that morning at ${brand.url}${nextSale.ev.path}. All the dates: ${brand.url}/sale-days.` : `The sale days we track and their next dates are at ${brand.url}/sale-days.` },
   ];
 
   return (
@@ -178,7 +179,7 @@ export default async function BestDayPage() {
         <li>Check <Link href="/out-the-door">out-the-door prices</Link>. Illinois taxes add a lot at the register, and a smaller discount in a lower-tax town can win.</li>
         <li>Ask about <Link href="/guides/dispensary-first-time-discounts-central-illinois">first-time, veteran and senior discounts</Link>. They often beat the posted deal.</li>
         <li>Medical card holders pay far less tax. See <Link href="/guides/illinois-medical-cannabis-card-2026">whether a card is worth it</Link>.</li>
-        <li>Mark <Link href="/green-wednesday">Green Wednesday</Link> ({greenWednesdayState().nextDateLabel.replace(/^Wednesday, /, "")}) on your calendar.</li>
+        <li>Mark the big <Link href="/sale-days">sale days</Link> on your calendar: New Year&apos;s, 4/20, 7/10 and Green Wednesday, the day before Thanksgiving.</li>
       </ul>
 
       <FaqBlock faqs={faqs} />
