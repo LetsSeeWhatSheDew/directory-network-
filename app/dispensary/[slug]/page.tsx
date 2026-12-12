@@ -564,7 +564,7 @@ export default async function DispensaryProfilePage({
                   return (
                     <div key={it.ref} className="g-hr" style={{ alignItems: "baseline", gap: 12 }}>
                       <span>
-                        Cheapest {REF_DEF[it.ref].short} <span style={{ opacity: 0.7 }}>({REF_DEF[it.ref].size})</span>
+                        Cheapest {REF_DEF[it.ref].short} <span>({REF_DEF[it.ref].size})</span>
                         {c && <><br /><b style={{ fontSize: ".85rem" }}>{usualTag(c)}</b></>}
                       </span>
                       <span style={{ textAlign: "right" }}>

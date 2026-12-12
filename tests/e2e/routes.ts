@@ -34,6 +34,7 @@ export const DYNAMIC_SAMPLES: Record<string, string[]> = {
   "/city/[city]": ["/city/peoria", "/city/springfield"],
   "/claim/[slug]": ["/claim/noxx-east-peoria"],
   "/deal/[id]": ["/deal/00000000-0000-4000-8000-000000005000"],
+  "/price-check/[month]": ["/price-check/2026-12"],
   "/deals/[category]": ["/deals/all", "/deals/flower"],
   "/dispensary/[slug]": ["/dispensary/noxx-east-peoria", "/dispensary/nuera-urbana"],
   "/for-dispensaries/[slug]": ["/for-dispensaries/noxx-east-peoria"],
