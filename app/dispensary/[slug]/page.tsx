@@ -5,6 +5,7 @@
 // This page ranks for "[Dispensary] deals" / "[Dispensary] hours" and
 // serves as the bookmark/permalink destination for repeat visitors.
 
+import { stripRatingClaims } from "../../../lib/ratingClaims";
 import Link from "next/link";
 import { Band, HeroTicket, DealLine } from "../../components/gold/Kit";
 import StoreAvatar from "@/app/components/StoreAvatar";
@@ -514,7 +515,7 @@ export default async function DispensaryProfilePage({
             <section className="g-block" aria-label={`About ${name}`}>
               <div className="g-eyebrow">The store</div>
               <h2 className="g-display">About {name}</h2>
-              <p className="g-answer" style={{ borderLeftColor: "var(--g-line-ink)" }}>{stripStaleDealClaims(listing.long_description || listing.short_description)}</p>
+              <p className="g-answer" style={{ borderLeftColor: "var(--g-line-ink)" }}>{stripRatingClaims(stripStaleDealClaims(listing.long_description || listing.short_description))}</p>
             </section>
           )}
 

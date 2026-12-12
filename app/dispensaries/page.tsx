@@ -185,9 +185,9 @@ export default async function DispensariesIndexPage() {
                               </span>
                             )}
                           </div>
-                          {(l.google_rating || attrs.length > 0) && (
+                          {attrs.length > 0 && (
                             <div style={{ marginTop: 6, fontSize: ".78rem", color: "var(--pp-muted)", fontFamily: "var(--font-body)" }}>
-                              {[l.google_rating ? `${l.google_rating.toFixed(1)} ★` : null, ...attrs].filter(Boolean).join(" · ")}
+                              {attrs.join(" · ")}
                             </div>
                           )}
                           {count > 0 && (
