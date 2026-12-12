@@ -89,6 +89,9 @@ const nextConfig: NextConfig = {
       { source: "/upgrade/:path*", destination: "/alerts", permanent: true },
       // There's no /deals index; the list lives at /deals/all.
       { source: "/deals", destination: "/deals/all", permanent: true },
+      // The savings "dashboard" counted deal clicks as savings; /savings now
+      // adds up only deals the shopper marked used (Dec 12, 2026).
+      { source: "/savings/dashboard", destination: "/savings", permanent: true },
       // /about/index described a statewide blended $/g "index" — against the
       // no-blended-price rule. The real index is the per-city Deal Index.
       { source: "/about/index", destination: "/deal-index", permanent: true },

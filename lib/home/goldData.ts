@@ -8,6 +8,7 @@ import { CENTRAL_IL_CITIES } from "../constants/regions";
 import { effectiveCategory } from "../inferCategory";
 import { computeOpenStatus, nowInCT, type HoursRow, type OpenStatus } from "../hours";
 import { nearestExhale, type ExDeal, type Origin, type NearPick } from "../exhale";
+import { getNewDealTimes, pickNew } from "../newDeals";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
 const SUPABASE_ANON_KEY =
@@ -71,10 +72,13 @@ export type GoldHome = {
   byCity: Record<string, number>;
   lastSeen: string | null;
   open: OpenBySlug;
+  /** Live deals first seen in the last 24h, newest first (lib/newDeals.ts). */
+  fresh: GoldDeal[];
 };
 
 export async function getGoldHome(): Promise<GoldHome> {
-  const [all, open] = await Promise.all([getAllActiveDeals(), getOpenBySlug()]);
+  const [all, open, firstSeen] = await Promise.all([getAllActiveDeals(), getOpenBySlug(), getNewDealTimes()]);
+  const fresh = pickNew(all, firstSeen);
   const pool = capPerStore(all, STORE_CAP.highlight).kept as GoldDeal[];
   const stores = new Set(all.map((d) => d.listing_slug || d.slug)).size;
   const byCategory: Record<string, number> = {};
@@ -86,7 +90,7 @@ export async function getGoldHome(): Promise<GoldHome> {
     if (d.city) byCity[d.city] = (byCity[d.city] || 0) + 1;
     if (d.verified_at && (!lastSeen || d.verified_at > lastSeen)) lastSeen = d.verified_at;
   }
-  return { all, pool, total: all.length, stores, byCategory, byCity, lastSeen, open };
+  return { all, pool, total: all.length, stores, byCategory, byCity, lastSeen, open, fresh };
 }
 
 /** "6:15 AM" in Central time. */

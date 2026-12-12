@@ -53,6 +53,9 @@ export default function PrivacyPage() {
             <strong>Approximate location</strong> — if you allow browser geolocation, we read it in the browser to rank deals by proximity. Your precise GPS coordinates are not sent to our server.
           </p>
           <p>
+            <strong>My savings</strong> — if you tap &ldquo;Add it to my savings&rdquo; on a deal, the deal, the store, the date and the dollar amount (or what you said you paid) are saved in your browser only, for the <Link href="/savings" style={link}>My savings</Link> page. None of it is sent to us. Clearing your site data deletes it.
+          </p>
+          <p>
             <strong>Payment information</strong> — none. Shoppers never pay PuffPrice, so we never ask for a card.
           </p>
 

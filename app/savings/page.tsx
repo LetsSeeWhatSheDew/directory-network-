@@ -1,35 +1,28 @@
-import SavingsCalculator from "./SavingsCalculator";
-
+// /savings: what the shopper has saved with deals they marked "I used this
+// deal" on a deal page. Kept in this browser only (lib/savingsLog.ts), so
+// the page is personal and not for search. Replaced the old calculator
+// (Dec 12, 2026), whose "you're overpaying by $X" figures came from made-up
+// averages rather than anything we measured.
+import type { Metadata } from "next";
+import { Band } from "../components/gold/Kit";
+import SavingsLog from "./SavingsLog";
 import { brand } from "@/lib/brand";
-export const metadata = {
+
+export const metadata: Metadata = {
+  title: "My savings",
+  description: "Deals you marked as used on PuffPrice, added up. Kept on your phone only.",
   alternates: { canonical: `${brand.url}/savings` },
-  title: "How much are you leaving on the table?",
-  description:
-    "Quick calculator: see how much Central Illinois cannabis shoppers with your habits are overpaying — and how much PuffPrice users save.",
+  robots: { index: false, follow: true },
 };
 
 export default function SavingsPage() {
   return (
     <>
-      <style>{`
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:var(--font-body);color:var(--pp-body);min-height:100vh}
-        .wrap{max-width:620px;margin:0 auto;padding:48px 20px 60px}
-        .eyebrow{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pp-signal);font-family:var(--font-body);margin-bottom:12px}
-        h1{font-size:clamp(1.8rem,4.5vw,2.6rem);font-weight:700;letter-spacing:-.04em;line-height:1.1;margin-bottom:10px}
-        .sub{font-size:1rem;color:var(--pp-body);font-family:var(--font-body);line-height:1.6;margin-bottom:28px;max-width:520px}
-      `}</style>
-
-
-      <main className="wrap">
-        <div className="eyebrow">Savings calculator</div>
-        <h1>How much are you leaving on the table?</h1>
-        <p className="sub">
-          Three quick questions. We&apos;ll estimate how much cannabis shoppers with
-          your habits overpay each year — and what PuffPrice users with the same
-          profile save.
-        </p>
-        <SavingsCalculator />
+      <Band eyebrow="On this phone" title="My" italic="savings" sub="Deals you told us you used, added up. Tap “Add it to my savings” on any deal page after you buy." />
+      <main className="g-page">
+        <div className="g-wrap">
+          <SavingsLog />
+        </div>
       </main>
     </>
   );

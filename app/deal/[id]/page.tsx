@@ -17,9 +17,11 @@ import { estimateSavings, formatSavingsDollars } from "../../../lib/dealScoring"
 import { visitDispensaryHref, appendUtm } from "../../../lib/links";
 import { displayDispensaryName } from "../../../lib/dispensaryName";
 import ShareDealButton from "../../components/ShareDealButton";
+import UsedDealButton from "../../components/UsedDealButton";
 import DealFreshnessBadge from "../../components/DealFreshnessBadge";
+import { isNewDeal } from "../../../lib/newDeals";
 import ReportIssueLink from "../../components/ReportIssueLink";
-import { getConfirmationsToday } from "../../../lib/confirmations";
+import { getFeedbackToday } from "../../../lib/confirmations";
 import { isInCentralIL } from "../../../lib/visibility";
 import { isDealActiveNow, describeActiveDays } from "../../../lib/dealActiveFilter";
 import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/exhale";
@@ -54,6 +56,7 @@ type Deal = {
   source_url: string | null;
   source?: string | null;
   is_active: boolean | null;
+  created_at?: string | null;
 };
 
 type ListingMini = {
@@ -307,11 +310,13 @@ export default async function DealPage({
   // instead of a 404. Deal URLs get shared and indexed; the dispensary page
   // is the durable resource they hang off (it's already the canonical).
   if (!deal.is_active) permanentRedirect(`/dispensary/${deal.listing_slug}`);
-  const [confirmations, hourRows] = await Promise.all([
-    getConfirmationsToday([deal.id]),
+  const [feedbackMap, hourRows] = await Promise.all([
+    getFeedbackToday([deal.id]),
     getHours(listing?.id),
   ]);
-  const confirmedToday = confirmations[deal.id] || 0;
+  const feedbackToday = feedbackMap[deal.id] || { yes: 0, no: 0 };
+  const confirmedToday = feedbackToday.yes;
+  const offToday = feedbackToday.no;
   // Day-of-week + active_until visibility gate. The page renders even when
   // not active today (so the URL stays a stable resource), but the savings
   // block flips to a "not active today" notice that names the days the
@@ -589,6 +594,11 @@ export default async function DealPage({
           >
             {expiry.text}
           </span>
+            {isNewDeal(deal.created_at) && (
+              <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: 999, background: "#d9ac4f", color: "#10291c", fontSize: ".72rem", fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase" }}>
+                New since yesterday
+              </span>
+            )}
             <DealFreshnessBadge
               verifiedAt={(deal as ExDeal).verified_at}
               statusReason={(deal as { status_reason?: string | null }).status_reason}
@@ -655,6 +665,13 @@ export default async function DealPage({
               variant="block"
             />
           </div>
+          <UsedDealButton
+            dealId={id}
+            store={disp}
+            title={headline}
+            dollars={dollars}
+            pct={exAmt?.kind === "percent" && !exAmt.upTo ? exAmt.value : null}
+          />
           <Link href={`/dispensary/${deal.listing_slug}`} className="secondary">
             See full {disp} profile
           </Link>
@@ -668,6 +685,11 @@ export default async function DealPage({
             {confirmedToday > 0 && (
               <p style={{ margin: "0 0 8px", fontSize: ".82rem", fontWeight: 600, color: "var(--pp-signal-ink)" }}>
                 ✓ {confirmedToday} {confirmedToday === 1 ? "person" : "people"} confirmed this today
+              </p>
+            )}
+            {offToday > 0 && (
+              <p style={{ margin: "0 0 8px", fontSize: ".82rem", fontWeight: 600, color: "var(--pp-body)" }}>
+                {offToday} {offToday === 1 ? "person" : "people"} said this deal was off today (over or a different price). Check the store&apos;s menu before you go.
               </p>
             )}
             <ReportIssueLink

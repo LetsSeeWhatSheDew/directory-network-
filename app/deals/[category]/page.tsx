@@ -17,7 +17,6 @@ import DealBadge from "../../components/DealBadge";
 import DealFreshnessBadge from "../../components/DealFreshnessBadge";
 import { isInMetro, metroCities } from "../../../lib/cityNormalize";
 import TrackView from "../../components/TrackView";
-import DealCtaLink from "../../components/DealCtaLink";
 import ShareDealButton from "../../components/ShareDealButton";
 import { getServerLocation } from "../../../lib/location";
 import { listingHref, visitDispensaryHref } from "../../../lib/links";
