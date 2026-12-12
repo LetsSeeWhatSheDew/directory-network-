@@ -56,8 +56,8 @@ ${SALE_EVENTS.map((e) => `- [${e.name}, ${e.dateLabel}](${u}${e.path}): every Ce
 ${GUIDES.map((g) => `- [${g.question}](${u}/guides/${g.slug}): ${g.blurb}`).join("\n")}
 
 ## Quick answers by city
-One question, one city, answered from today's data (<city> is peoria, east-peoria, peoria-heights, pekin, bartonville, morton, washington, normal, bloomington, champaign, urbana or springfield). Full text of today's answers is in llms-full.txt.
-${ANSWER_TOPICS.map((t) => `- [${t.question("<city>")}](${u}${t.path("peoria")}): ${u}${t.path("<city>")}`).join("\n")}
+One question, one city, answered from today's data (<city> is peoria, east-peoria, peoria-heights, pekin, bartonville, morton, washington, normal, bloomington, champaign, urbana or springfield). Best deals per city are on the city pages below. Full text of today's answers is in llms-full.txt.
+${ANSWER_TOPICS.filter((t) => !t.sharedPage).map((t) => `- [${t.question("<city>")}](${u}${t.path("peoria")}): ${u}${t.path("<city>")}`).join("\n")}
 
 ## Cities and stores
 ${CENTRAL_IL_PUBLIC_CITIES.map((c) => `- [${c.name}, IL dispensary deals today](${u}/city/${c.slug})`).join("\n")}
