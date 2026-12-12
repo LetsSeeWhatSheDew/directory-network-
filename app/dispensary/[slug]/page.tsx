@@ -40,6 +40,9 @@ import { cityFromSlug } from "../../../lib/cityNormalize";
 import { isInCentralIL } from "../../../lib/visibility";
 import TrackPage from "../../components/TrackPage";
 import { buildDispensaryLocalBusiness, nameWithCity } from "../../../lib/dispensarySchema";
+import { getCheapestBoard, REF_UNITS, REF_DEF, money, checkedLabel, type CheapestBoard, type CheapestItem } from "../../../lib/menuPrices";
+import { getBoardComparisons } from "../../../lib/menuHistory";
+import { usualLine, usualTag, usualBasis, type UsualComparison } from "../../../lib/usualPrice";
 
 export const revalidate = 300;
 
@@ -115,6 +118,26 @@ async function sbFetch<T>(path: string): Promise<T | null> {
     return (await res.json()) as T;
   } catch {
     return null;
+  }
+}
+
+/** This store's cheapest eighth, cart and gummies today, each against the
+ *  store's own usual price (lib/menuHistory). Empty on any read failure. */
+async function getStoreShelf(slug: string): Promise<{ items: CheapestItem[]; cmp: Record<string, UsualComparison> }> {
+  try {
+    const board = await getCheapestBoard();
+    const items = REF_UNITS.map((r) => board.byRef[r].find((it) => it.listingSlug === slug)).filter(Boolean) as CheapestItem[];
+    if (!items.length) return { items, cmp: {} };
+    const mine: CheapestBoard = {
+      byRef: { eighth: [], cart_1g: [], gummies_100mg: [] },
+      stores: 1,
+      newest: null,
+      oldest: null,
+    };
+    for (const it of items) mine.byRef[it.ref].push(it);
+    return { items, cmp: await getBoardComparisons(mine) };
+  } catch {
+    return { items: [], cmp: {} };
   }
 }
 
@@ -322,6 +345,7 @@ export default async function DispensaryProfilePage({
   const [confirmed, accuracy] = await Promise.all([getConfirmationsToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals)]);
   // No deals: did we read the site and find nothing, or not read it at all?
   const cantRead = deals.length === 0 && storeUnreadable(slug, await getRecentScraperRuns());
+  const shelf = await getStoreShelf(slug);
 
   const ct = nowInCT();
   const status = todayOpenStatus(hours, ct);
@@ -510,6 +534,37 @@ export default async function DispensaryProfilePage({
               <WatchControl kind="store" slug={slug} storeName={name} />
             </div>
           </section>
+
+          {shelf.items.length > 0 && (
+            <section className="g-block" aria-label="Shelf prices here today">
+              <div className="g-eyebrow">On their menu today · tax included</div>
+              <h2 className="g-display">Is it actually a deal?</h2>
+              <div className="g-hours">
+                {shelf.items.map((it) => {
+                  const c = shelf.cmp[`${it.ref}|${slug}`];
+                  return (
+                    <div key={it.ref} className="g-hr" style={{ alignItems: "baseline", gap: 12 }}>
+                      <span>
+                        Cheapest {REF_DEF[it.ref].short} <span style={{ opacity: 0.7 }}>({REF_DEF[it.ref].size})</span>
+                        {c && <><br /><b style={{ fontSize: ".85rem" }}>{usualTag(c)}</b></>}
+                      </span>
+                      <span style={{ textAlign: "right" }}>
+                        {c ? usualLine(c) : `${money(it.otd)} today`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="g-note">
+                Out the door with tax, from {name}&apos;s own online menu, read {checkedLabel(shelf.items[0].checkedAt)} Central.{" "}
+                {(() => {
+                  const c = shelf.items.map((it) => shelf.cmp[`${it.ref}|${slug}`]).find(Boolean);
+                  return c ? usualBasis(c) : "We don't have enough days of this store's menu yet to say what's usual, so we don't.";
+                })()}{" "}
+                <Link href="/cheapest#usual">How we work it out</Link>
+              </p>
+            </section>
+          )}
 
           <div className="g-two">
           {hours.length > 0 && (
