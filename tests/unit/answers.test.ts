@@ -90,9 +90,20 @@ describe("registry", () => {
     for (const c of CENTRAL_IL_CITIES) assert.ok(cityCenter(c.slug), c.slug);
   });
   test("paths are unique and cheapest items map to the three menu units", () => {
-    const paths = allAnswerParams().map(({ topic, city }) => ANSWER_TOPICS.find((t) => t.topic === topic)!.path(city));
+    // sharedPage topics point at another page (the city page), so they may repeat.
+    const paths = allAnswerParams()
+      .map(({ topic, city }) => ANSWER_TOPICS.find((t) => t.topic === topic)!)
+      .flatMap((t, i) => (t.sharedPage ? [] : [t.path(allAnswerParams()[i].city)]));
     assert.equal(new Set(paths).size, paths.length);
     assert.deepEqual(Object.values(CHEAPEST_ITEMS).map((v) => v.ref).sort(), ["cart_1g", "eighth", "gummies_100mg"]);
+  });
+  test("best deals live on the city page (/best-deals/:city 308s there)", () => {
+    const t = ANSWER_TOPICS.find((x) => x.topic === "best-deals")!;
+    assert.equal(t.path("peoria"), "/city/peoria");
+    assert.equal(t.sharedPage, true);
+    // No city page for the storeless towns: point at the nearest one.
+    assert.equal(t.path("morton"), "/city/east-peoria");
+    assert.equal(t.path("bartonville"), "/city/peoria");
   });
   test("unknown city → null", () => {
     assert.equal(buildAnswer("medical", "chicago", RICH), null);
