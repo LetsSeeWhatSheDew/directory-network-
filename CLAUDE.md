@@ -118,7 +118,7 @@ Phase 3 target: public MCP server at mcp.puffprice.com — Month 3-6.
 ## Key files
 - app/page.jsx — homepage
 - app/deals/[category]/page.tsx — deal engine pages
-- app/l/[id]/page.tsx — listing detail with content depth layer
+- app/dispensary/[slug]/page.tsx — listing detail (canonical; /l/:slug 308s here, the old /l page was deleted Dec 2026)
 - app/brand/page.tsx, app/brand/[slug]/page.tsx — brand pages (scaffolded)
 - app/alerts/page.tsx — consumer signup (free only; /upgrade redirects here since Nov 19)
 - lib/confirmRetry.ts — queued confirm emails when Resend can't send

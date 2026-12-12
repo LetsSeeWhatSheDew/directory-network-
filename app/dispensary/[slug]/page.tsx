@@ -1,5 +1,5 @@
 // app/dispensary/[slug]/page.tsx
-// Full dispensary profile page — SEO-forward, distinct from /l/[slug]
+// Full dispensary profile page — the canonical listing URL (/l/[slug] 308s here)
 // which is the "GO HERE confirmation screen" for the core flow.
 //
 // This page ranks for "[Dispensary] deals" / "[Dispensary] hours" and

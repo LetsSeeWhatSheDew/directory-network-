@@ -11,7 +11,7 @@ import type { NextConfig } from "next";
 //            Vercel analytics (same origin: /_vercel/*)
 //   images   any https (store logos live on each store's own site; Google
 //            Places photos redirect to googleusercontent; OSM map tiles)
-//   frames   Google Maps embed on /l/[id]
+//   frames   Google Maps embed (was on /l/[id], removed 2026-12; allowance kept)
 //   fonts    self-hosted next/font, plus Google Fonts on two /lab pages
 const SUPABASE_ORIGIN = (process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co").replace(/\/$/, "");
 const isDev = process.env.NODE_ENV !== "production";
