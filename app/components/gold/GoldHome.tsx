@@ -67,7 +67,6 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
         <span className="g-hero-glow" aria-hidden="true" />
         <div className="g-wrap g-hero-in">
           <div className="g-hero-copy">
-            <Leaf tone="gold" className="g-hero-leaf" />
             <h1 id="g-h1" className="g-display">
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
