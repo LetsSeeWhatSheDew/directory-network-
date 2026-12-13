@@ -1,0 +1,41 @@
+name: Monday store emails (read-only)
+
+# Drafts the Monday email for each store that asked for it. Sends nothing:
+# download store-emails.md from the run's "store-emails" artifact (or read the
+# log) and send each one from your own email.
+# Add a store: edit the default list below, or type slugs when running by hand.
+
+on:
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: 'Store slugs, space-separated'
+        type: string
+        default: 'trinity-on-glen aroma-hill-peoria ivy-hall-dispensary share-springfield maribis-springfield nuera-east-peoria'
+  schedule:
+    - cron: '20 13 * * 1' # Mondays 7:20 AM CT (after the 11:15 UTC menu read)
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --no-audit --no-fund
+      - name: Draft emails
+        run: npx tsx scripts/store-monday.ts out
+        env:
+          STORES: ${{ inputs.stores || 'trinity-on-glen aroma-hill-peoria ivy-hall-dispensary share-springfield maribis-springfield nuera-east-peoria' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          STORE_LINK_SECRET: ${{ secrets.STORE_LINK_SECRET }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-emails
+          path: out/store-emails.md
+          if-no-files-found: warn
