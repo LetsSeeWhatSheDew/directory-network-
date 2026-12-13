@@ -14,10 +14,6 @@ on:
         default: 'trinity-on-glen aroma-hill-peoria ivy-hall-dispensary share-springfield maribis-springfield nuera-east-peoria'
   schedule:
     - cron: '20 13 * * 1' # Mondays 7:20 AM CT (after the 11:15 UTC menu read)
-  # Test runs while this lives on its branch; harmless once merged.
-  push:
-    branches: [claude/ecstatic-hopper-4xo0u1]
-    paths: [scripts/store-monday.ts, .github/workflows/store-monday.yml]
 
 jobs:
   draft:
