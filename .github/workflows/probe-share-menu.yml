@@ -1,0 +1,21 @@
+name: Probe SHARE menu (read-only, temporary)
+
+# Runs only on this branch, to learn what SHARE Springfield's menu loads.
+# Delete with the reader that comes out of it.
+on:
+  push:
+    branches: [claude/ecstatic-hopper-4xo0u1]
+    paths: [scripts/probe-share-menu.mjs, .github/workflows/probe-share-menu.yml]
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/probe-share-menu.mjs
