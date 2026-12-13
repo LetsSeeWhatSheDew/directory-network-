@@ -51,13 +51,19 @@ async function main() {
       const list = board.byRef[ref].filter(near).sort((a, b) => a.otd - b.otd);
       const me = list.find((i) => i.listingSlug === slug);
       if (!me || list.length < 2) continue;
-      const rank = list.indexOf(me) + 1;
+      const cents = (n: number) => Math.round(n * 100);
+      const rank = list.filter((i) => cents(i.otd) < cents(me.otd)).length + 1; // ties share a rank
       const low = list[0];
       const label = REF_DEF[ref].label;
       if (rank === 1) {
-        const next = list[1];
-        lines.push(`- ${label}: you're the cheapest of ${list.length} stores, ${money(me.otd)} out the door. Next is ${next.storeName} at ${money(next.otd)}.`);
-        facts.push(`${label} cheapest`);
+        const tied = list.filter((i) => i !== me && cents(i.otd) === cents(me.otd));
+        const next = list.find((i) => cents(i.otd) > cents(me.otd));
+        lines.push(
+          tied.length
+            ? `- ${label}: you're tied for cheapest of ${list.length} stores at ${money(me.otd)} out the door, with ${tied.map((t) => t.storeName).join(" and ")}.`
+            : `- ${label}: you're the cheapest of ${list.length} stores, ${money(me.otd)} out the door.${next ? ` Next is ${next.storeName} at ${money(next.otd)}.` : ""}`
+        );
+        facts.push(`${label} ${tied.length ? "tied for cheapest" : "cheapest"}`);
       } else {
         lines.push(`- ${label}: you're ${ord(rank)} of ${list.length} at ${money(me.otd)}. Cheapest is ${low.storeName} at ${money(low.otd)}, ${money(me.otd - low.otd)} under you.`);
         facts.push(`${label} ${ord(rank)} of ${list.length}`);
