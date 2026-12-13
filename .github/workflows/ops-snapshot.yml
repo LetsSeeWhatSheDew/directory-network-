@@ -34,3 +34,6 @@ jobs:
         run: npx tsx scripts/price-check.ts
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          # Without the service key it falls back to the anon view, which times
+          # out at today's table size and prints "no fresh menu prices".
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
