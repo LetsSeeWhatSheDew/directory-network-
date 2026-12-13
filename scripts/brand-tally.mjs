@@ -1,7 +1,7 @@
 // Read-only: which brands sit on the most Central Illinois shelves.
 // For each store, takes its newest good menu snapshot from the last WINDOW_DAYS
 // and counts, per brand: stores carrying it, menu items, items on sale.
-// Also counts live deals whose title names the brand. Writes nothing.
+// Writes nothing.
 // Run: NEXT_PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/brand-tally.mjs
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -53,17 +53,9 @@ for (const r of rows) {
   by.set(b, e);
 }
 
-let dealTitles = [];
-try {
-  const d = await get("active_deals_with_listings?select=title,slug,listing_slug&limit=3000");
-  dealTitles = d.map((x) => String(x.title || "").toLowerCase());
-} catch (e) { console.log(`(deal titles unavailable: ${e.message})`); }
-
 const top = [...by.entries()].sort((a, b) => b[1].stores.size - a[1].stores.size || b[1].items - a[1].items).slice(0, 30);
-console.log("\nbrand | stores | menu items | on sale | live deals naming it");
+console.log("\nbrand | stores | menu items | on sale");
 for (const [b, e] of top) {
-  const k = b.toLowerCase();
-  const deals = k.length >= 4 ? dealTitles.filter((t) => t.includes(k)).length : "-";
-  console.log(`${b} | ${e.stores.size} | ${e.items} | ${e.onSale} | ${deals}`);
+  console.log(`${b} | ${e.stores.size} | ${e.items} | ${e.onSale}`);
 }
 console.log(`\nbrands seen: ${by.size}`);
