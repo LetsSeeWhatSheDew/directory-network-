@@ -34,3 +34,14 @@ export function storeUnreadable(slug: string, runs: ScraperRun[] | null, now = D
   }
   return KNOWN_BLOCKED_SLUGS.has(slug);
 }
+
+/**
+ * For a store with no deals: "unread" when the latest check couldn't read its
+ * site, "none" only when a check in the last 48h read it cleanly and found
+ * nothing, null when we can't say either way.
+ */
+export function noDealsState(slug: string, runs: ScraperRun[] | null, now = Date.now()): "unread" | "none" | null {
+  if (storeUnreadable(slug, runs, now)) return "unread";
+  const latest = runs ? noDealsReasonBySlug(runs).get(slug) : null;
+  return latest && now - +new Date(latest.at) <= FRESH_MS && latest.reason === CLEAN ? "none" : null;
+}

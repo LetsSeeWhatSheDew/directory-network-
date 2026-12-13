@@ -23,6 +23,8 @@ import { isCentralILPublicCity } from "../../../lib/constants/regions";
 import PriceBoard from "../../components/PriceBoard";
 import { getLivePriceBoard } from "../../../lib/priceBoard";
 import ReportIssueLink from "../../components/ReportIssueLink";
+import { noDealsState } from "../../../lib/storeReadStatus";
+import { getRecentScraperRuns } from "../../../lib/scraperRuns";
 import { capPerStore, overflowFor, STORE_CAP } from "../../../lib/storeCap";
 import { getCityProfile, nearbyCities } from "../../../lib/cityProfiles";
 import { getCityMonth, dayCountsReliable } from "../../../lib/dealHistory";
@@ -313,9 +315,11 @@ export default async function CityPage({
   ]);
   const deals = dealsInCity(allDeals, city);
   const { shown: shownDeals, overflow: dealOverflow } = visibleCityDeals(deals);
-  const [hours, month] = await Promise.all([
+  const [hours, month, scraperRuns] = await Promise.all([
     getHoursFor(listings.map((l) => l.id)),
     getCityMonth(city),
+    // Why a store shows no deals: couldn't read its site vs. nothing posted.
+    getRecentScraperRuns().catch(() => null),
   ]);
 
   const ct = nowInCT();
@@ -574,6 +578,7 @@ export default async function CityPage({
               </h2>
               <div className="g-stores">
                 {stores.map(({ l, status, openNow, todayLabel, dealCount }) => {
+                  const noDeals = dealCount ? null : noDealsState(l.slug, scraperRuns);
                   const maps =
                     l.lat != null && l.lng != null
                       ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`
@@ -590,6 +595,7 @@ export default async function CityPage({
                       open={openNow}
                       todayLabel={todayLabel}
                       dealCount={dealCount}
+                      noDeals={noDeals}
                       chips={amenityChips(l, featureMap.get(l.slug)).slice(0, 3)}
                       directions={maps}
                       phone={l.phone}

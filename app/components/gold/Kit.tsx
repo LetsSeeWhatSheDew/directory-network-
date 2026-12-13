@@ -328,6 +328,7 @@ export function StoreCard({
   open,
   todayLabel,
   dealCount,
+  noDeals = null,
   chips = [],
   directions,
   phone,
@@ -346,6 +347,9 @@ export function StoreCard({
   open?: boolean;
   todayLabel?: string | null;
   dealCount?: number;
+  /** With no deals: "unread" = our reader couldn't check the store's site;
+   *  "none" = it read the site and nothing was posted. Unset = no pill. */
+  noDeals?: "unread" | "none" | null;
   chips?: string[];
   directions?: string | null;
   phone?: string | null;
@@ -375,7 +379,13 @@ export function StoreCard({
           <Link href={`/dispensary/${slug}`} className="g-sc-name">{name}</Link>
           {address && <div className="g-sc-addr">{address}</div>}
         </div>
-        {dealCount ? <span className="g-pill">{dealCount} deal{dealCount === 1 ? "" : "s"}</span> : null}
+        {dealCount ? (
+          <span className="g-pill">{dealCount} deal{dealCount === 1 ? "" : "s"}</span>
+        ) : noDeals ? (
+          <span className="g-pill g-pill-quiet" title={noDeals === "unread" ? "We couldn't read this store's site today, so we don't know its deals." : "We read this store's site today and it had no deals posted."}>
+            {noDeals === "unread" ? "Couldn't check" : "No deals today"}
+          </span>
+        ) : null}
       </div>
       <div className="g-sc-meta">
         {status && (

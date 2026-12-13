@@ -87,6 +87,23 @@ for (const t of ["deal_clicks", "deal_events", "click_events"]) {
   if (Number.isFinite(n)) console.log(`${t}: ${n} rows`);
 }
 
+h("Site use (events table: first-party beacons, bots and DNT excluded)");
+for (const days of [7, 30]) {
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const ev = [];
+  for (let off = 0; off < 50000; off += 1000) {
+    const page = await rest(`events?select=event_type,metadata,created_at&project_tag=eq.green&created_at=gte.${since}&order=created_at.asc&limit=1000&offset=${off}`);
+    if (!Array.isArray(page)) { console.log(`events: ${JSON.stringify(page)}`); break; }
+    ev.push(...page);
+    if (page.length < 1000) break;
+  }
+  const vids = new Set(ev.map((e) => e.metadata?.vid).filter(Boolean));
+  const byType = {};
+  for (const e of ev) byType[e.event_type] = (byType[e.event_type] || 0) + 1;
+  const types = Object.entries(byType).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${n}`).join(" · ");
+  console.log(`last ${days} days: ${ev.length} events from ${vids.size} browsers · ${types || "none"}`);
+}
+
 h("Bloom phones");
 const bloom = await rest("master_listings?select=slug,name,phone,website&project_tag=eq.green&slug=in.(beyond-hello-peoria,ayr-wellness-normal,revolution-dispensary-normal)");
 console.log(JSON.stringify(bloom, null, 1));
