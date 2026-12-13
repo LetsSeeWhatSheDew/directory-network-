@@ -27,6 +27,9 @@ jobs:
           BASE: https://www.puffprice.com
           PW_CHANNEL: chrome
           SLUGS: ${{ inputs.slugs }}
+          # Same value as Vercel's STORE_LINK_SECRET: report pages are locked
+          # without a signed link, and the script refuses to print a locked page.
+          STORE_LINK_SECRET: ${{ secrets.STORE_LINK_SECRET }}
         run: |
           mkdir -p out
           node docs/sales-kit-2026-11-10/make-market-reports.mjs out $SLUGS
