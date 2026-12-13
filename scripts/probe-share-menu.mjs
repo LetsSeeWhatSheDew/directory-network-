@@ -25,10 +25,13 @@ console.log("\nparam keys:", [...params.keys()].join(" | "));
 for (const cat of ["FLOWER", "VAPORIZERS", "EDIBLES"]) {
   const q = new URLSearchParams(params);
   for (const k of [...q.keys()]) if (/^(prod_categories|filter_attributes)\[/.test(k)) q.delete(k);
-  q.set("prod_categories[fetch_prod_count]", "52");
-  q.set("prod_categories[categories]", cat);
-  q.set("prod_categories[sort_order]", "PRICE_ASC");
-  q.set("prod_categories[today_specials_only]", "false");
+  for (const g of ["prod_categories", "filter_attributes"]) {
+    q.set(`${g}[fetch_prod_count]`, "52");
+    q.set(`${g}[categories]`, cat);
+    q.set(`${g}[sort_order]`, "PRICE_ASC");
+    q.set(`${g}[prod_slider]`, "true");
+    q.set(`${g}[today_specials_only]`, "false");
+  }
   const res = await p.evaluate(async (body) => {
     const r = await fetch("/wp-admin/admin-ajax.php", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8" }, body, credentials: "include" });
     return { s: r.status, t: await r.text() };
