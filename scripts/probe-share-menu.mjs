@@ -14,8 +14,11 @@ p.on("request", (r) => {
 });
 const robots = await (await fetch("https://everyoneshares.com/robots.txt")).text().catch((e) => `ERR ${e.message}`);
 console.log(`robots.txt:\n${robots}`);
+const wait = p.waitForRequest((r) => r.method() === "POST" && /admin-ajax\.php/.test(r.url()) && /action=wizard_show_products/.test(r.postData() || ""), { timeout: 60000 }).catch(() => null);
 await p.goto("https://everyoneshares.com/", { waitUntil: "domcontentloaded", timeout: 45000 });
-await p.waitForTimeout(9000);
+const got = await wait;
+if (got && !captured) captured = got.postData();
+console.log(`title: ${await p.title()} · ajax calls seen: ${got ? "yes" : "no"}`);
 if (!captured) { console.log("no wizard_show_products call seen"); await b.close(); process.exit(0); }
 const params = new URLSearchParams(captured);
 console.log("\nparam keys:", [...params.keys()].join(" | "));
