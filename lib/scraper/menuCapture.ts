@@ -55,7 +55,7 @@ import { REF_DEF, REF_UNITS, type RefUnit } from "../menuPrices";
 import { calculateOutTheDoor } from "../taxRates";
 import { ratesFor } from "../otd";
 
-export type MenuPlatform = "dutchie" | "sweed" | "joint" | "jane" | "treez";
+export type MenuPlatform = "dutchie" | "sweed" | "joint" | "jane" | "treez" | "leafbridge";
 
 export type MenuSource = {
   platform: MenuPlatform;
@@ -99,6 +99,10 @@ export const MENU_SOURCES: Record<string, MenuSource> = {
   // Ivy Hall's embedded Sweed menu loads its data from web-ui-production.sweedpos.com,
   // whose robots.txt disallows everything — the run records that and reads nothing.
   "ivy-hall-dispensary": { platform: "sweed", url: "https://ivyhalldispensary.com/locations/peoria/menu/recreational", dispensarySlug: "ivy-hall-peoria-heights" },
+  // LeafBridge (WordPress plugin over Dutchie data): the home page's own
+  // admin-ajax "wizard_show_products" call (robots.txt allows admin-ajax.php).
+  // Found 2026-12-13 from GitHub's runners.
+  "share-springfield": { platform: "leafbridge", url: "https://everyoneshares.com/" },
   // Joint (WordPress) storefronts.
   "cookies-bloomington": { platform: "joint", url: "https://bloomington.cookies.co/" },
   "cookies-peoria-heights": { platform: "joint", url: "https://peoriaheights.cookies.co/", dispensarySlug: "cookies-peoria-heights" },
@@ -143,7 +147,6 @@ export const MENU_NOT_COVERED: Record<string, string> = {
   "beyond-hello-peoria": "Bloom Wellness on risecannabis.com — Cloudflare Turnstile blocks the cloud",
   "ayr-wellness-normal": "Bloom Wellness on risecannabis.com — Cloudflare Turnstile blocks the cloud",
   "revolution-dispensary-normal": "Bloom Wellness on risecannabis.com — Cloudflare Turnstile blocks the cloud",
-  "share-springfield": "LeafBridge (WordPress admin-ajax) menu, no reader yet",
   "the-dispensary-champaign": "no store website of its own (see docs/ops/2026-09-25-scraper-coverage.md)",
 };
 
@@ -189,6 +192,7 @@ export const ADAPTER_VERSION: Record<MenuPlatform, string> = {
   joint: "rendered-joint@1.0.0",
   jane: "rendered-jane@1.1.0", // 1.1: Bloom route data + dmerch search (Algolia kept as a fallback)
   treez: "rendered-treez-html@1.0.0",
+  leafbridge: "rendered-leafbridge@1.0.0",
 };
 
 /** One product at one reference size, as the store's menu lists it. */
@@ -562,6 +566,86 @@ async function readJoint(ctx: Ctx, businessId: string | null): Promise<MenuCandi
     })) as { hits?: { hits?: Array<{ _source?: JointSource }> } };
     if (!j?.hits) throw new Error("product search changed shape");
     for (const h of j.hits.hits || []) if (h._source) out.push(...jointCandidates(h._source, ref));
+  }
+  return out;
+}
+
+// ---- LeafBridge (WordPress plugin) ------------------------------------------
+//
+// The store's own site posts form data to /wp-admin/admin-ajax.php with
+// action=wizard_show_products (its nonce and retailer id included) and gets
+// Dutchie-shaped products back: variants with option / priceRec /
+// specialPriceRec. Shape captured from SHARE Springfield on 2026-12-13. We
+// replay the page's own call once per unit, sorted cheapest first.
+
+type LeafBridgeProduct = {
+  id?: string; name?: string; category?: string; subcategory?: string; menuTypes?: string[];
+  brand?: { name?: string } | null;
+  potencyThc?: { unit?: string; range?: number[] } | null;
+  variants?: Array<{ option?: string; priceRec?: number | null; specialPriceRec?: number | null; specialConditionIds?: string[]; specialRewardIds?: string[] }>;
+};
+
+export function leafbridgeCandidates(p: LeafBridgeProduct, ref: RefUnit): MenuCandidate[] {
+  if (p.menuTypes && !p.menuTypes.includes("RECREATIONAL")) return [];
+  const sub = String(p.subcategory || "");
+  const cat = String(p.category || "");
+  const thcRange = p.potencyThc?.range || [];
+  const thcUnit = String(p.potencyThc?.unit || "");
+  const out: MenuCandidate[] = [];
+  for (const v of p.variants || []) {
+    const opt = String(v.option || "").trim();
+    if (ref === "eighth" && !(/^FLOWER$/i.test(cat) && /^(3\.5\s?g|1\/8\s?oz)$/i.test(opt))) continue;
+    if (ref === "cart_1g" && !(/^VAPORIZERS$/i.test(cat) && /CART/i.test(sub) && /^1(\.0)?\s?g$/i.test(opt))) continue;
+    if (ref === "gummies_100mg") {
+      const mg = /^mg$/i.test(thcUnit) && thcRange.length ? Math.max(...thcRange) : null;
+      if (!(/^EDIBLES$/i.test(cat) && /GUMM|CHEW/i.test(`${sub} ${p.name || ""}`) && mg === 100 && (p.variants || []).length === 1)) continue;
+    }
+    const regular = num(v.priceRec);
+    if (regular == null) continue;
+    // Only an unconditional special is today's price; rewards and specials
+    // with conditions (bundles, "buy N") need more than one item or an account.
+    const plain = !(v.specialConditionIds || []).length && !(v.specialRewardIds || []).length;
+    const sp = num(v.specialPriceRec);
+    const thcPct = /%/.test(thcUnit) && thcRange.length ? Math.max(...thcRange) : null;
+    out.push({
+      ref,
+      name: String(p.name || "").replace(/\s+/g, " ").trim(),
+      brand: p.brand?.name || null,
+      category: [cat, sub].filter(Boolean).join(" / "),
+      weight: ref === "gummies_100mg" ? "100mg" : opt,
+      regular,
+      sale: plain && sp != null && sp > 0 && sp < regular ? sp : null,
+      thc: ref === "gummies_100mg" ? "100mg" : thcPct != null ? `${thcPct}%` : null,
+      thcPct: ref === "gummies_100mg" ? null : thcPct,
+      productId: p.id || null,
+    });
+  }
+  return out;
+}
+
+async function readLeafBridge(ctx: Ctx, postData: string | null): Promise<MenuCandidate[]> {
+  if (!postData) throw new Error("the menu never asked for products (wizard_show_products)");
+  const base = new URLSearchParams(postData);
+  for (const k of [...base.keys()]) if (/^(prod_categories|filter_attributes)\[/.test(k)) base.delete(k);
+  const plan: Array<[RefUnit, string]> = [["eighth", "FLOWER"], ["cart_1g", "VAPORIZERS"], ["gummies_100mg", "EDIBLES"]];
+  const out: MenuCandidate[] = [];
+  for (const [ref, cat] of plan) {
+    const q = new URLSearchParams(base);
+    // The plugin reads the same filter from both groups; the page sends both.
+    for (const g of ["prod_categories", "filter_attributes"]) {
+      q.set(`${g}[fetch_prod_count]`, "52");
+      q.set(`${g}[categories]`, cat);
+      q.set(`${g}[sort_order]`, "PRICE_ASC");
+      q.set(`${g}[prod_slider]`, "true");
+      q.set(`${g}[today_specials_only]`, "false");
+    }
+    const j = (await inPageJson(ctx, "/wp-admin/admin-ajax.php", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8" },
+      body: q.toString(),
+    })) as { success?: boolean; data?: { products_list?: LeafBridgeProduct[] } };
+    if (!j?.success || !Array.isArray(j.data?.products_list)) throw new Error("product call changed shape");
+    for (const p of j.data!.products_list!) out.push(...leafbridgeCandidates(p, ref));
   }
   return out;
 }
@@ -1201,10 +1285,13 @@ export async function captureStoreMenu(opts: {
   const algolia: AlgoliaHandle[] = [];
   const janeSmart: JaneSmartHandle[] = [];
   let janeDmerch = false;
+  let leafbridgePost: string | null = null;
   const onRequest = (r: import("playwright-core").Request) => {
     const u = r.url();
     try {
-      if (/[?&]operationName=FilteredProducts\b/.test(u)) {
+      if (!leafbridgePost && r.method() === "POST" && /\/wp-admin\/admin-ajax\.php$/.test(u.split("?")[0]) && /(?:^|&)action=wizard_show_products(?:&|$)/.test(r.postData() || "")) {
+        leafbridgePost = r.postData();
+      } else if (/[?&]operationName=FilteredProducts\b/.test(u)) {
         if (!dutchieUrl && /"option":"1\/8oz"|%22option%22%3A%221%2F8oz%22/.test(u)) dutchieUrl = u;
         if (!dutchieAny) dutchieAny = { url: u, frame: r.frame() };
       } else if (!sweedStore && r.headers()["storeid"] && /^https:\/\/[^/]+\/_api\/(?:proxy\/)?/.test(u)) {
@@ -1254,8 +1341,13 @@ export async function captureStoreMenu(opts: {
     if (source.platform === "jane" && bloomId == null) {
       for (let i = 0; i < 20 && !algolia.length && !janeSmart.length && !dutchieUrl && !dutchieAny && left(ctx) > 20_000; i++) await page.waitForTimeout(500);
     }
+    // LeafBridge asks for products late (after its retailer calls).
+    if (source.platform === "leafbridge") {
+      for (let i = 0; i < 40 && !leafbridgePost && left(ctx) > 20_000; i++) await page.waitForTimeout(500);
+    }
     const seen: Partial<Record<MenuPlatform, boolean>> = {
       dutchie: !!(dutchieUrl || dutchieAny), sweed: !!sweedStore, joint: !!jointBusiness, jane: algolia.length > 0 || janeSmart.length > 0 || bloomId != null, treez: true,
+      leafbridge: !!leafbridgePost,
     };
     let platform: MenuPlatform = source.platform;
     if (!seen[platform] && source.alsoTry && seen[source.alsoTry]) platform = source.alsoTry;
@@ -1286,6 +1378,10 @@ export async function captureStoreMenu(opts: {
     } else if (platform === "joint") {
       if (!(await opts.isAllowed(new URL("/wp-json/joint-ecommerce/v1/products/", page.url()).toString()))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
       raw = await readJoint(ctx, jointBusiness);
+    } else if (platform === "leafbridge") {
+      if (!leafbridgePost) return done({ status: "error", error: notSeen("LeafBridge: the page never asked for products (wizard_show_products)") });
+      if (!(await opts.isAllowed(new URL("/wp-admin/admin-ajax.php", page.url()).toString()))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
+      raw = await readLeafBridge(ctx, leafbridgePost);
     } else if (platform === "jane" && (bloomId != null || janeSmart.length)) {
       // 2026-11-10 shapes (no Algolia from the browser): Bloom or dmerch.
       const want = source.janeStoreId;
