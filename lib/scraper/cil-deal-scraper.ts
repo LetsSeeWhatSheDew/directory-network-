@@ -453,8 +453,35 @@ export function extractDealsFromHtml(html: string, sourceUrl: string, listingSlu
   return found;
 }
 
-const robotsCache: Record<string, { disallow: string[]; fetched_at: number }> = {};
+type RobotsRule = { allow: boolean; path: string };
+const robotsCache: Record<string, { rules: RobotsRule[]; fetched_at: number }> = {};
 const hostCooldown: Record<string, number> = {};
+
+/** The `User-agent: *` group's Allow / Disallow lines (prefix paths). */
+export function parseRobots(txt: string): RobotsRule[] {
+  const rules: RobotsRule[] = [];
+  let inStar = false;
+  for (const line of txt.split("\n")) {
+    const L = line.replace(/#.*/, "").trim();
+    if (/^user-agent:\s*\*/i.test(L)) inStar = true;
+    else if (/^user-agent:/i.test(L)) inStar = false;
+    else if (inStar) {
+      const m = L.match(/^(allow|disallow):\s*(\S+)/i);
+      if (m) rules.push({ allow: m[1].toLowerCase() === "allow", path: m[2] });
+    }
+  }
+  return rules;
+}
+
+/** RFC 9309: the longest matching path wins; on a tie, Allow wins. */
+export function robotsAllows(rules: RobotsRule[], pathname: string): boolean {
+  let best: RobotsRule | null = null;
+  for (const r of rules) {
+    if (!r.path || !pathname.startsWith(r.path)) continue;
+    if (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow)) best = r;
+  }
+  return best ? best.allow : true;
+}
 
 export async function isAllowedByRobots(url: string): Promise<boolean> {
   const u = new URL(url);
@@ -463,32 +490,12 @@ export async function isAllowedByRobots(url: string): Promise<boolean> {
   if (!robotsCache[host]) {
     try {
       const res = await fetchWithTimeout(`${u.protocol}//${host}/robots.txt`, 8000);
-      if (res.ok) {
-        const txt = await res.text();
-        const disallow: string[] = [];
-        let inStar = false;
-        for (const line of txt.split("\n")) {
-          const L = line.trim();
-          if (/^user-agent:\s*\*/i.test(L)) inStar = true;
-          else if (/^user-agent:/i.test(L)) inStar = false;
-          else if (inStar) {
-            const m = L.match(/^disallow:\s*(\S+)/i);
-            if (m) disallow.push(m[1]);
-          }
-        }
-        robotsCache[host] = { disallow, fetched_at: Date.now() };
-      } else {
-        robotsCache[host] = { disallow: [], fetched_at: Date.now() };
-      }
+      robotsCache[host] = { rules: res.ok ? parseRobots(await res.text()) : [], fetched_at: Date.now() };
     } catch {
-      robotsCache[host] = { disallow: [], fetched_at: Date.now() };
+      robotsCache[host] = { rules: [], fetched_at: Date.now() };
     }
   }
-  const { disallow } = robotsCache[host];
-  for (const d of disallow) {
-    if (d && u.pathname.startsWith(d)) return false;
-  }
-  return true;
+  return robotsAllows(robotsCache[host].rules, u.pathname);
 }
 
 /**
