@@ -69,12 +69,11 @@ export default function AboutPage() {
         </p>
 
         <p>
-          It exists because every existing tool fails the same way. Weedmaps
-          and Leafly have national coverage but the deals are stale, the
-          prices are unverified, and half the listings are paid placement
-          dressed up as ranking. The free tools work fine until you ask them
-          what&apos;s actually 20% off in Peoria today, at which point they
-          go quiet.
+          It exists because finding the best price around here meant opening
+          six dispensary websites, adding Illinois tax in your head, and
+          hoping the deal was still running when you got there. We wanted one
+          place that answers what&apos;s actually 20% off in Peoria today,
+          and what it costs at the register.
         </p>
 
         <p>

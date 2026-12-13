@@ -31,6 +31,16 @@ for (const ref of REF_UNITS) {
     const c = list[0];
     console.log(`| ${city} | ${list.length} | ${money(c.otd)} | ${money(median(list.map((x) => x.otd)))} | ${c.storeName}: ${c.brand ? c.brand + " " : ""}${c.product.slice(0, 50)} |`);
   }
+  // Same price to the cent at different stores: real (shared owner or
+  // menu) or a read that mixed two menus up? Print what each one read.
+  const byCents = new Map<number, CheapestItem[]>();
+  for (const i of items) byCents.set(Math.round(i.otd * 100), [...(byCents.get(Math.round(i.otd * 100)) || []), i]);
+  const ties = [...byCents.values()].filter((l) => l.length > 1);
+  if (ties.length) {
+    console.log(`\nSame price at more than one store (${REF_DEF[ref].label}):`);
+    for (const t of ties) for (const i of t)
+      console.log(`- ${money(i.otd)} ${i.storeName}: ${i.brand ? i.brand + " " : ""}${i.product.slice(0, 60)} · read ${i.checkedAt.slice(0, 16)} · ${i.sourceUrl || "no source url"}`);
+  }
 }
 }
 main().catch((e) => { console.error(e); process.exit(1); });
