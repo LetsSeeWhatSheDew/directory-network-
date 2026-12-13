@@ -27,7 +27,14 @@ Live at puffprice.com.
 - Error monitoring: Sentry (scaffolded with env-var gating, DSN pending)
 - Brand config: lib/brand.ts — one string change renames entire site
 
-## Update 2026-11-19 (read first; supersedes the Nov 11 numbers below)
+## Update 2026-12-13 (read first)
+
+- **Focus: test whether stores or brands will pay before building more shopper features.** Decision in mid-January. Report: `docs/session-reports/2026-12-13-code-store-test-kit.md`.
+- **Use (Dec 12–13):** 24 Google clicks in 27 days; 52 browsers in 30 days (`events` table, now in the ops snapshot); 1 alert subscriber.
+- **New:** Monday store email drafts (`store-monday.yml`), brand tally, SHARE menu reader (LeafBridge), and a robots.txt checker that honors Allow lines.
+- **Needs Matthew:** `STORE_LINK_SECRET` as a GitHub Actions secret, so report links and PDFs work.
+
+## Update 2026-11-19 (supersedes the Nov 11 numbers below)
 
 - **Deal reader runs on GitHub Actions**, not the Mac: `.github/workflows/rendered-scrape.yml`, 11:15 and 17:15 UTC. NOXX and the 3 Bloom stores block GitHub's servers (Cloudflare).
 - **Live Nov 19, 11:17 AM CT:** 243 deals at 21 stores. **0 alert subscribers. 14 deal clicks all-time.**
