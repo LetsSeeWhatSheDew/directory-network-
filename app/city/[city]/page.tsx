@@ -9,7 +9,7 @@ import Link from "next/link";
 import { isConditional, type ExDeal } from "@/lib/exhale";
 import { cityMeta } from "@/lib/cityMeta";
 import { pickOpenFirst } from "@/lib/home/goldData";
-import { Band, HeroTicket, StoreDeals, StoreCard, Faq } from "../../components/gold/Kit";
+import { Band, HeroTicket, StoreDeals, StoreCard, Faq, artCategory } from "../../components/gold/Kit";
 import WatchControl from "../../components/WatchControl";
 import { cityTaxRates } from "@/lib/otd";
 import { getFeatureRows, featuresBySlug } from "@/lib/waysToBuy";
@@ -456,6 +456,33 @@ export default async function CityPage({
     q: "Do I need to be 21?",
     a: "Yes. Adult-use cannabis in Illinois is 21+ with a valid government-issued photo ID.",
   });
+  // Deals by type. Search Console (Nov 15-Dec 14): most city-page searches
+  // are "[type] deals [town]" (vape cart, edibles, pre-roll, concentrate,
+  // flower), ranking 8-17. Name each type with the town, from today's deals.
+  const PRE_ROLL = /\bpre[- ]?rolls?\b|\bjoints?\b|\bblunts?\b/i;
+  const byType = [
+    { key: "vapes", label: "Vape cart deals", href: "vapes", test: (d: DealRow) => artCategory(d) === "vapes" },
+    { key: "edibles", label: "Edibles deals", href: "edibles", test: (d: DealRow) => artCategory(d) === "edibles" },
+    { key: "preroll", label: "Pre-roll deals", href: "flower", test: (d: DealRow) => PRE_ROLL.test(`${d.deal_title || d.title || ""} ${d.deal_description || d.description || ""}`) },
+    { key: "flower", label: "Flower deals", href: "flower", test: (d: DealRow) => artCategory(d) === "flower" },
+    { key: "concentrate", label: "Concentrate deals", href: "concentrate", test: (d: DealRow) => artCategory(d) === "concentrate" },
+  ]
+    .map((t) => ({ ...t, count: deals.filter(t.test).length }))
+    .filter((t) => t.count > 0);
+  const topPctFaq = deals
+    .filter((d) => (d.discount_unit === "percent" || !d.discount_unit) && Number(d.discount_value) > 0 && Number(d.discount_value) <= 100 && !isConditional({ ...d, deal_title: d.deal_title || d.title }))
+    .sort((a, b) => Number(b.discount_value) - Number(a.discount_value))[0];
+  if (topPctFaq) {
+    const at = String(stores.find((x) => x.l.slug === topPctFaq.listing_slug)?.l.name || topPctFaq.name || "").replace(/^nuera\b/i, "nuEra");
+    faqs.unshift({
+      q: `What's the best dispensary deal in ${city} today?`,
+      a: `${topPctFaq.deal_title || topPctFaq.title} at ${at}, the biggest everyday percent-off deal posted on a ${city} store's own site today. ${deals.length} ${city} deal${deals.length === 1 ? " is" : "s are"} live in all${byType.length ? `: ${byType.map((t) => `${t.count} ${t.label.replace(/ deals$/, "").toLowerCase()}`).join(", ")}` : ""}.`,
+    });
+  }
+  faqs.push({
+    q: `Do ${city} dispensaries take credit cards?`,
+    a: "Generally no. Illinois dispensaries don't take credit cards; bring cash or a debit card. The big chains here (nuEra, Ascend) say their stores have an ATM on site.",
+  });
   // FAQPage from the exact Q&A rendered in the "{city} questions" block
   // below — built from today's store data, so schema and page always match.
   (jsonLd as Record<string, unknown>[]).push({
@@ -492,7 +519,7 @@ export default async function CityPage({
       <Band
         eyebrow={<><Link href="/" style={{ color: "inherit", textDecoration: "none" }}>Central Illinois</Link> / {city}</>}
         title={city}
-        italic="deals today"
+        italic="dispensary deals today"
       >
         <div className="g-stats">
           <span className="g-stat"><b>{deals.length}</b> deal{deals.length === 1 ? "" : "s"}</span>
@@ -527,6 +554,20 @@ export default async function CityPage({
               {" "}· Nobody pays to rank · <Link href="/how-we-rank">How we rank</Link>
             </p>
           </div>
+
+          {byType.length > 0 && (
+            <div className="g-block">
+              <div className="g-eyebrow">By type</div>
+              <h2 className="g-display">{city} deals by type</h2>
+              <div className="g-near">
+                {byType.map((t) => (
+                  <Link key={t.key} href={`/deals/${t.href}?city=${encodeURIComponent(city)}`}>
+                    {t.label} in {city} <small>{t.count} today</small>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="g-block">
             <div className="g-eyebrow">Every deal, by store</div>

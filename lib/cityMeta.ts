@@ -23,13 +23,18 @@ function best(deals: ExDeal[]) {
   return top;
 }
 
+// First candidate that fits; the last one regardless.
+function fit(candidates: string[]): string {
+  return candidates.find((t) => t.length <= TITLE_MAX) ?? candidates[candidates.length - 1];
+}
+
 export function cityMeta(city: string, deals: ExDeal[], listingCount: number): { title: string; description: string } {
   const n = listingCount;
   const stores = `${n} ${city}, IL dispensar${n === 1 ? "y" : "ies"}`;
   const b = best(deals);
   if (!b) {
     return {
-      title: `${city} Dispensary Deals Today`,
+      title: fit([`${city}, IL Dispensary Deals Today`, `${city} Dispensary Deals Today`]),
       description: deals.length > 0
         ? `${deals.length} deal${deals.length === 1 ? "" : "s"} today across ${stores}, checked this morning on each store's own site. Hours, who's open now, and how to order ahead.`
         : `All ${stores}: hours, who's open now, order-ahead options, and deals as soon as a store posts one.`,
@@ -37,9 +42,14 @@ export function cityMeta(city: string, deals: ExDeal[], listingCount: number): {
   }
   const store = storeName(b.d).replace(new RegExp(`\\s*${city}\\s*$`, "i"), "").trim() || storeName(b.d);
   const off = `${b.a.big} Off`;
-  let title = `${city} Dispensary Deals Today: ${off} at ${store}`;
-  if (title.length > TITLE_MAX) title = `${city} Dispensary Deals Today: ${off}`;
-  if (title.length > TITLE_MAX) title = `${city} Dispensary Deals: ${off} Today`;
+  // ", IL" first: Search Console (Nov 15-Dec 14) shows "[town] il dispensary"
+  // searches, and Springfield competes with Missouri and Massachusetts.
+  const title = fit([
+    `${city}, IL Dispensary Deals Today: ${off} at ${store}`,
+    `${city}, IL Dispensary Deals Today: ${off}`,
+    `${city} Dispensary Deals Today: ${off}`,
+    `${city} Dispensary Deals: ${off} Today`,
+  ]);
   const what = productOf(b.d).replace(/[.\s]+$/, "");
   const lead = `${b.a.big} off${what && what.length <= 50 ? ` ${what.charAt(0).toLowerCase() + what.slice(1)}` : ""} at ${storeName(b.d)} today.`;
   const description = `${lead} ${deals.length} deal${deals.length === 1 ? "" : "s"} across ${stores}, checked this morning on each store's own site. Nobody pays to rank.`;
