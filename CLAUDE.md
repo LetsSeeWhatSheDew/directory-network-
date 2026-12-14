@@ -27,6 +27,9 @@ Live at puffprice.com.
 - Error monitoring: Sentry (scaffolded with env-var gating, DSN pending)
 - Brand config: lib/brand.ts — one string change renames entire site
 
+## Update 2026-12-14
+- **Mascot exploration (not adopted):** a 1950s ad-man "Deal Guy" (plus a "Tip Gal") whose gold "ting" rays echo the mark. The picks, rules (no leaf, no smoke, no matches, adults only, no text in the art), the ChatGPT prompt pack, and the open legal and ownership questions are in `docs/brand/2026-12-14-mascot-direction.md`. Don't put him on the site until Matthew picks and those questions are closed.
+
 ## Update 2026-12-13 (read first)
 
 - **Focus: test whether stores or brands will pay before building more shopper features.** Decision in mid-January. Report: `docs/session-reports/2026-12-13-code-store-test-kit.md`.
