@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function SavingsPage() {
   return (
     <>
-      <Band eyebrow="On this phone" title="My" italic="savings" sub="Deals you told us you used, added up. Tap “Add it to my savings” on any deal page after you buy." />
+      <Band spot="coins" eyebrow="On this phone" title="My" italic="savings" sub="Deals you told us you used, added up. Tap “Add it to my savings” on any deal page after you buy." />
       <main className="g-page">
         <div className="g-wrap">
           <SavingsLog />

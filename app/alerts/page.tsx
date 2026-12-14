@@ -6,6 +6,7 @@ import Link from "next/link";
 import AlertsCalculator from "./AlertsCalculator";
 import WeeklySignup from "../components/WeeklySignup";
 import { Band } from "../components/gold/Kit";
+import { TipGal, Spot } from "../components/gold/Mascot";
 
 import { brand } from "@/lib/brand";
 const SUPABASE_URL =
@@ -112,10 +113,17 @@ export default async function AlertsPage() {
         .cta-free:hover{filter:brightness(.97)}
 
 
+        .tier-spot{position:absolute;top:18px;right:18px;width:64px;height:64px;transform:rotate(-6deg)}
         .calc{max-width:640px;margin:0 auto;padding:12px 20px 64px}
       `}</style>
 
-      <Band eyebrow="Free alerts" title="Never overpay for weed" italic="again." sub="Check this before you buy. You might be leaving money on the table.">
+      <Band
+        eyebrow="Free alerts"
+        title="Never overpay for weed"
+        italic="again."
+        sub="Check this before you buy. You might be leaving money on the table."
+        aside={<TipGal tip="Psst. The best deals in your town, in your inbox every Monday." small="Free. No account. Unsubscribe in one tap." />}
+      >
         {alertCount !== null && alertCount > 0 && (
           <p className="g-band-sub">
             <b>{alertCount.toLocaleString()}</b>{" "}
@@ -127,6 +135,7 @@ export default async function AlertsPage() {
       <section className="tiers">
         {/* FREE */}
         <article className="tier">
+          <Spot name="coupon" size={64} className="tier-spot" />
           <div className="tier-eyebrow">Free · no account</div>
           <div className="tier-name">Start here</div>
           <div className="tier-price">

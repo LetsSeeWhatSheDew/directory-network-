@@ -529,3 +529,53 @@ a.g-line:hover { background: var(--g-cream); }
 
 /* "New since yesterday" tag inside a deal line (Kit DealLine, is_new). */
 .g-line-new { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--g-gold); color: var(--g-forest); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; vertical-align: 2px; }
+
+/* ==========================================================================
+   MASCOT + SPOT ICONS (Dec 14, 2026). The 1950s ad-man direction:
+   the Deal Guy pitches the best deal (home hero), his wink seals the #1
+   ticket, the Tip Gal sells the Monday email, and hand-inked spot icons
+   mark page bands and trust lines. Art: public/brand/mascot/.
+   Rules: docs/brand/2026-12-14-mascot-direction.md.
+   ========================================================================== */
+.g-spot { display: block; object-fit: contain; }
+
+/* A: Deal Guy pitch in the home hero */
+.g-pitch { display: flex; align-items: center; gap: 12px; margin: 18px auto 4px; max-width: 420px; text-align: left; }
+.g-pitch-guy { flex: none; width: 112px; height: auto; border-radius: 14px; border: 2px solid var(--g-gold); background: var(--g-cream); }
+.g-pitch-say { position: relative; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--g-cream); color: var(--g-ink);
+  font-family: var(--g-display); font-size: 17px; line-height: 1.2; box-shadow: 0 3px 0 var(--g-gold); }
+.g-pitch-say::before { content: ""; position: absolute; left: -9px; top: 50%; margin-top: -9px; border: 9px solid transparent; border-right-color: var(--g-cream); border-left: 0; }
+@media (min-width: 900px) {
+  .g-hero-copy .g-pitch { max-width: 480px; }
+  .g-pitch-guy { width: 170px; }
+  .g-pitch-say { font-size: 20px; }
+}
+
+/* B: the Deal Guy's seal on the best-deal ticket */
+.g-ticket-wrap { position: relative; }
+.g-seal { position: absolute; z-index: 3; top: -20px; right: -6px; width: 74px; height: 74px; border-radius: 50%;
+  background: var(--g-cream); border: 3px solid var(--g-gold); display: grid; place-items: center; transform: rotate(8deg);
+  box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.g-seal img { width: 60px; height: 60px; object-fit: contain; }
+.g-ticket-wrap .g-ticket-label { padding-right: 58px; }
+
+/* C: the Tip Gal, a newspaper-ad panel */
+.g-tipgal { margin: 0; display: grid; grid-template-columns: 46% 1fr; gap: 12px; align-items: end; background: #fffaf0; color: var(--g-ink);
+  border: 3px double var(--g-ink); border-radius: 6px; padding: 12px; }
+.g-tipgal img { width: 100%; height: auto; display: block; }
+.g-tipgal figcaption { padding-bottom: 6px; }
+.g-tipgal-say { display: block; font-family: var(--g-display); font-size: 20px; line-height: 1.15; }
+.g-tipgal small { display: block; margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--g-ink-2); }
+.g-band .g-tipgal { margin-top: 22px; max-width: 520px; }
+.g-band-split .g-band-aside .g-tipgal { margin-top: 0; }
+/* compact: inside the forest alert card */
+.g-tipgal-compact { grid-template-columns: 96px 1fr; align-items: center; background: none; border: 0; padding: 0; margin-bottom: 14px; color: var(--g-cream); }
+.g-tipgal-compact img { border-radius: 12px; border: 2px solid var(--g-gold); background: var(--g-cream); }
+.g-tipgal-compact .g-tipgal-say { font-size: 19px; color: var(--g-gold); padding: 0; }
+
+/* spot icon in the page band medallion */
+.g-band-spot img { width: 70px; height: 70px; }
+
+/* trust lines on the home page */
+.g-trust-item { grid-template-columns: 56px 1fr; }
+.g-trust-item img { width: 52px; height: 52px; }

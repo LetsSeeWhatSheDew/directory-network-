@@ -1,6 +1,15 @@
 # PuffPrice mascot direction: the 1950s Deal Guy (Dec 14, 2026)
 
-Status: **exploration, not adopted.** Nothing on puffprice.com uses these yet. Gold Leaf is still the look; this would extend it, not replace it.
+Status: **adopted by Matthew Dec 14 (A + B + C together, plus spot icons across the site), on branch `claude/affectionate-ritchie-7rnggp`, not yet merged.** Gold Leaf is still the look; this extends it.
+
+## Where it lives in the code
+- Art: `public/brand/mascot/` (`deal-guy.webp`, `tip-gal.webp`, `icons/*.webp`: 22 icons with transparent backgrounds, cut from the round-1 sheet; leaf and matchbook left out).
+- Component: `app/components/gold/Mascot.tsx` (`Spot`, `DealGuyPitch`, `DealGuySeal`, `TipGal`); styles at the end of `app/components/gold/gold.css`.
+- A, the Pitchman: home hero, under the headline (`GoldHome.tsx`).
+- B, the Stamp: the wink seal on every best-deal ticket (`HeroTicket` in `Kit.tsx`).
+- C, the Flyer: Tip Gal on `/alerts` (band aside) and in the home alert card.
+- Spots: `Band spot=` on city (pin), store (storefront), deal (coupon), directory (binoculars), how-we-rank (clipboard), about (thumb), savings (coins), tax calculator (tag), guides (compass); home trust lines (magnifier, clipboard, shield); coupon on the alerts card.
+- Icons sit on cream only. On forest they go in a cream medallion.
 
 ## The idea
 Matthew's long-running hunch: the PuffPrice mark (an unlit pre-roll with three gold rays) reminds him of a cheesy, grinning 1950s ad man giving a thumbs up. The rays are the "ting!" burst that clip artists drew off a thumb or a grin. The style is 1950s–60s newspaper ad clip art. It fits the "Best Bud For Your Buck$" voice: a corny, trustworthy salesman who found you the best price.

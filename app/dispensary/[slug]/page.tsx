@@ -423,7 +423,7 @@ export default async function DispensaryProfilePage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaLocal) }} />
       <TrackPage type="store_view" slug={slug} city={city} />
 
-      <Band
+      <Band spot="storefront"
         eyebrow={<Link href={citySlugStr ? `/city/${citySlugStr}` : "/deals"} style={{ color: "inherit", textDecoration: "none" }}>{city ? `← ${city} deals` : "← All deals"}</Link>}
         title={name}
         sub={listing.address1 ? `${listing.address1.replace(/,\s*IL\s*\d{5}.*$/, "")}${city && !listing.address1.includes(city) ? `, ${city}` : ""}` : city ? `${city}, IL` : "Illinois"}

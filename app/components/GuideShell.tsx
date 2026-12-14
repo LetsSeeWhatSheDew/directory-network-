@@ -66,7 +66,7 @@ export default function GuideShell({
   return (
     <>
       <style>{GUIDE_CSS}</style>
-      <Band
+      <Band spot="compass"
         eyebrow={
           <>
             {crumbs && (

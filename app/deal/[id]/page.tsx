@@ -482,7 +482,7 @@ export default async function DealPage({
       `}</style>
 
             <TrackPage type="deal_view" slug={deal.listing_slug} dealId={id} city={city} />
-      <Band
+      <Band spot="coupon"
         eyebrow={
           <Link href={city ? `/city/${city.toLowerCase().trim().replace(/\s+/g, "-")}` : "/deals/all"} style={{ color: "inherit", textDecoration: "none" }}>
             ← {city ? `${city} deals` : "All deals"}{deal.category ? ` · ${deal.category}` : ""}

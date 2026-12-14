@@ -59,7 +59,7 @@ export default function AboutPage() {
         @media(max-width:600px){.wrap{padding:48px 20px 40px}.nav{padding:12px 16px}}
       `}</style>
 
-      <Band eyebrow="About" title="We built the thing" italic="we wished existed." />
+      <Band spot="thumb" eyebrow="About" title="We built the thing" italic="we wished existed." />
 
       <main className="wrap">
 

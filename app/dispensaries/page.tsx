@@ -124,7 +124,7 @@ export default async function DispensariesIndexPage() {
 
   return (
     <div style={{ fontFamily: "var(--font-body)", minHeight: "100vh", color: "var(--pp-ink)" }}>
-      <Band
+      <Band spot="binoculars"
         eyebrow="Central Illinois directory"
         title="Every licensed dispensary"
         italic="in Central IL"
