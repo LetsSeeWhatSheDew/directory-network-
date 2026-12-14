@@ -489,7 +489,7 @@ export default async function CityPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <Band
+      <Band spot="pin"
         eyebrow={<><Link href="/" style={{ color: "inherit", textDecoration: "none" }}>Central Illinois</Link> / {city}</>}
         title={city}
         italic="deals today"

@@ -126,7 +126,7 @@ export default function TaxCalculatorPage() {
         .footer-copy{font-size:.74rem;color:var(--pp-muted);font-family:var(--font-ui, system-ui, sans-serif)}
       `}</style>
 
-      <Band
+      <Band spot="tag"
         eyebrow="Pricing"
         title="What it costs"
         italic="out the door"

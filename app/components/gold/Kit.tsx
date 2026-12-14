@@ -17,6 +17,7 @@ import { effectiveCategory } from "../../../lib/inferCategory";
 import { storeBrand } from "../../../lib/storeLogos";
 import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
+import { DealGuySeal, Spot, type SpotName } from "./Mascot";
 
 // Shared Gold Leaf building blocks: every page composes these, so a deal
 // looks the same on the home page, a town page and a store page.
@@ -103,6 +104,8 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
   const br = brandOf(deal);
   return (
     <div>
+      <div className="g-ticket-wrap">
+      <DealGuySeal />
       <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Best deal: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Best deal: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}
@@ -153,6 +156,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
           </a>
         </div>
       </article>
+      </div>
       <p className="g-proof">
         <Check />
         <span>{seenLine(deal)}</span>
@@ -196,6 +200,7 @@ export function Band({
   children,
   aside,
   leaf = true,
+  spot,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -205,9 +210,16 @@ export function Band({
   /** Right-hand column on wide screens (the deal coupon), like the homepage hero. Stacks below on a phone. */
   aside?: ReactNode;
   leaf?: boolean;
+  /** A hand-inked spot icon in a cream medallion, top right (Dec 14). Replaces the big mark. */
+  spot?: SpotName;
 }) {
   const copy = (
     <>
+      {spot && (
+        <span className="g-band-art g-band-spot" aria-hidden="true">
+          <Spot name={spot} size={72} />
+        </span>
+      )}
       {eyebrow && <div className="g-eyebrow">{eyebrow}</div>}
       <h1 className="g-display">
         {title}
@@ -220,7 +232,7 @@ export function Band({
   return (
     <section className={`g-root g-band${aside ? " g-band-split" : ""}${typeof title === "string" && title.length + String(italic || "").length > 26 ? " g-band-long" : ""}`}>
       <Grain />
-      {leaf && <Leaf tone="gold" className="g-band-leaf" />}
+      {leaf && !spot && <Leaf tone="gold" className="g-band-leaf" />}
       <div className="g-wrap g-band-in">
         {aside ? (
           <>

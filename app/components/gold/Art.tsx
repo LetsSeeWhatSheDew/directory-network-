@@ -1,6 +1,8 @@
 // Gold Leaf art: the signature mark and hand-drawn category pictures.
-// Everything is SVG drawn in code: no stock art, no AI images. Colors come
-// from CSS variables so one palette rules all.
+// Everything here is SVG drawn in code. Colors come from CSS variables so one
+// palette rules all. (The Dec 14 mascot and spot icons are raster art from
+// public/brand/mascot/, used through ./Mascot.tsx; they are AI drafts until
+// an illustrator redraws them.)
 //
 // Dec 12, 2026: the signature is now the unlit pre-roll with gold "deal" rays
 // (Matthew's pick, option #10). The cannabis leaf is gone: Illinois bars leaf

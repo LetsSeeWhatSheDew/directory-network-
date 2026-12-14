@@ -27,6 +27,9 @@ Live at puffprice.com.
 - Error monitoring: Sentry (scaffolded with env-var gating, DSN pending)
 - Brand config: lib/brand.ts — one string change renames entire site
 
+## Update 2026-12-14
+- **Mascot adopted (Matthew, Dec 14):** a 1950s ad-man "Deal Guy" pitching in the home hero, his wink as the seal on best-deal tickets, a "Tip Gal" selling alerts, and hand-inked spot icons on page bands (`app/components/gold/Mascot.tsx`, art in `public/brand/mascot/`). Rules: no leaf, bud, smoke, matches or lighters; adults only; no text in the art. Still open: a legal read of 410 ILCS 705/55-20 on illustrated characters, and an illustrator redraw (the art is AI drafts). Details: `docs/brand/2026-12-14-mascot-direction.md`.
+
 ## Update 2026-12-13 (read first)
 
 - **Focus: test whether stores or brands will pay before building more shopper features.** Decision in mid-January. Report: `docs/session-reports/2026-12-13-code-store-test-kit.md`.

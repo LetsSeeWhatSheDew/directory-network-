@@ -47,7 +47,7 @@ const RULES: { h: string; p: string; id?: string }[] = [
 export default function HowWeRankPage() {
   return (
     <>
-      <Band
+      <Band spot="clipboard"
         eyebrow="The rules"
         title="How we find, check"
         italic="and rank deals"

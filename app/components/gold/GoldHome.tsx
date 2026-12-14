@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Leaf, CategoryArt, Grain } from "./Art";
+import { CategoryArt, Grain } from "./Art";
+import { DealGuyPitch, TipGal, Spot } from "./Mascot";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
-import { HeroTicket, MiniTicket, Arrow, Check } from "./Kit";
+import { HeroTicket, MiniTicket, Arrow } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
 import { pickDealOfTheDay, type LiveDeal } from "../../../lib/dealOfTheDay";
 import { NewTodayStyles, NewTodayCount, NewTag } from "./NewToday";
@@ -77,6 +78,9 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
                 {gwDays === 0 ? "Green Wednesday is today" : gwDays === 1 ? "Green Wednesday is tomorrow" : "Green Wednesday · Nov 25"} <Arrow />
               </Link>
             )}
+            <DealGuyPitch
+              line={hero ? `Pal, I found you the best deal in ${city || "Central Illinois"} today.` : "Nothing worth the drive yet. I'll look again in the morning."}
+            />
             <GoldLocate serverCity={city} serverGps={gps} />
           </div>
           {hero ? (
@@ -188,8 +192,8 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
       <section className="g-sec" aria-labelledby="g-alert">
         <div className="g-wrap">
           <div className="g-alert">
-            <Leaf tone="ghost" className="g-alert-leaf" />
             <div>
+              <TipGal compact tip="Psst. I'll send you the good ones." />
               <div className="g-eyebrow">Free. Email only.</div>
               <h2 id="g-alert" className="g-display">Your town&rsquo;s best deals, <span className="g-italic g-gold-text">every Monday.</span></h2>
               <p>One email a week. Unsubscribe in one tap.</p>
@@ -210,15 +214,15 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           </div>
           <div className="g-trust">
             <div className="g-trust-item">
-              <Check />
+              <Spot name="glass" size={52} />
               <div><b>The stores&rsquo; own sites</b><span>Every deal is read off the dispensary&rsquo;s website or menu. Never Leafly or Weedmaps.</span></div>
             </div>
             <div className="g-trust-item">
-              <Check />
+              <Spot name="clipboard" size={52} />
               <div><b>Checked every morning</b><span>Last check {ctDay(data.lastSeen) || "today"}{ctTime(data.lastSeen) ? ` at ${ctTime(data.lastSeen)}` : ""}. Old deals drop off on their own.</span></div>
             </div>
             <div className="g-trust-item">
-              <Check />
+              <Spot name="shield" size={52} />
               <div><b>Nobody pays to rank</b><span>The biggest saving near you goes first. Stores can&rsquo;t buy a spot.</span></div>
             </div>
           </div>
