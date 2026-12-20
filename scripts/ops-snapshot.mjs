@@ -30,6 +30,13 @@ console.log(`send.puffprice.com MX/TXT (Resend):\n${sh("dig +short MX send.puffp
 console.log(`resend._domainkey TXT present: ${sh("dig +short TXT resend._domainkey.puffprice.com").length > 20}`);
 
 h("Production pages");
+// Dec 20: the site sat at 402 DEPLOYMENT_DISABLED for days while this job
+// stayed green. A down home page now fails the run (GitHub emails on a
+// failed scheduled run) after the rest of the snapshot prints.
+function siteDown(why) {
+  console.log(`::error title=puffprice.com is down::${why}`);
+  process.exitCode = 1;
+}
 for (const p of ["/", "/alerts", "/upgrade", "/status", "/green-wednesday", "/deals/all"]) {
   try {
     const r = await fetch(SITE + p, { redirect: "manual", signal: AbortSignal.timeout(20000) });
@@ -40,7 +47,8 @@ for (const p of ["/", "/alerts", "/upgrade", "/status", "/green-wednesday", "/de
     const m = body.match(/(\d+)<\/b><span>deals live now/);
     if (m) notes.push(`status says ${m[1]} deals live`);
     console.log(`${p}: ${r.status} ${notes.join(" · ")}`);
-  } catch (e) { console.log(`${p}: ERR ${e.message}`); }
+    if (p === "/" && r.status !== 200) siteDown(`home page returned ${r.status} ${r.headers.get("x-vercel-error") || ""}`);
+  } catch (e) { console.log(`${p}: ERR ${e.message}`); if (p === "/") siteDown(`home page did not load: ${e.message}`); }
 }
 
 h("Search titles (what Google shows)");
@@ -52,7 +60,7 @@ for (const p of ["/", "/city/peoria", "/city/champaign", "/city/springfield", "/
   } catch (e) { console.log(`${p}: ERR ${e.message}`); }
 }
 
-if (!KEY) { console.log("\n(no service key: skipping database checks)"); process.exit(0); }
+if (!KEY) { console.log("\n(no service key: skipping database checks)"); process.exit(); }
 
 h("Live deals (active_deals_with_listings, Central IL)");
 const deals = await rest("active_deals_with_listings?select=slug,listing_slug,city,source,verified_at&limit=2000");
