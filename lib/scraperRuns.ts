@@ -48,7 +48,7 @@ export async function getScraperRuns(days = 30): Promise<ScraperRun[] | null> {
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/scraper_runs?select=id,started_at,finished_at,status,trigger,dispensary_results,total_deals_added,total_deals_updated,total_deals_deactivated,duration_ms,error_summary&started_at=gte.${encodeURIComponent(since)}&order=started_at.desc&limit=300`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 600 } }
+      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 3600 } }
     );
     if (!r.ok) return null;
     const rows = (await r.json()) as ScraperRun[];
@@ -138,7 +138,7 @@ export async function getRecentScraperRuns(limit = 12): Promise<ScraperRun[] | n
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/scraper_runs?select=id,started_at,finished_at,status,trigger,dispensary_results&order=started_at.desc&limit=${limit}`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 600 } }
+      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 3600 } }
     );
     if (!r.ok) return null;
     const rows = (await r.json()) as ScraperRun[];

@@ -20,7 +20,7 @@ import { eventById } from "../../lib/events";
 import { greenWednesdayState, shortLabel } from "../../lib/greenWednesday";
 import { amountOf, isConditional, needsQuantity, saveLabel, storeName, cleanDealTitle, type ExDeal } from "../../lib/exhale";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 export function generateMetadata(): Metadata {
   const gw = greenWednesdayState();
@@ -43,7 +43,7 @@ async function getDeals(): Promise<(ExDeal & { deal_id: string })[]> {
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,deal_title,deal_description,category,city,name,slug,listing_slug,discount_value,discount_unit,discount_type&order=discount_value.desc.nullslast&limit=1000`,
-      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 900 } }
+      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 3600 } }
     );
     const rows = r.ok ? await r.json() : [];
     return rows.filter((d: ExDeal) => REGION.includes(String(d.city || "")));

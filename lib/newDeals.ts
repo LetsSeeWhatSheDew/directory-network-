@@ -47,7 +47,7 @@ export async function getNewDealTimes(): Promise<Record<string, string>> {
       `${SUPABASE_URL}/rest/v1/deals?select=id,created_at&project_tag=eq.green&is_active=eq.true&created_at=gte.${encodeURIComponent(since)}&limit=1000`,
       {
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-        next: { revalidate: 300, tags: ["deals"] },
+        next: { revalidate: 3600, tags: ["deals"] },
       },
     );
     if (!res.ok) return {};

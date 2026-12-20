@@ -7,7 +7,7 @@ import { brand } from "../../lib/brand";
 import { storeImageUrl } from "../../lib/storeImage";
 import { getRegionStores, getClosingTonight } from "../../lib/waysToBuy";
 
-export const revalidate = 600;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Dispensaries Open Late Tonight in Central Illinois",

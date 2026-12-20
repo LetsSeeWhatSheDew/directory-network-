@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getLabData } from "@/lib/labData";
 import LabSwitcher from "../LabSwitcher";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 const CSS = `
 .tc{--bg1:#0B0B1A;--bg2:#120F24;--ink:#F3F0FF;--dim:#9A94B8;--neon:#7CFFB2;--pink:#FF5FA2;--amber:#FFC857;background:radial-gradient(1200px 600px at 80% -10%,#2A1C4A 0%,transparent 60%),linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);min-height:100vh;font-family:var(--font-body);padding-bottom:90px;position:relative;overflow:hidden}

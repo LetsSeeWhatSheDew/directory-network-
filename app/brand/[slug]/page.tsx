@@ -6,7 +6,7 @@ import { brand as site } from "../../../lib/brand";
 
 type Params = { slug: string };
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -83,7 +83,7 @@ async function getDealsForBrand(b: Brand): Promise<DealRow[]> {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
-      next: { revalidate: 300, tags: ["deals"] },
+      next: { revalidate: 3600, tags: ["deals"] },
     });
     if (!res.ok) return [];
     const rows = await res.json();

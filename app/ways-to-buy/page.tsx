@@ -7,7 +7,7 @@ import { brand } from "../../lib/brand";
 import { storeImageUrl } from "../../lib/storeImage";
 import { getRegionStores, getFeatureRows, featuresBySlug, getClosingTonight, type Feature } from "../../lib/waysToBuy";
 
-export const revalidate = 600;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Ways to Buy Cannabis in Central Illinois — Drive-Thru, Medical, Order Ahead",

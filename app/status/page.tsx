@@ -26,7 +26,7 @@ import {
 } from "../../lib/scraperRuns";
 import { checkerFreshness } from "../../lib/scraperFreshness";
 
-export const revalidate = 600;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Status: Is PuffPrice Up to Date?",
@@ -43,7 +43,7 @@ const H = { apikey: ANON, Authorization: `Bearer ${ANON}` };
 
 async function j<T>(path: string): Promise<T | null> {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: H, next: { revalidate: 600 } });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: H, next: { revalidate: 3600 } });
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;

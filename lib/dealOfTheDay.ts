@@ -185,7 +185,7 @@ const SELECT =
   "deal_id,deal_title,deal_description,category,city,name,slug,listing_slug,discount_value,discount_unit,discount_type,verified_at,expires_at,lat,lng";
 
 /** Live Central IL deal rows, or null when the data can't be read (never a fake zero). */
-export async function readLiveDeals(revalidate = 900): Promise<LiveDeal[] | null> {
+export async function readLiveDeals(revalidate = 3600): Promise<LiveDeal[] | null> {
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=${SELECT}&order=discount_value.desc.nullslast&limit=1000`,

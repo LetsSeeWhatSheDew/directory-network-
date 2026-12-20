@@ -47,7 +47,8 @@ const NOINDEX_SLUGS = [
   "lakefront-cannabis-co-chicago-il",
 ] as const;
 
-export const dynamic = "force-dynamic";
+// Was force-dynamic (re-rendered on every bot hit); the list changes rarely.
+export const revalidate = 3600;
 
 type Listing = {
   slug: string;

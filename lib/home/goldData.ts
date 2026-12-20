@@ -51,7 +51,7 @@ export async function getAllActiveDeals(): Promise<GoldDeal[]> {
       `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=${COLS}&city=in.${encodeURIComponent(CITY_IN)}&order=discount_value.desc.nullslast&limit=2000`,
       {
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-        next: { revalidate: 60, tags: ["deals"] },
+        next: { revalidate: 3600, tags: ["deals"] },
       },
     );
     if (!res.ok) return [];

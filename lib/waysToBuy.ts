@@ -102,7 +102,7 @@ export async function getClosingTonight(stores: RegionStore[]): Promise<TonightR
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/listing_hours?select=listing_id,weekday,opens_at,closes_at,is_closed&project_tag=eq.green&weekday=eq.${ct.weekday}&listing_id=in.(${ids.join(",")})`,
-      { headers: H(), next: { revalidate: 600 } }
+      { headers: H(), next: { revalidate: 3600 } }
     );
     rows = r.ok ? await r.json() : [];
   } catch {}

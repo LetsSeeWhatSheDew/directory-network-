@@ -37,7 +37,7 @@ import {
   type HoursRow,
 } from "../../../lib/hours";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -123,7 +123,7 @@ async function getAllActiveDeals(): Promise<DealRow[]> {
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
-        next: { revalidate: 300, tags: ["deals"] },
+        next: { revalidate: 3600, tags: ["deals"] },
       }
     );
     if (!res.ok) return [];

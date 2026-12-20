@@ -27,6 +27,7 @@
 // by only importing it from server components.
 import type { PriceBoardProps, PriceBoardStore } from "../app/components/PriceBoard";
 import { getCityProfile, milesBetween } from "./cityProfiles";
+import { unstable_cache } from "next/cache";
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -107,7 +108,7 @@ async function readLatestItems(): Promise<MenuItem[] | null> {
   const since = new Date(Date.now() - 72 * 3_600_000).toISOString();
   const sr = await fetch(
     `${SUPABASE_URL}/rest/v1/menu_snapshots?select=id,dispensary_id&status=eq.ok&scraped_at=gte.${encodeURIComponent(since)}&order=scraped_at.desc&limit=1000`,
-    { headers: SERVICE_HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
+    { headers: SERVICE_HEADERS, next: { revalidate: 3600, tags: ["price-board"] } }
   );
   if (!sr.ok) return null;
   const snaps: Array<{ id: string; dispensary_id: string | null }> = await sr.json();
@@ -124,7 +125,7 @@ async function readLatestItems(): Promise<MenuItem[] | null> {
           `${SUPABASE_URL}/rest/v1/menu_items?select=canonical_product_id,dispensary_id,price_out_the_door,price_pretax,raw_name,raw_brand,canonical_category,canonical_unit,scraped_at` +
             `&dispensary_id=eq.${disp}&snapshot_id=eq.${snap}` +
             `&price_out_the_door=not.is.null&canonical_product_id=not.is.null&limit=1000`,
-          { headers: SERVICE_HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
+          { headers: SERVICE_HEADERS, next: { revalidate: 3600, tags: ["price-board"] } }
         );
         if (!ir.ok) return [];
         const rows: MenuItem[] = await ir.json();
@@ -137,7 +138,7 @@ async function readLatestItems(): Promise<MenuItem[] | null> {
   return perStore.flat();
 }
 
-export async function getLivePriceBoard(
+async function computeLivePriceBoard(
   opts: {
     /** Area label for the canopy strip, e.g. "CENTRAL IL". A freshness
      *  suffix ("LIVE" / "PRICES AS OF JUL 9") is appended here. */
@@ -164,7 +165,7 @@ export async function getLivePriceBoard(
       if (allIds.length === 0) return null;
       const gres = await fetch(
         `${SUPABASE_URL}/rest/v1/dispensaries?id=in.(${allIds.join(",")})&select=id,city`,
-        { headers: SERVICE_HEADERS, next: { revalidate: 600, tags: ["dispensaries"] } }
+        { headers: SERVICE_HEADERS, next: { revalidate: 3600, tags: ["dispensaries"] } }
       );
       if (!gres.ok) return null;
       const geo: Array<{ id: string; city: string | null }> = await gres.json();
@@ -223,7 +224,7 @@ export async function getLivePriceBoard(
     const ids = Array.from(cheapestByStore.keys());
     const dres = await fetch(
       `${SUPABASE_URL}/rest/v1/dispensaries?id=in.(${ids.join(",")})&is_active=eq.true&select=id,name,slug,city`,
-      { headers: SERVICE_HEADERS, next: { revalidate: 600, tags: ["dispensaries"] } }
+      { headers: SERVICE_HEADERS, next: { revalidate: 3600, tags: ["dispensaries"] } }
     );
     if (!dres.ok) return null;
     const disps: ListingMini[] = await dres.json();
@@ -237,7 +238,7 @@ export async function getLivePriceBoard(
     if (slugs.length > 0) {
       const lres = await fetch(
         `${SUPABASE_URL}/rest/v1/master_listings?slug=in.(${slugs.join(",")})&project_tag=eq.green&is_active=eq.true&select=slug`,
-        { headers: HEADERS, next: { revalidate: 600, tags: ["listings"] } }
+        { headers: HEADERS, next: { revalidate: 3600, tags: ["listings"] } }
       );
       if (lres.ok) {
         const ls: Array<{ slug: string | null }> = await lres.json();
@@ -295,3 +296,15 @@ export async function getLivePriceBoard(
     return null;
   }
 }
+
+/**
+ * Dec 20: cached for an hour per (town, label). Since Dec 12 the board reads
+ * every store's newest menu (one request per store, up to 1,000 rows each) and
+ * crunches it; doing that on every city/store page rebuild roughly doubled
+ * Vercel CPU and tripped the Hobby 4h/month limit (site paused Dec 19).
+ * Menus change twice a day, so an hour-old board loses nothing.
+ */
+export const getLivePriceBoard = unstable_cache(computeLivePriceBoard, ["live-price-board-v1"], {
+  revalidate: 3600,
+  tags: ["price-board"],
+});

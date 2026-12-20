@@ -13,7 +13,7 @@ import { getDealOfTheDay, dotdCopy, checkedLabel, type DotdResult } from "../../
 import { directionsHref, storeHref, storeWithCity, productOf, saveLabel, cleanDealTitle } from "../../lib/exhale";
 import { todayLabel } from "../og/shared";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 const URL_ = `${brand.url}/deal-of-the-day`;
 

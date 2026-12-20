@@ -28,7 +28,7 @@ import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/e
 import { otdFor, usd } from "../../../lib/otd";
 import TrackPage from "../../components/TrackPage";
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -84,7 +84,7 @@ async function getDeal(id: string): Promise<Deal | null> {
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
-        next: { revalidate: 60, tags: ["deals"] },
+        next: { revalidate: 3600, tags: ["deals"] },
       }
     );
     if (!res.ok) return null;

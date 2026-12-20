@@ -6,7 +6,7 @@ import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_UNITS, RUNG_LABEL } from "../../lib/menuPrices";
 import BudgetTool from "./BudgetTool";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const board = await getCheapestBoard();

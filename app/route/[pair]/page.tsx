@@ -10,7 +10,7 @@ import { COMMON_PAIRS, pairSlug, parsePair, isCommonPair, getRoutePlan, CORRIDOR
 import { storeName } from "../../../lib/exhale";
 import { RoutePicker, RouteStops, CommonPairs, routeFaqs, ROUTE_CSS } from "../RouteView";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return COMMON_PAIRS.map(([a, b]) => ({ pair: pairSlug(a, b) }));

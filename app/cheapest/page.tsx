@@ -6,7 +6,7 @@ import { getCheapestBoard, REF_UNITS } from "../../lib/menuPrices";
 import { getBoardComparisons } from "../../lib/menuHistory";
 import CheapestView, { faqsFor } from "./CheapestView";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const board = await getCheapestBoard();

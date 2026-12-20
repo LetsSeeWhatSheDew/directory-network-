@@ -29,7 +29,7 @@ async function readDeals(): Promise<SocialDeal[] | null> {
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,deal_title,category,city,name,slug,listing_slug,discount_value,discount_unit,discount_type,verified_at,expires_at&order=discount_value.desc.nullslast&limit=1000`,
-      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 900, tags: ["deals"] } }
+      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 3600, tags: ["deals"] } }
     );
     if (!r.ok) return null;
     const rows = await r.json();

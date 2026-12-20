@@ -45,7 +45,7 @@ async function load(id: string): Promise<{ deal: Row; listing: Listing } | null>
   try {
     const dr = await fetch(
       `${SUPABASE_URL}/rest/v1/deals?id=eq.${id}&project_tag=eq.green&is_active=eq.true&select=id,title,listing_slug,discount_value,discount_unit,discount_type,category&limit=1`,
-      { headers: H, next: { revalidate: 900, tags: ["deals"] } },
+      { headers: H, next: { revalidate: 3600, tags: ["deals"] } },
     );
     if (!dr.ok) return null;
     const deal = ((await dr.json()) as Row[])[0];

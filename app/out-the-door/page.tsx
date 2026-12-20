@@ -12,7 +12,7 @@ import { storeName, cleanDealTitle } from "../../lib/exhale";
 import { capPerStore, STORE_CAP } from "../../lib/storeCap";
 import StoreOverflowLinks from "../components/StoreOverflowLinks";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Out-the-Door Cannabis Prices in Central Illinois (Tax Included)",
@@ -32,7 +32,7 @@ async function getDeals(): Promise<Row[]> {
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,deal_title,category,city,name,slug,listing_slug&limit=1000`,
-      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 900 } }
+      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 3600 } }
     );
     return r.ok ? await r.json() : [];
   } catch {

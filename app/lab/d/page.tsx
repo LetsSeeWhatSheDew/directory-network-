@@ -5,7 +5,7 @@ import Link from "next/link";
 import { getLabData } from "@/lib/labData";
 import LabSwitcher from "../LabSwitcher";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 const CSS = `
 .td{--mist:#EEF2EC;--sage:#DCE6DA;--ink:#18261D;--dim:#5E6E62;--leaf:#2F6B45;--glow:#BFE3C4;background:linear-gradient(180deg,var(--mist),#F6F5EF 55%,var(--mist));color:var(--ink);min-height:100vh;font-family:var(--font-body);padding-bottom:100px;overflow:hidden}

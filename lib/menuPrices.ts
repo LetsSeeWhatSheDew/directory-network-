@@ -202,7 +202,7 @@ async function readRowsBySnapshot(key: string, strict = false): Promise<MenuRow[
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/menu_snapshots?select=id,dispensary_id,scraped_at&status=eq.ok` +
         `&scraped_at=gte.${encodeURIComponent(freshSince())}&order=scraped_at.desc&limit=1000`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 900, tags: ["menu-prices"] } }
+      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 3600, tags: ["menu-prices"] } }
     );
     if (!r.ok) return null;
     const snaps = (await r.json()) as { id: string; dispensary_id: string; scraped_at: string }[];
@@ -240,7 +240,7 @@ async function readPaged(base: string, key: string, strict = false): Promise<Men
   const pageOnce = async (n: number, count = false): Promise<{ rows: SlimRow[]; total: number | null } | null> => {
     const r = await fetch(`${base}&limit=${PAGE}&offset=${n * PAGE}`, {
       headers: { apikey: key, Authorization: `Bearer ${key}`, ...(count ? { Prefer: "count=exact" } : {}) },
-      next: { revalidate: 900, tags: ["menu-prices"] },
+      next: { revalidate: 3600, tags: ["menu-prices"] },
     });
     if (!r.ok) return null;
     const j = await r.json();
@@ -285,7 +285,7 @@ async function readListings(slugs: string[]): Promise<ListingRow[]> {
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/master_listings?select=slug,name,city,lat,lng&project_tag=eq.green&is_active=eq.true&slug=in.(${slugs.map(encodeURIComponent).join(",")})`,
-      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 900, tags: ["listings"] } }
+      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 3600, tags: ["listings"] } }
     );
     return r.ok ? await r.json() : [];
   } catch {

@@ -238,7 +238,7 @@ async function getTrendsForSlugs(slugs: string[]): Promise<Record<string, Trend>
     const url = `${SUPABASE_URL}/rest/v1/deal_price_history?select=listing_slug,discount_value,recorded_at&listing_slug=in.(${inList})&recorded_at=gte.${since}&project_tag=eq.green&order=recorded_at.asc&limit=2000`;
     const res = await fetch(url, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-      next: { revalidate: 600 },
+      next: { revalidate: 3600 },
     });
     if (!res.ok) return {};
     const rows = (await res.json()) as Array<{

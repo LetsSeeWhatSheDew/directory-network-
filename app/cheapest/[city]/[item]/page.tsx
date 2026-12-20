@@ -7,7 +7,7 @@ import { CENTRAL_IL_CITIES } from "../../../../lib/constants/regions";
 import { CHEAPEST_ITEMS, getAnswer } from "../../../../lib/answers";
 import AnswerView, { answerMetadata } from "../../../components/AnswerView";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 export const dynamicParams = false;
 
 export function generateStaticParams() {

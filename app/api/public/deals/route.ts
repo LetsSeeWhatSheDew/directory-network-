@@ -5,14 +5,14 @@ import { brand } from "@/lib/brand";
 import { REGION_CITIES } from "@/lib/waysToBuy";
 import { capPerStore, STORE_CAP } from "@/lib/storeCap";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
 
 export async function GET() {
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
   const r = await fetch(
     `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,deal_title,name,city,slug,listing_slug,discount_value,discount_unit,discount_type,category,verified_at&order=discount_value.desc.nullslast&limit=1000`,
-    { headers: { apikey: anon, Authorization: `Bearer ${anon}` }, next: { revalidate: 900 } }
+    { headers: { apikey: anon, Authorization: `Bearer ${anon}` }, next: { revalidate: 3600 } }
   );
   const rows: Array<Record<string, unknown>> = r.ok ? await r.json() : [];
   const inRegion = rows.filter((d) => REGION_CITIES.includes(String(d.city || "")));

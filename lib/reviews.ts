@@ -27,7 +27,7 @@ export async function getApprovedReviews(slug: string, limit = 20): Promise<Revi
   try {
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/listing_reviews?select=id,rating,body,display_name,visit_month,created_at&project_tag=eq.green&status=eq.approved&listing_slug=eq.${encodeURIComponent(slug)}&order=created_at.desc&limit=${limit}`,
-      { headers: HEADERS, next: { revalidate: 300, tags: ["reviews"] } }
+      { headers: HEADERS, next: { revalidate: 3600, tags: ["reviews"] } }
     );
     if (!res.ok) return [];
     const data = await res.json();
@@ -41,7 +41,7 @@ export async function getReviewStats(slug: string): Promise<ReviewStats | null> 
   try {
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/listing_review_stats?select=review_count,avg_rating&listing_slug=eq.${encodeURIComponent(slug)}`,
-      { headers: HEADERS, next: { revalidate: 300, tags: ["reviews"] } }
+      { headers: HEADERS, next: { revalidate: 3600, tags: ["reviews"] } }
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -58,7 +58,7 @@ export async function reviewsEnabled(): Promise<boolean> {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/listing_reviews?select=id&limit=1`, {
       headers: HEADERS,
-      next: { revalidate: 600, tags: ["reviews"] },
+      next: { revalidate: 3600, tags: ["reviews"] },
     });
     return res.ok;
   } catch {

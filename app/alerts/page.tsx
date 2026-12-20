@@ -31,7 +31,7 @@ async function getAlertCount(): Promise<number | null> {
           "Range-Unit": "items",
           Range: "0-0",
         },
-        next: { revalidate: 300, tags: ["alerts"] },
+        next: { revalidate: 3600, tags: ["alerts"] },
       }
     );
     const range = res.headers.get("content-range");
@@ -44,7 +44,7 @@ async function getAlertCount(): Promise<number | null> {
   return null;
 }
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const OG_IMAGE = "https://www.puffprice.com/og-image.png";
 const OG_DESC =

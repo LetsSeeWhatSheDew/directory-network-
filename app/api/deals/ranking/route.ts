@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
       // Short edge cache — ranking view only changes on daily cron refresh.
-      next: { revalidate: 300 },
+      next: { revalidate: 3600 },
     });
     if (!res.ok) return NextResponse.json(FALSE_RESPONSE);
     const rows = await res.json();

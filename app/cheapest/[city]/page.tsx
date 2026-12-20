@@ -9,7 +9,7 @@ import { getCheapestBoard, cityName, REF_UNITS } from "../../../lib/menuPrices";
 import { getBoardComparisons } from "../../../lib/menuHistory";
 import CheapestView, { faqsFor } from "../CheapestView";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 export const dynamicParams = false;
 
 export function generateStaticParams() {

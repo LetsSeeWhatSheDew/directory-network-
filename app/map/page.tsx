@@ -11,7 +11,7 @@ const SUPABASE_ANON_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300";
 
-export const revalidate = 600;
+export const revalidate = 3600;
 
 export const metadata = {
   alternates: { canonical: `${brand.url}/map` },
@@ -48,7 +48,7 @@ async function getListings(): Promise<Listing[]> {
       `${SUPABASE_URL}/rest/v1/master_listings?select=slug,name,city,lat,lng&project_tag=eq.green&state=eq.IL&is_active=eq.true&city=in.${encodeURIComponent(CIL_CITY_IN_LIST)}&lat=not.is.null&limit=500`,
       {
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-        next: { revalidate: 600 },
+        next: { revalidate: 3600 },
       }
     );
     if (!res.ok) return [];
@@ -65,7 +65,7 @@ async function getDeals(): Promise<Deal[]> {
       `${SUPABASE_URL}/rest/v1/deals?select=listing_slug,title,category,discount_value,discount_unit&is_active=eq.true&project_tag=eq.green&limit=1000`,
       {
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-        next: { revalidate: 600 },
+        next: { revalidate: 3600 },
       }
     );
     if (!res.ok) return [];

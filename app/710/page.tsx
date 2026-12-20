@@ -4,7 +4,7 @@ import EventHub from "../components/EventHub";
 import { brand } from "../../lib/brand";
 import { eventById } from "../../lib/events";
 
-export const revalidate = 900;
+export const revalidate = 3600;
 
 const EV = eventById("710-2027")!;
 

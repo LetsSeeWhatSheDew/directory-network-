@@ -47,7 +47,7 @@ export const metadata = {
   twitter: { card: "summary_large_image", images: [`${brand.url}/og/today?size=og`] },
 };
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const FAQ_ENTRIES = [
   {
