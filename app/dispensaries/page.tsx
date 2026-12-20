@@ -4,6 +4,7 @@
 // This page is for users who land via /dispensaries directly.
 
 import Link from "next/link";
+import { brand } from "../../lib/brand";
 import { Band } from "../components/gold/Kit";
 
 const SUPABASE_URL =
@@ -123,8 +124,24 @@ export default async function DispensariesIndexPage() {
   }
   const cities = Array.from(byCity.keys()).sort();
 
+  // Structured data: the directory as a list of stores, each pointing at its
+  // own page (the store pages carry the full LocalBusiness markup).
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Licensed dispensaries in Central Illinois",
+    numberOfItems: listings.length,
+    itemListElement: listings.map((l, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: [l.name, l.city].filter(Boolean).join(", "),
+      url: `${brand.url}/dispensary/${l.slug}`,
+    })),
+  };
+
   return (
     <div style={{ fontFamily: "var(--font-body)", minHeight: "100vh", color: "var(--pp-ink)" }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Band spot="binoculars"
         eyebrow="Central Illinois directory"
         title="Every licensed dispensary"
