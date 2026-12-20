@@ -43,7 +43,7 @@ After the fixes: 0 duplicate titles, 0 duplicate descriptions, 0 pages without e
 ## Search Console findings (Windsor, Nov 20–Dec 19)
 
 - 3,797 impressions, 2 clicks.
-- **Cloud 9 Springfield:** about 230 impressions for "cloud 9 dispensary springfield" at position ~7 on `/dispensary/shangri-la-springfield`, 0 clicks. `sql/migrations/2026-11-29-shangri-la-is-cloud9.sql` renames the listing. Whether it was applied is not verified (this session had no DB query access). Matthew to check `master_listings.name` for that slug.
+- **Cloud 9 Springfield:** about 230 impressions for "cloud 9 dispensary springfield" at position ~7 on `/dispensary/shangri-la-springfield`, 0 clicks. The rename migration **is applied**: live `master_listings` reads name "Cloud 9 Springfield", updated 2026-11-29 (read via the public anon key, Dec 20). Every Cloud 9 Springfield impression is dated Dec 13–18, after the rename, and the page title reads "Cloud 9 Springfield — Deals, Hours & Directions". These are brand searches where people want the store's own site or Maps listing, so 0 clicks at position ~7 is expected. Possible small drag, unverified: the URL Google shows still says `shangri-la-springfield`. A slug change needs a migration plus scraper and logo mapping updates; not done.
 - **Town + product searches** ("vape cart deals pekin", "edibles deals champaign"): 515 impressions at avg position 17, landing on city pages.
 - **Apple Pay questions:** ~30 impressions at position ~9 on the credit-card guide. A per-store payment table needs per-store research first.
 - **Generic "deals near me":** 952 impressions at avg position 28. Not a target.
