@@ -16,7 +16,7 @@ export const metadata = {
   title: "Illinois cannabis tax explained — why the shelf price isn't the price",
   description: PAGE_DESC,
   alternates: { canonical: "https://www.puffprice.com/illinois-cannabis-tax" },
-  openGraph: {
+  openGraph: { images: ["/og-image.png"],
     title: "Illinois cannabis tax explained",
     description: PAGE_DESC,
     url: "https://www.puffprice.com/illinois-cannabis-tax",

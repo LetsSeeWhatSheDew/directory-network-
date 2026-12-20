@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ pair: str
     description,
     alternates: { canonical: url },
     robots: common ? undefined : { index: false, follow: true },
-    openGraph: { title, description, url, type: "website" },
+    openGraph: { images: ["/og-image.png"], title, description, url, type: "website" },
   };
 }
 

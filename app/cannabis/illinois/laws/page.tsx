@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Illinois Cannabis Laws 2026 — What's Legal Now",
   description: "Illinois cannabis laws for 2026: legal age, the new doubled possession limits, where you can smoke, driving rules, drive-thru and medical changes.",
   alternates: { canonical: "https://www.puffprice.com/cannabis/illinois/laws" },
-  openGraph: {
+  openGraph: { images: ["/og-image.png"],
     title: "Illinois Cannabis Laws 2026 — Complete Guide",
     description: "Everything you need to know about Illinois cannabis laws. Possession limits, consumption rules, driving, and more.",
     url: "https://www.puffprice.com/cannabis/illinois/laws",

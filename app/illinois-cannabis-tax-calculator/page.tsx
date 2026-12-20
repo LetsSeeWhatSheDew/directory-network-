@@ -18,7 +18,7 @@ export const metadata = {
   title: "Illinois Cannabis Tax Calculator — out-the-door prices for Central IL",
   description: PAGE_DESC,
   alternates: { canonical: "https://www.puffprice.com/illinois-cannabis-tax-calculator" },
-  openGraph: {
+  openGraph: { images: ["/og-image.png"],
     title: "Illinois Cannabis Tax Calculator",
     description: PAGE_DESC,
     url: "https://www.puffprice.com/illinois-cannabis-tax-calculator",
@@ -127,15 +127,14 @@ export default function TaxCalculatorPage() {
       `}</style>
 
       <Band spot="tag"
-        eyebrow="Pricing"
+        eyebrow="Illinois cannabis tax calculator"
         title="What it costs"
         italic="out the door"
         sub="What does an item on a Central Illinois dispensary shelf actually cost at the register? Drop in the shelf price, pick the product type and your city, and see every tax that lands."
       />
 
       <main className="wrap">
-        <h1 className="sr-only">Illinois cannabis tax calculator</h1>
-
+        
         <div className="medical-banner">
           <strong>Recreational only.</strong>{" "}
           Illinois medical-cannabis patients are exempt from the state Cannabis

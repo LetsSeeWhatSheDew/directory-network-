@@ -320,7 +320,7 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
         ? `It's the only store within ${NEAR_MILES} miles whose menu we could read today, so treat it as a price, not a ranking.`
         : `Across the ${near.length} stores within ${NEAR_MILES} miles whose menus we read, each store's cheapest runs ${money(top.otd)} to ${money(near[near.length - 1].it.otd)} with tax.`
     );
-    summary = `${money(top.otd)} out the door at ${top.storeName} (${top.city}), from the store's own menu with tax added.`;
+    summary = `Cheapest ${w.noun} ${top.citySlug === city.slug ? "in" : "near"} ${city.name}: ${money(top.otd)} out the door at ${top.storeName} (${top.city}), from the store's own menu with tax added.`;
     if (top.onSale) notes.push([`${top.storeName}'s price is a sale price; the regular shelf price is ${money(top.regular)}.`]);
   } else {
     const n = nearestTo(all, city.slug, (it) => it.citySlug);

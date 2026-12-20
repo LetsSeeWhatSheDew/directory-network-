@@ -39,7 +39,7 @@ export function answerMetadata(a: Answer | null): Metadata {
     title: a.metaTitle,
     description: a.metaDescription,
     alternates: { canonical: a.url },
-    openGraph: { title: a.metaTitle, description: a.metaDescription, url: a.url, type: "article" },
+    openGraph: { images: ["/og-image.png"], title: a.metaTitle, description: a.metaDescription, url: a.url, type: "article" },
     ...(a.indexable ? {} : { robots: { index: false, follow: true } }),
   };
 }

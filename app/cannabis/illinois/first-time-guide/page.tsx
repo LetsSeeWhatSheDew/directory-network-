@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "First Time Buying Cannabis in Illinois — Complete Beginner's Guide",
   description: "Everything first-time cannabis buyers need to know in Illinois. Laws, what to bring, how much you can buy, what to expect, and where to find dispensaries near you.",
   alternates: { canonical: "https://www.puffprice.com/cannabis/illinois/first-time-guide" },
-  openGraph: {
+  openGraph: { images: ["/og-image.png"],
     title: "First Time Buying Cannabis in Illinois — Complete Guide",
     description: "Everything first-time buyers need to know: Illinois cannabis laws, what to bring, how much you can buy, and where to find dispensaries.",
     url: "https://www.puffprice.com/cannabis/illinois/first-time-guide",

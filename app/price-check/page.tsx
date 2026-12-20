@@ -9,7 +9,7 @@ import PriceCheckView from "./PriceCheckView";
 const m = latestPriceCheck();
 
 export const metadata: Metadata = {
-  title: `Central Illinois Cannabis Price Check: ${m.label}`,
+  title: `Central Illinois Cannabis Prices Now (${m.label} Price Check)`,
   description: `${priceCheckLead(m)} Eighth, 1g cart and 100mg gummies, town by town, tax included, from each store's own menu.`,
   alternates: { canonical: `${brand.url}/price-check` },
 };
