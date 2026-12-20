@@ -24,6 +24,8 @@ import PriceBoard from "../../components/PriceBoard";
 import { getLivePriceBoard } from "../../../lib/priceBoard";
 import ReportIssueLink from "../../components/ReportIssueLink";
 import { noDealsState } from "../../../lib/storeReadStatus";
+import { ANSWER_TOPICS } from "../../../lib/answers";
+
 import { getRecentScraperRuns } from "../../../lib/scraperRuns";
 import { capPerStore, overflowFor, STORE_CAP } from "../../../lib/storeCap";
 import { getCityProfile, nearbyCities } from "../../../lib/cityProfiles";
@@ -36,6 +38,8 @@ import {
   formatTime,
   type HoursRow,
 } from "../../../lib/hours";
+
+const DEAL_TOPICS = ANSWER_TOPICS.filter((t) => t.topic.endsWith("-deals") && t.topic !== "best-deals");
 
 export const revalidate = 3600;
 
@@ -550,6 +554,11 @@ export default async function CityPage({
             <div style={{ marginTop: 14 }}>
               <WatchControl kind="city" city={city} />
             </div>
+            <nav className="g-near" style={{ marginTop: 14 }} aria-label={`${city} deals by product`}>
+              {DEAL_TOPICS.map((t) => (
+                <Link key={t.topic} href={t.path(citySlug(city))}>{t.short}</Link>
+              ))}
+            </nav>
           </div>
 
           {(tax || (livePriceBoard && /· LIVE$/.test(livePriceBoard.locationTag || ""))) && (

@@ -47,6 +47,7 @@ import { amountOf, isConditional, needsQuantity, cleanDealTitle, storeName } fro
 import { nowInCT, formatTime } from "./hours";
 import { brand } from "./brand";
 import { EMPTY_CENTRAL_IL_CITIES } from "./visibility";
+import { effectiveCategory, type DealCategory } from "./inferCategory";
 
 // -----------------------------------------------------------------------------
 // Registry
@@ -59,7 +60,11 @@ export type AnswerTopic =
   | "best-deals"
   | "open-late"
   | "medical"
-  | "drive-thru";
+  | "drive-thru"
+  | "flower-deals"
+  | "vape-deals"
+  | "edible-deals"
+  | "concentrate-deals";
 
 export type TopicDef = {
   topic: AnswerTopic;
@@ -87,6 +92,18 @@ export function cityPagePath(citySlug: string): string {
   return `/city/${empty ? empty.nearestCity.toLowerCase().replace(/\s+/g, "-") : citySlug}`;
 }
 
+/** Town + product deal pages (Dec 2026): Search Console showed "vape cart
+ *  deals pekin"-style searches landing on the general city page around
+ *  position 17. Category comes from lib/inferCategory (pre-rolls count as
+ *  flower, the same as the /deals/flower page). */
+type DealCatDef = { cat: DealCategory; noun: string; title: string; h1: string };
+const DEAL_CATS: Partial<Record<AnswerTopic, DealCatDef>> = {
+  "flower-deals": { cat: "flower", noun: "flower and pre-roll", title: "Flower & Pre-Roll", h1: "Flower and pre-roll" },
+  "vape-deals": { cat: "vapes", noun: "vape", title: "Vape Cart", h1: "Vape cart" },
+  "edible-deals": { cat: "edibles", noun: "edible", title: "Edible", h1: "Edible" },
+  "concentrate-deals": { cat: "concentrate", noun: "concentrate", title: "Concentrate", h1: "Concentrate" },
+};
+
 export const ANSWER_TOPICS: TopicDef[] = [
   { topic: "cheapest-eighth", short: "Cheapest eighth", question: (c) => `What's the cheapest eighth in ${c}?`, path: (s) => `/cheapest/${s}/eighth` },
   { topic: "cheapest-vape-cart", short: "Cheapest vape cart", question: (c) => `What's the cheapest vape cart in ${c}?`, path: (s) => `/cheapest/${s}/vape-cart` },
@@ -95,6 +112,10 @@ export const ANSWER_TOPICS: TopicDef[] = [
   { topic: "open-late", short: "Open latest tonight", question: (c) => `Which dispensary is open latest in ${c}?`, path: (s) => `/open-late/${s}` },
   { topic: "medical", short: "Medical dispensary", question: (c) => `Is there a medical dispensary in ${c}?`, path: (s) => `/medical/${s}` },
   { topic: "drive-thru", short: "Drive-thru", question: (c) => `Is there a drive-thru dispensary near ${c}?`, path: (s) => `/drive-thru/${s}` },
+  { topic: "flower-deals", short: "Flower deals", question: (c) => `Are there flower or pre-roll deals in ${c} today?`, path: (s) => `/flower-deals/${s}` },
+  { topic: "vape-deals", short: "Vape deals", question: (c) => `Are there vape cart deals in ${c} today?`, path: (s) => `/vape-deals/${s}` },
+  { topic: "edible-deals", short: "Edible deals", question: (c) => `Are there edible deals in ${c} today?`, path: (s) => `/edible-deals/${s}` },
+  { topic: "concentrate-deals", short: "Concentrate deals", question: (c) => `Are there concentrate deals in ${c} today?`, path: (s) => `/concentrate-deals/${s}` },
 ];
 
 export function topicDef(topic: AnswerTopic): TopicDef {
@@ -105,7 +126,7 @@ export function answerCity(slug: string): CityDef | null {
   return CENTRAL_IL_CITIES.find((c) => c.slug === slug) || null;
 }
 
-/** Every (topic, city) pair — 7 × 12. */
+/** Every (topic, city) pair — 11 × 12. */
 export function allAnswerParams(): { topic: AnswerTopic; city: string }[] {
   return ANSWER_TOPICS.flatMap((t) => CENTRAL_IL_CITIES.map((c) => ({ topic: t.topic, city: c.slug })));
 }
@@ -139,6 +160,10 @@ const NEEDS: Record<AnswerTopic, Part[]> = {
   "open-late": ["stores", "tonight"],
   medical: ["stores", "features"],
   "drive-thru": ["stores", "features"],
+  "flower-deals": ["deals"],
+  "vape-deals": ["deals"],
+  "edible-deals": ["deals"],
+  "concentrate-deals": ["deals"],
 };
 
 const EMPTY_BOARD: CheapestBoard = { byRef: { eighth: [], cart_1g: [], gummies_100mg: [] }, stores: 0, newest: null, oldest: null };
@@ -409,27 +434,131 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
   };
 }
 
+const everydayDeal = (x: LiveDeal) => !!amountOf(x) && !isConditional(x) && !needsQuantity(x);
+/** Everyday discounts first (biggest first), then conditional, then the rest. */
+function rankDeals(deals: LiveDeal[]): LiveDeal[] {
+  const rank = (x: LiveDeal) => (everydayDeal(x) ? 0 : amountOf(x) && !isConditional(x) ? 1 : amountOf(x) ? 2 : 3);
+  return [...deals].sort((a, b) => rank(a) - rank(b) || (amountOf(b)?.value ?? 0) - (amountOf(a)?.value ?? 0));
+}
+const verifiedNote = (x: LiveDeal) =>
+  x.verified_at && Number.isFinite(new Date(x.verified_at).getTime()) ? ` (checked on the store's own site ${dayCT(new Date(x.verified_at))})` : "";
+
+function dealRows(sorted: LiveDeal[], city: CityDef, scope: "city" | "near"): AnswerRow[] {
+  return sorted.slice(0, 25).map((x) => {
+    const a = amountOf(x);
+    return {
+      key: x.deal_id,
+      href: `/dispensary/${x.slug || x.listing_slug}`,
+      title: cleanDealTitle(x.deal_title) || "Deal",
+      sub: [storeName(x), scope === "near" || citySlugOf(x.city) !== city.slug ? x.city : null, x.verified_at ? `checked ${dayCT(new Date(x.verified_at))}` : null]
+        .filter(Boolean)
+        .join(" · "),
+      right: a ? `${a.upTo ? "up to " : ""}${a.big} off` : undefined,
+      pill: isConditional(x) ? "Conditions apply" : needsQuantity(x) ? "Buy several" : undefined,
+      source: x.source_url ? { href: x.source_url, label: "store's page" } : undefined,
+    };
+  });
+}
+
+/** "Vape cart deals in Pekin today": the city's live deals in one product
+ *  category; stores within NEAR_MILES too when the city has fewer than 2.
+ *  Indexable only with 2+ deals, so thin pages stay out of Google. */
+function categoryDeals(def: DealCatDef, city: CityDef, d: AnswerData): Core {
+  const asOf = asOfCT(d.now);
+  const inCat = d.deals.filter((x) => effectiveCategory(x) === def.cat);
+  const own = inCat.filter((x) => citySlugOf(x.city) === city.slug);
+  const near = inCat.filter((x) => within(citySlugOf(x.city), city.slug, NEAR_MILES));
+  // Under 2 deals in town: widen to stores within NEAR_MILES (the town's own
+  // deals are in that set too) when that adds any.
+  const scope: "city" | "near" = own.length >= 2 || near.length <= own.length ? "city" : "near";
+  const inScope = scope === "city" ? own : near;
+  const where = wherePhrase(city, scope);
+  const sorted = rankDeals(inScope);
+  const top = sorted.find(everydayDeal) || null;
+  const storesWith = new Set(inScope.map((x) => x.listing_slug || x.slug)).size;
+  const answer: Seg[] = [];
+  let summary: string;
+
+  if (top) {
+    const a = amountOf(top)!;
+    answer.push(
+      `As of ${asOf}, the biggest everyday ${def.noun} discount ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
+      { text: storeName(top), href: `/dispensary/${top.slug || top.listing_slug}` },
+      `${scope === "near" || citySlugOf(top.city) !== city.slug ? ` in ${top.city}` : ""}${verifiedNote(top)}. `,
+      `${inScope.length} ${def.noun} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today.`
+    );
+    summary = `${def.title} deals ${where} today: ${a.big} off at ${storeName(top)}, plus ${inScope.length - 1} more. From each store's own site, checked daily.`;
+  } else if (inScope.length) {
+    answer.push(
+      `As of ${asOf}, ${inScope.length} ${def.noun} ${plural(inScope.length, "deal is", "deals are")} live ${where}, all bundles, set prices or conditional offers rather than a straight discount. `,
+      `The full list is below, straight from each store's own site.`
+    );
+    summary = `${inScope.length} ${def.noun} ${plural(inScope.length, "deal", "deals")} ${where} today, none a straight discount for everyone. From each store's own site.`;
+  } else {
+    answer.push(`As of ${asOf}, no dispensary ${where} has a ${def.noun} deal posted on its own website. `, "Deals are re-checked every morning. ");
+    if (isPublicCity(city.slug)) answer.push({ text: `Every ${city.name} deal today`, href: `/city/${city.slug}` }, ".");
+    summary = `No ${def.noun} deals posted ${where} today. Re-checked every morning on each store's own site.`;
+  }
+
+  return {
+    h1: `${def.h1} deals in ${city.name} today`,
+    metaTitle: `${def.title} Deals in ${city.name}, IL Today`,
+    metaDescription: summary,
+    eyebrow: `Quick answer · ${city.name} · ${def.noun} deals`,
+    lede: `Every ${def.noun} deal ${where} that a dispensary has posted on its own website, biggest everyday discount first. Nobody pays to rank. 21+.`,
+    answer,
+    updated: asOf,
+    listHeading: `${def.h1} deals ${where}`,
+    rows: dealRows(sorted, city, scope),
+    emptyList: `No ${def.noun} deals ${where} right now.`,
+    notes: [
+      [
+        inScope.length > 25 ? `Showing 25 of ${inScope.length}. ` : "",
+        ...(isPublicCity(city.slug) ? [{ text: `Every ${city.name} deal and store`, href: `/city/${city.slug}` }, ". "] : []),
+        "A deal is filed under a product when its own wording names one; mixed deals stay on the city page.",
+      ],
+    ],
+    faqs: [
+      {
+        q: `Are there ${def.noun} deals in ${city.name} today?`,
+        a: top
+          ? `Yes. The biggest everyday one is ${amountOf(top)!.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} ${def.noun} ${plural(inScope.length, "deal is", "deals are")} live ${where}.`
+          : inScope.length
+            ? `${inScope.length} ${def.noun} ${plural(inScope.length, "deal is", "deals are")} live ${where}, all bundles, set prices or conditional offers.`
+            : `Not right now. No store ${where} has a ${def.noun} deal posted on its own site.`,
+      },
+      {
+        q: "Where do these deals come from?",
+        a: "Each dispensary's own website and official social accounts, checked every morning. Never Leafly, Weedmaps or other aggregators. A deal we can't re-find within a week comes down.",
+      },
+      {
+        q: "Is tax included in these discounts?",
+        a: `No. A discount comes off the shelf price, and Illinois and local cannabis taxes are added at the register on what you pay. PuffPrice's Illinois cannabis tax calculator shows the out-the-door total for ${city.name}.`,
+      },
+    ],
+    crumbs: isPublicCity(city.slug) ? [{ href: `/city/${city.slug}`, label: city.name }] : [{ href: "/deals/all", label: "Deals" }],
+    indexable: inScope.length >= 2,
+  };
+}
+
 function bestDeals(city: CityDef, d: AnswerData): Core {
   const asOf = asOfCT(d.now);
   const ownDeals = d.deals.filter((x) => citySlugOf(x.city) === city.slug);
   const scope: "city" | "near" = ownDeals.length || isPublicCity(city.slug) ? "city" : "near";
   const inScope = scope === "city" ? ownDeals : d.deals.filter((x) => within(citySlugOf(x.city), city.slug, NEAR_MILES));
   const where = wherePhrase(city, scope);
-  const everyday = (x: LiveDeal) => !!amountOf(x) && !isConditional(x) && !needsQuantity(x);
-  const rank = (x: LiveDeal) => (everyday(x) ? 0 : amountOf(x) && !isConditional(x) ? 1 : amountOf(x) ? 2 : 3);
-  const sorted = [...inScope].sort((a, b) => rank(a) - rank(b) || (amountOf(b)?.value ?? 0) - (amountOf(a)?.value ?? 0));
-  const top = sorted.find(everyday) || null;
+  const sorted = rankDeals(inScope);
+  const top = sorted.find(everydayDeal) || null;
   const storesWith = new Set(inScope.map((x) => x.listing_slug || x.slug)).size;
   const answer: Seg[] = [];
   let summary: string;
-  const verified = (x: LiveDeal) => (x.verified_at && Number.isFinite(new Date(x.verified_at).getTime()) ? ` (checked on the store's own site ${dayCT(new Date(x.verified_at))})` : "");
 
   if (top) {
     const a = amountOf(top)!;
     answer.push(
       `As of ${asOf}, the biggest everyday discount ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
       { text: storeName(top), href: `/dispensary/${top.slug || top.listing_slug}` },
-      `${scope === "near" ? ` in ${top.city}` : ""}${verified(top)}. `,
+      `${scope === "near" ? ` in ${top.city}` : ""}${verifiedNote(top)}. `,
       `${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today; first-time, veteran and buy-several deals are listed below but don't lead.`
     );
     summary = `${a.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} live ${plural(inScope.length, "deal", "deals")} ${where}, checked daily on each store's own site.`;
@@ -458,20 +587,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
     }
   }
 
-  const rows: AnswerRow[] = sorted.slice(0, 25).map((x) => {
-    const a = amountOf(x);
-    return {
-      key: x.deal_id,
-      href: `/dispensary/${x.slug || x.listing_slug}`,
-      title: cleanDealTitle(x.deal_title) || "Deal",
-      sub: [storeName(x), scope === "near" || citySlugOf(x.city) !== city.slug ? x.city : null, x.verified_at ? `checked ${dayCT(new Date(x.verified_at))}` : null]
-        .filter(Boolean)
-        .join(" · "),
-      right: a ? `${a.upTo ? "up to " : ""}${a.big} off` : undefined,
-      pill: isConditional(x) ? "Conditions apply" : needsQuantity(x) ? "Buy several" : undefined,
-      source: x.source_url ? { href: x.source_url, label: "store's page" } : undefined,
-    };
-  });
+  const rows = dealRows(sorted, city, scope);
 
   return {
     h1: `Best weed deals in ${city.name} today`,
@@ -799,8 +915,10 @@ export function buildAnswer(topic: AnswerTopic, citySlug: string, data: AnswerDa
   const city = answerCity(citySlug);
   if (!city) return null;
   const ref = REF_OF[topic];
+  const cat = DEAL_CATS[topic];
   const core: Core =
     ref ? cheapest(ref, city, data)
+    : cat ? categoryDeals(cat, city, data)
     : topic === "best-deals" ? bestDeals(city, data)
     : topic === "open-late" ? openLate(city, data)
     : topic === "medical" ? medical(city, data)

@@ -82,9 +82,9 @@ const RICH: AnswerData = {
 const BAD = /\bNaN\b|\bundefined\b|\bnull\b|\$0\.00|\[object Object\]/;
 
 describe("registry", () => {
-  test("7 questions × 12 cities", () => {
-    assert.equal(ANSWER_TOPICS.length, 7);
-    assert.equal(allAnswerParams().length, 7 * CENTRAL_IL_CITIES.length);
+  test("11 questions × 12 cities", () => {
+    assert.equal(ANSWER_TOPICS.length, 11);
+    assert.equal(allAnswerParams().length, 11 * CENTRAL_IL_CITIES.length);
   });
   test("every scope city has a center, so 'near' works everywhere", () => {
     for (const c of CENTRAL_IL_CITIES) assert.ok(cityCenter(c.slug), c.slug);
@@ -220,5 +220,44 @@ describe("drive-thru", () => {
     const a = buildAnswer("drive-thru", "peoria", data)!;
     assert.match(a.answerText, /^Yes\. .*NOXX East Peoria in East Peoria has a drive-thru/);
     assert.equal(a.indexable, true);
+  });
+});
+
+describe("town + product deals", () => {
+  const vape = (st: RegionStore, title: string, v: number | null, u: string | null) => deal(st, title, v, u, { category: null });
+  const data: AnswerData = {
+    ...EMPTY,
+    deals: [
+      vape(S.beyond, "25% off all carts", 25, "percent"),
+      vape(S.trinity, "First-time customers 30% off vapes", 30, "percent"),
+      vape(S.trinity, "20% off gummies", 20, "percent"),
+      vape(S.noxx, "15% off disposables", 15, "percent"),
+      deal(S.sunny, "10% off all flower", 10, "percent"),
+    ],
+  };
+  test("only that product, inferred from the deal's own words; everyday discount leads", () => {
+    const a = buildAnswer("vape-deals", "peoria", data)!;
+    assert.equal(a.path, "/vape-deals/peoria");
+    assert.equal(a.h1, "Vape cart deals in Peoria today");
+    assert.deepEqual(a.rows.map((r) => r.title), ["25% off all carts", "First-time customers 30% off vapes"]);
+    assert.match(a.answerText, /biggest everyday vape discount in Peoria is 25% off/);
+    assert.equal(a.indexable, true);
+    assert.doesNotMatch(a.answerText + a.metaDescription, BAD);
+  });
+  test("gummies count as edibles, not vapes", () => {
+    const a = buildAnswer("edible-deals", "peoria", data)!;
+    assert.deepEqual(a.rows.map((r) => r.title), ["20% off gummies"]);
+    assert.equal(a.indexable, false, "one deal is too thin to index");
+  });
+  test("none in the town → stores within 15 miles, named with their town", () => {
+    const a = buildAnswer("vape-deals", "peoria-heights", data)!;
+    assert.ok(a.rows.length >= 2);
+    assert.ok(a.rows.every((r) => / · (Peoria|East Peoria)\b/.test(r.sub)), a.rows.map((r) => r.sub).join(" | "));
+  });
+  test("nothing nearby → honest empty answer, noindex", () => {
+    const a = buildAnswer("concentrate-deals", "springfield", data)!;
+    assert.equal(a.rows.length, 0);
+    assert.match(a.answerText, /no dispensary .*Springfield has a concentrate deal posted/);
+    assert.equal(a.indexable, false);
   });
 });

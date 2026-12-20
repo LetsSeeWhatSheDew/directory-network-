@@ -40,9 +40,26 @@ After the fixes: 0 duplicate titles, 0 duplicate descriptions, 0 pages without e
 - 101 titles run past 60 characters, so Google truncates the " | PuffPrice" suffix. The keyword-first parts show, so this was not worth churning page titles while rankings were climbing.
 - 23 pages have no JSON-LD, among them /dispensaries, /map, /medical, /open-late, /about and /alerts. An `ItemList` on /dispensaries is the best next candidate.
 
+## Search Console findings (Windsor, Nov 20–Dec 19)
+
+- 3,797 impressions, 2 clicks.
+- **Cloud 9 Springfield:** about 230 impressions for "cloud 9 dispensary springfield" at position ~7 on `/dispensary/shangri-la-springfield`, 0 clicks. `sql/migrations/2026-11-29-shangri-la-is-cloud9.sql` renames the listing. Whether it was applied is not verified (this session had no DB query access). Matthew to check `master_listings.name` for that slug.
+- **Town + product searches** ("vape cart deals pekin", "edibles deals champaign"): 515 impressions at avg position 17, landing on city pages.
+- **Apple Pay questions:** ~30 impressions at position ~9 on the credit-card guide. A per-store payment table needs per-store research first.
+- **Generic "deals near me":** 952 impressions at avg position 28. Not a target.
+
+## Town + product deal pages (built)
+
+- `/flower-deals/[city]`, `/vape-deals/[city]`, `/edible-deals/[city]`, `/concentrate-deals/[city]`: 4 × 12 towns, as new topics in `lib/answers.ts` (`categoryDeals`).
+- A deal's category is the deal's own category, or else what `lib/inferCategory` reads from its wording. Pre-rolls count as flower.
+- A town with fewer than 2 of its own deals widens to stores within 15 miles.
+- Pages are indexable only with 2+ deals; noindex pages stay out of the sitemap, llms-full.txt and IndexNow automatically.
+- City pages link to all four under the deal list. `/guides` and every answer page's "More quick answers" pick them up from `ANSWER_TOPICS`.
+- 4 new unit tests.
+
 ## For Matthew to decide
 
-- **Crawler load.** `robots.txt` allows CCBot (Common Crawl), meta-externalagent and Amazonbot. Those crawl for AI training rather than search or citations. Blocking them would cut Vercel load without touching Google, Bing, ChatGPT, Claude or Perplexity search. This is a Zone 4 call, so it is unchanged.
+- **Crawler load.** `robots.txt` allows CCBot (Common Crawl), meta-externalagent and Amazonbot. Those crawl for AI training rather than search or citations. **Matthew decided Dec 20: leave them allowed.** Revisit only if Fluid Active CPU stays above ~6 min/day after the cache fix, and then block by evidence (Vercel Observability/Firewall shows hits per bot).
 - Vercel Hobby terms are non-commercial. Selling Market Reports likely needs Pro anyway.
 
 ## On Dec 26
