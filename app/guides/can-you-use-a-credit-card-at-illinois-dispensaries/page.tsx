@@ -13,18 +13,24 @@ const TITLE = "Can you use a credit card at an Illinois dispensary?";
 const CHECKED = fmtDay(FACTS_VERIFIED);
 
 export const metadata: Metadata = {
-  title: "Can You Use a Credit Card at Illinois Dispensaries? Cash, Debit & ATMs (2026)",
+  title: "Can You Use a Credit Card or Apple Pay at Illinois Dispensaries? (2026)",
   description:
-    "No credit cards at Illinois dispensaries: bring cash or a debit card. What nuEra, Beyond Hello and Ascend say they accept in Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield, and which stores list an ATM.",
+    "No credit cards at Illinois dispensaries, and Beyond Hello and Ivy Hall say no Apple Pay: bring cash or debit. What nuEra, Beyond Hello, Ascend and Ivy Hall say they accept, and which stores list an ATM.",
   alternates: { canonical: `${brand.url}/guides/${SLUG}` },
 };
 
 // What each chain with Central Illinois stores says on its own site.
-const CHAINS: { prefix: string; name: string; says: string; href: string }[] = [
-  { prefix: "nuera-", name: "nuEra", says: "Cash or debit card; debit carries a $3.50 fee. ATMs on site.", href: "https://nueracannabis.com/faq/" },
-  { prefix: "beyond-hello-", name: "Beyond Hello", says: "Cash preferred; all locations take Visa/Mastercard debit, most take CanPay. On-site ATM at each location. No Apple Pay or Google Pay.", href: "https://customercare.beyond-hello.com/hc/en-us/articles/360058636412-What-payment-types-are-accepted" },
-  { prefix: "ascend-cannabis-", name: "Ascend", says: "Cash, debit cards and Ascend Pay (bank transfer). ATMs on site. No credit cards.", href: "https://letsascend.com/faq/faq-general/what-payment-methods-are-accepted-at-ascend/" },
+// Stores match on their current name, not the slug: beyond-hello-peoria is
+// Bloom Wellness Peoria now, so it must not inherit Beyond Hello's policy.
+const CHAINS: { namePrefix: string; name: string; says: string; href: string; checked: string }[] = [
+  { namePrefix: "nuera", name: "nuEra", says: "Cash or debit card; debit carries a $3.50 fee. ATMs on site.", href: "https://nueracannabis.com/faq/", checked: "2026-12-20" },
+  { namePrefix: "beyond hello", name: "Beyond Hello", says: "Cash preferred; all locations take Visa/Mastercard debit, most take CanPay. On-site ATM at each location. No Apple Pay or Google Pay.", href: "https://customercare.beyond-hello.com/hc/en-us/articles/360058636412-What-payment-types-are-accepted", checked: FACTS_VERIFIED },
+  { namePrefix: "ascend", name: "Ascend", says: "Cash, debit cards and Ascend Pay (bank transfer). ATMs on site. No credit cards.", href: "https://letsascend.com/faq/faq-general/what-payment-methods-are-accepted-at-ascend/", checked: "2026-12-20" },
+  { namePrefix: "ivy hall", name: "Ivy Hall", says: "Cash, with ATMs on site at every store, and debit cards with a third-party processing fee. Apple Pay is not accepted.", href: "https://ivyhalldispensary.com/faq", checked: "2026-12-20" },
 ];
+
+/** "Beyond / Hello Normal" → "beyondhellonormal", so punctuation can't break a match. */
+const letters = (s: string | null | undefined) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 async function getAtmSlugs(): Promise<Set<string>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -44,7 +50,7 @@ async function getAtmSlugs(): Promise<Set<string>> {
 
 export default async function CreditCardPage() {
   const [stores, atm] = await Promise.all([getRegionStores(), getAtmSlugs()]);
-  const chainRows = CHAINS.map((c) => ({ ...c, stores: stores.filter((s) => s.slug.startsWith(c.prefix)) })).filter((c) => c.stores.length);
+  const chainRows = CHAINS.map((c) => ({ ...c, stores: stores.filter((s) => letters(s.name).startsWith(letters(c.namePrefix))) })).filter((c) => c.stores.length);
   const covered = new Set(chainRows.flatMap((c) => c.stores.map((s) => s.slug)));
   const others = stores.filter((s) => !covered.has(s.slug));
 
@@ -55,7 +61,9 @@ export default async function CreditCardPage() {
     { q: "Do Illinois dispensaries take debit cards?", a: "Most do. nuEra, Beyond Hello and Ascend all say they take debit cards. nuEra charges a $3.50 debit fee. Some dispensaries have run debit as a 'cashless ATM' withdrawal rounded up to an even amount, with the change back in cash, so check your receipt." },
     { q: "Why can't you use a credit card to buy weed?", a: "Marijuana sold for adult use is still a Schedule I drug under federal law, and card networks follow federal law. In July 2023 Mastercard told banks to stop processing cannabis purchases on its debit cards; Visa moved against cashless ATM setups in 2021. That's why cash, debit and bank-transfer apps are the norm." },
     { q: "Do dispensaries have ATMs?", a: "Usually. nuEra, Beyond Hello and Ascend say their stores have ATMs on site. ATM fees are set by the machine, so taking cash out at your own bank first is usually cheaper." },
-    { q: "Can I use Apple Pay or Google Pay at a dispensary?", a: "Generally no. Beyond Hello says plainly that it does not accept Apple Pay or Google Pay. Some chains offer their own bank-transfer app instead (Ascend Pay, CanPay)." },
+    { q: "Can I use Apple Pay or Google Pay at a dispensary?", a: "Generally no. Beyond Hello and Ivy Hall both say on their own sites that they don't accept Apple Pay. Some chains offer their own bank-transfer app instead (Ascend Pay, CanPay)." },
+    { q: "Does Beyond Hello take Apple Pay?", a: "No. Beyond Hello's own payment page says it does not accept Apple Pay or Google Pay. Its stores take cash and Visa/Mastercard debit, most take CanPay, and each has an ATM on site." },
+    { q: "Does Ivy Hall in Peoria take Apple Pay?", a: "No. Ivy Hall's own FAQ says Apple Pay is not accepted. It takes cash, with ATMs on site, and debit cards with a third-party processing fee." },
   ];
 
   return (
@@ -76,13 +84,13 @@ export default async function CreditCardPage() {
             <span className="gp-row-main">
               <span className="gp-row-title">{c.name}</span>
               <span className="gp-row-sub">{c.says}</span>
-              <span className="gp-row-sub">Central Illinois: {[...new Set(c.stores.map((s) => s.city))].join(", ")}</span>
+              <span className="gp-row-sub">Central Illinois: {[...new Set(c.stores.map((s) => s.city))].join(", ")} · checked {fmtDay(c.checked)}</span>
             </span>
             <span className="gp-pill muted">Their FAQ</span>
           </a>
         ))}
       </div>
-      <p className="gp-note">Checked on each chain&apos;s site {CHECKED}. We don&apos;t have a payment policy in writing yet for: {others.map((s) => `${s.name} (${s.city})`).join(", ")}. Expect cash and debit, and call ahead if it matters.</p>
+      <p className="gp-note">Checked on each chain&apos;s own site on the date shown. We don&apos;t have a payment policy in writing yet for: {others.map((s) => `${s.name} (${s.city})`).join(", ")}. Expect cash and debit, and call ahead if it matters.</p>
 
       {atm.size > 0 && (
         <>

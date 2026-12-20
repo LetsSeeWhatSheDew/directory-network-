@@ -57,6 +57,16 @@ After the fixes: 0 duplicate titles, 0 duplicate descriptions, 0 pages without e
 - City pages link to all four under the deal list. `/guides` and every answer page's "More quick answers" pick them up from `ANSWER_TOPICS`.
 - 4 new unit tests.
 
+## Payment guide + directory markup
+
+- `/guides/can-you-use-a-credit-card-at-illinois-dispensaries`:
+  - Ivy Hall added from its own FAQ (ivyhalldispensary.com/faq, Dec 20): "APPLE PAY NOT ACCEPTED"; cash with on-site ATMs; debit with a third-party fee.
+  - nuEra and Ascend re-read on their own sites on Dec 20; dates now show per chain.
+  - New FAQs: "Does Beyond Hello take Apple Pay?" and "Does Ivy Hall take Apple Pay?". The title and description now mention Apple Pay.
+  - Bug fix: chains matched stores by slug prefix, so `beyond-hello-peoria` (now Bloom Wellness Peoria) inherited Beyond Hello's policy. Matching now uses the store's current name.
+- Stores with no payment policy found on their own site (Dec 20): Sunnyside and Cloud 9 (Cresco; both sites showed "Our website is temporarily down"), Trinity, SHARE, Aroma Hill, NOXX (only states delivery: cash and Dutchie Pay), Maribis (browser check). Blocked automated reads (403): Beyond Hello's help center, High Haven, RISE/Bloom, High Profile. Cookies Bloomington and Cookies Peoria Heights did not answer over http. Nothing is published for these.
+- `/dispensaries`: ItemList JSON-LD listing every store.
+
 ## For Matthew to decide
 
 - **Crawler load.** `robots.txt` allows CCBot (Common Crawl), meta-externalagent and Amazonbot. Those crawl for AI training rather than search or citations. **Matthew decided Dec 20: leave them allowed.** Revisit only if Fluid Active CPU stays above ~6 min/day after the cache fix, and then block by evidence (Vercel Observability/Firewall shows hits per bot).
