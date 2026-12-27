@@ -32,7 +32,7 @@ const CSS = (size: CardSize) => `
 .cc-store{margin-top:.16in;font-weight:700;font-size:12.5pt;line-height:1.2}
 .cc-head{font-family:var(--font-breath);font-size:24pt;line-height:1.05;margin-top:.06in;max-width:3.3in}
 .cc-qrrow{display:flex;align-items:flex-end;justify-content:center;gap:.08in;margin-top:.18in}
-.cc-dot-art{width:1.25in;height:auto;margin-bottom:.05in}
+.cc-dot-art{width:1.25in;height:auto;margin-bottom:.05in;border-radius:.14in;border:1.5px solid var(--pp-print-ink)}
 .cc-qr{width:1.95in;height:1.95in;color:var(--pp-print-ink)}
 .cc-qr svg{width:100%;height:100%;display:block}
 .cc-scan{font-size:9pt;margin-top:.1in;color:var(--pp-print-muted)}

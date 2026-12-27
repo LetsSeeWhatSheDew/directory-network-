@@ -686,3 +686,11 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 /* Store-verified line on a store page (an approved claim in /admin/claims). */
 .g-verified { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: .9rem; color: inherit; }
 .g-verified img { flex: none; border-radius: 50%; background: var(--g-cream); padding: 2px; }
+/* Deal page: ask for alerts right after a deal (Dec 27, 2026). */
+.deal-ping { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--g-cream, #f4ead5); border: 1px solid rgba(16,41,28,.14); color: #14231a; }
+.deal-ping-h { margin: 0 0 10px; font-size: .93rem; line-height: 1.45; }
+.deal-ping-alt { margin: 10px 0 0; font-size: .85rem; }
+.deal-ping .push-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.deal-ping .push-city { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .9rem; }
+.deal-ping .push-city select { font: inherit; font-size: 16px; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(16,41,28,.25); background: #fff; color: inherit; }
+.deal-ping .push-msg { margin: 0; font-size: .9rem; flex-basis: 100%; }

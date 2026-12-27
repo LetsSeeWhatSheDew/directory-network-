@@ -29,6 +29,7 @@ import { capPerStore, overflowFor, STORE_CAP } from "../../../lib/storeCap";
 import { getCityProfile, nearbyCities } from "../../../lib/cityProfiles";
 import { getCityMonth, dayCountsReliable } from "../../../lib/dealHistory";
 import { getNewDealTimes } from "../../../lib/newDeals";
+import { getCheapestBoard } from "../../../lib/menuPrices";
 import {
   nowInCT,
   isOpen,
@@ -457,6 +458,18 @@ export default async function CityPage({
     faqs.push({
       q: `Can I order ahead in ${city}?`,
       a: `Yes — ${joinNames(orderAhead)} ${orderAhead.length === 1 ? "offers" : "offer"} online ordering for in-store pickup.`,
+    });
+  }
+  // Real totals from the stores' own menus (Dec 27, 2026): the cheapest eighth and
+  // 1g cart at a store in this town, tax in. Skipped when no fresh menu read here.
+  const board = await getCheapestBoard({ nearCity: slug }).catch(() => null);
+  for (const [ref, label] of [["eighth", "eighth (3.5g of flower)"], ["cart_1g", "1g vape cart"]] as const) {
+    const top = board?.byRef[ref]?.find((x) => x.citySlug === slug);
+    if (!top) continue;
+    const what = [top.brand, top.product].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    faqs.push({
+      q: `What's the cheapest ${label} in ${city} right now?`,
+      a: `$${top.otd.toFixed(2)} out the door, tax in: ${what || "the cheapest one listed"} at ${top.storeName} ($${top.pretax.toFixed(2)} on the shelf), read from the store's own menu. Prices change daily; the counter has the final word.`,
     });
   }
   faqs.push({

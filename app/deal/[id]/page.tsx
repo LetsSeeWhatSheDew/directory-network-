@@ -29,6 +29,7 @@ import { otdFor, usd, payShareFor, ratesFor } from "../../../lib/otd";
 import OtdCalc from "../../components/OtdCalc";
 import { ctDay as ctDayLabel } from "../../../lib/home/goldData";
 import TrackPage from "../../components/TrackPage";
+import PushToggle from "../../alerts/PushToggle";
 
 export const revalidate = 900;
 
@@ -737,6 +738,12 @@ export default async function DealPage({
               dealId={id}
               label="Price wrong or expired? Report it"
             />
+          </div>
+          {/* The right moment to ask (Dec 27, 2026): they just found a deal worth opening. */}
+          <div className="deal-ping">
+            <p className="deal-ping-h"><b>Want the next one sent to you?</b> One phone ping when there&apos;s a new best deal near you, once a day at most.</p>
+            <PushToggle defaultCity={rawCity} />
+            <p className="deal-ping-alt">Rather email? <Link href="/alerts">Get the Monday report</Link>.</p>
           </div>
         </div>
       </main>

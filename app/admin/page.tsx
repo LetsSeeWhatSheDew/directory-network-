@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { CollapsibleSection, StatusPill } from "./components";
+import { getWeeklyNumber } from "../../lib/weeklyNumber";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -123,7 +124,8 @@ const LAST_DEPLOY = new Date().toISOString(); // approximation for "today's focu
 /* ─── Page ─── */
 
 export default async function AdminDashboard() {
-  const [leads, listings] = await Promise.all([
+  const [weekly, leads, listings] = await Promise.all([
+    getWeeklyNumber(),
     fetchTable<Lead>("leads"),
     // master_listings: project_tag filter to scope to Green project, and
     // order by name (not created_at, which doesn't exist on this table).
@@ -255,6 +257,26 @@ export default async function AdminDashboard() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-10 px-5 py-10 md:px-8">
+        {/* The weekly number (Dec 27, 2026): is PuffPrice growing? This week vs last week. */}
+        <section aria-label="This week" className="rounded-xl border border-(--pp-border) p-5">
+          <h2 className="text-sm font-semibold">This week vs last week</h2>
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[
+              ["Visitors", weekly.thisWeek.visitors, weekly.lastWeek.visitors, null],
+              ["New email subscribers", weekly.thisWeek.emailNew, weekly.lastWeek.emailNew, weekly.emailActive],
+              ["New phone-alert subscribers", weekly.thisWeek.pushNew, weekly.lastWeek.pushNew, weekly.pushActive],
+            ].map(([label, now, before, total]) => (
+              <div key={String(label)}>
+                <div className="text-xs text-(--pp-muted)">{label}</div>
+                <div className="text-2xl font-semibold">{now ?? "?"}</div>
+                <div className="text-xs text-(--pp-muted)">
+                  last week {before ?? "?"}{total !== null ? ` · ${total ?? "?"} active in all` : ""}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-(--pp-muted)">Mid-January test: keep going if any one holds: 25+ subscribers, ~60 search clicks a month, or one store or brand pays.</p>
+        </section>
         {/* ── 1. Stat cards ── */}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <StatCard
