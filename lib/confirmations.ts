@@ -22,7 +22,7 @@ export async function getFeedbackToday(dealIds: string[]): Promise<Record<string
     const reasons = [...YES_REASONS, ...NO_REASONS].join(",");
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/deal_reports?select=deal_id,reason&project_tag=eq.green&reason=in.(${reasons})&created_at=gte.${since}&deal_id=in.(${ids.join(",")})`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 300, tags: ["feedback"] } }
+      { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 900, tags: ["feedback"] } }
     );
     if (!res.ok) return {};
     const rows: Array<{ deal_id: string | null; reason: string | null }> = await res.json();

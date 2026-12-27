@@ -20,6 +20,7 @@
 // page shows an honest empty state.
 // =============================================================================
 
+import { unstable_cache } from "next/cache";
 import { cityCenter, milesBetween } from "./cityProfiles";
 import { CENTRAL_IL_CITIES } from "./constants/regions";
 
@@ -293,17 +294,22 @@ async function readListings(slugs: string[]): Promise<ListingRow[]> {
   }
 }
 
+/** One store's cheapest item per reference unit, before any distance filter. */
+type StoreBest = Omit<CheapestItem, "milesFrom">;
+
 /**
- * Lowest out-the-door price per store for each reference unit, from each
- * store's most recent menu read (within MENU_FRESH_HOURS). With `nearCity`,
- * only stores within NEAR_MILES of that city are included.
+ * The heavy part of the board: read every fresh menu row (thousands, several
+ * pages), keep each store's newest snapshot, and pick the lowest out-the-door
+ * price per (unit, store). The answer is small (stores x 3 units) and the same
+ * for every visitor, so it is cached for 15 minutes (tag "menu-prices"); the
+ * per-visitor distance filter in getCheapestBoard is cheap. Dec 27, 2026: the
+ * home page ran the full read on every visit and pushed the Vercel Hobby
+ * account past its Fluid Active CPU limit (site paused Dec 19).
  */
-export async function getCheapestBoard(
-  opts: { nearCity?: string; origin?: { lat: number; lng: number } | null; strict?: boolean } = {}
-): Promise<CheapestBoard> {
-  let rows = SERVICE ? await readRowsBySnapshot(SERVICE, opts.strict) : null;
-  if (rows === null || rows.length === 0) rows = await readRows(ANON, opts.strict);
-  if (!rows || rows.length === 0) return EMPTY;
+async function computeStoreBests(strict = false): Promise<StoreBest[]> {
+  let rows = SERVICE ? await readRowsBySnapshot(SERVICE, strict) : null;
+  if (rows === null || rows.length === 0) rows = await readRows(ANON, strict);
+  if (!rows || rows.length === 0) return [];
 
   // Only each store's newest snapshot: an item missing from the latest read
   // is sold out or delisted, and latest_menu_items would otherwise keep
@@ -318,16 +324,7 @@ export async function getCheapestBoard(
   const listings = await readListings([...newestSnap.keys()]);
   const listingBySlug = new Map(listings.map((l) => [l.slug, l]));
 
-  // With `origin` (a phone's GPS point or a city center), distance runs from
-  // that point to the store's own lat/lng (city center when the store has
-  // none): the same points lib/exhale.ts milesTo uses for deals, so a store
-  // shows the same miles everywhere on a page. Without it, `nearCity` keeps
-  // the older city-center-to-city-center filter the /cheapest pages use.
-  const origin = opts.origin ?? null;
-  const center = origin ? null : opts.nearCity ? cityCenter(opts.nearCity) : null;
-  if (!origin && opts.nearCity && !center) return EMPTY;
-
-  const best = new Map<string, CheapestItem>(); // `${ref}|${slug}`
+  const best = new Map<string, StoreBest>(); // `${ref}|${slug}`
   for (const r of rows) {
     const slug = r.raw_payload?.listing_slug;
     const ref = r.raw_payload?.puffprice_ref as RefUnit | undefined;
@@ -340,21 +337,7 @@ export async function getCheapestBoard(
     const regular = Number(r.raw_price);
     const [lo, hi] = REF_DEF[ref].band;
     if (!(pretax >= lo && pretax <= hi) || !(otd > pretax) || !(regular >= pretax)) continue; // belt and braces
-    let milesFrom: number | undefined;
-    if (origin) {
-      const p = l.lat != null && l.lng != null && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))
-        ? { lat: Number(l.lat), lng: Number(l.lng) }
-        : cityCenter(citySlugOf(l.city));
-      if (!p) continue;
-      milesFrom = Math.round(milesBetween(origin, p) * 10) / 10;
-      if (milesFrom > NEAR_MILES) continue;
-    } else if (center) {
-      const c = cityCenter(citySlugOf(l.city));
-      if (!c) continue;
-      milesFrom = Math.round(milesBetween(center, c) * 10) / 10;
-      if (milesFrom > NEAR_MILES) continue;
-    }
-    const item: CheapestItem = {
+    const item: StoreBest = {
       ref,
       listingSlug: slug,
       storeName: l.name,
@@ -369,7 +352,6 @@ export async function getCheapestBoard(
       onSale: !!r.is_on_sale && pretax < regular,
       checkedAt: r.scraped_at,
       sourceUrl: r.raw_payload?.source_url || null,
-      milesFrom,
       lat: l.lat != null && Number.isFinite(Number(l.lat)) ? Number(l.lat) : null,
       lng: l.lng != null && Number.isFinite(Number(l.lng)) ? Number(l.lng) : null,
     };
@@ -377,11 +359,71 @@ export async function getCheapestBoard(
     const cur = best.get(k);
     if (!cur || item.otd < cur.otd) best.set(k, item);
   }
+  return [...best.values()];
+}
+
+// The shared, cached copy. `strict` reads (the monthly Price Check freeze)
+// skip it and always read fresh. An empty answer (a failed read) is not kept
+// for 15 minutes: it is re-read on the next request.
+const cachedStoreBests = unstable_cache(
+  async () => {
+    const out = await computeStoreBests(false);
+    if (out.length === 0) throw new Error("menu read empty");
+    return out;
+  },
+  ["menu-store-bests-v1"],
+  { revalidate: 900, tags: ["menu-prices"] }
+);
+
+async function getStoreBests(strict = false): Promise<StoreBest[]> {
+  if (strict) return computeStoreBests(true);
+  try {
+    return await cachedStoreBests();
+  } catch {
+    return computeStoreBests(false);
+  }
+}
+
+/**
+ * Lowest out-the-door price per store for each reference unit, from each
+ * store's most recent menu read (within MENU_FRESH_HOURS). With `nearCity`,
+ * only stores within NEAR_MILES of that city are included.
+ */
+export async function getCheapestBoard(
+  opts: { nearCity?: string; origin?: { lat: number; lng: number } | null; strict?: boolean } = {}
+): Promise<CheapestBoard> {
+  const bests = await getStoreBests(opts.strict);
+  if (bests.length === 0) return EMPTY;
+
+  // With `origin` (a phone's GPS point or a city center), distance runs from
+  // that point to the store's own lat/lng (city center when the store has
+  // none): the same points lib/exhale.ts milesTo uses for deals, so a store
+  // shows the same miles everywhere on a page. Without it, `nearCity` keeps
+  // the older city-center-to-city-center filter the /cheapest pages use.
+  const origin = opts.origin ?? null;
+  const center = origin ? null : opts.nearCity ? cityCenter(opts.nearCity) : null;
+  if (!origin && opts.nearCity && !center) return EMPTY;
+
+  const all: CheapestItem[] = [];
+  for (const b of bests) {
+    let milesFrom: number | undefined;
+    if (origin) {
+      const p = b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : cityCenter(b.citySlug);
+      if (!p) continue;
+      milesFrom = Math.round(milesBetween(origin, p) * 10) / 10;
+      if (milesFrom > NEAR_MILES) continue;
+    } else if (center) {
+      const c = cityCenter(b.citySlug);
+      if (!c) continue;
+      milesFrom = Math.round(milesBetween(center, c) * 10) / 10;
+      if (milesFrom > NEAR_MILES) continue;
+    }
+    all.push({ ...b, milesFrom });
+  }
 
   const byRef = { eighth: [], cart_1g: [], gummies_100mg: [] } as Record<RefUnit, CheapestItem[]>;
-  for (const it of best.values()) byRef[it.ref].push(it);
+  for (const it of all) byRef[it.ref].push(it);
   for (const k of REF_UNITS) byRef[k].sort((a, b) => a.otd - b.otd || a.storeName.localeCompare(b.storeName));
-  const all = [...best.values()];
   const storeSet = new Set(all.map((i) => i.listingSlug));
   const times = all.map((i) => i.checkedAt).sort();
   return { byRef, stores: storeSet.size, newest: times[times.length - 1] || null, oldest: times[0] || null };

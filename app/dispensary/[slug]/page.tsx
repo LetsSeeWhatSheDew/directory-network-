@@ -47,7 +47,14 @@ import { getCheapestBoard, REF_UNITS, REF_DEF, money, checkedLabel, type Cheapes
 import { getBoardComparisons } from "../../../lib/menuHistory";
 import { usualLine, usualTag, usualBasis, type UsualComparison } from "../../../lib/usualPrice";
 
-export const revalidate = 300;
+export const revalidate = 900;
+
+// Build each page on its first visit, then serve the cached copy until
+// `revalidate` runs out (ISR). Without this list Next renders the page fresh
+// on every request, crawlers included (Dec 27, 2026: Vercel CPU limit).
+export async function generateStaticParams() {
+  return [];
+}
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -117,7 +124,7 @@ async function sbFetch<T>(path: string): Promise<T | null> {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
-      next: { revalidate: 300, tags: ["deals", "listings"] },
+      next: { revalidate: 900, tags: ["deals", "listings"] },
     });
     if (!res.ok) return null;
     return (await res.json()) as T;

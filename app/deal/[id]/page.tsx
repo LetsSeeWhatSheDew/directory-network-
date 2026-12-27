@@ -28,7 +28,14 @@ import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/e
 import { otdFor, usd } from "../../../lib/otd";
 import TrackPage from "../../components/TrackPage";
 
-export const revalidate = 60;
+export const revalidate = 900;
+
+// Build each page on its first visit, then serve the cached copy until
+// `revalidate` runs out (ISR). Without this list Next renders the page fresh
+// on every request, crawlers included (Dec 27, 2026: Vercel CPU limit).
+export async function generateStaticParams() {
+  return [];
+}
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -84,7 +91,7 @@ async function getDeal(id: string): Promise<Deal | null> {
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
-        next: { revalidate: 60, tags: ["deals"] },
+        next: { revalidate: 900, tags: ["deals"] },
       }
     );
     if (!res.ok) return null;

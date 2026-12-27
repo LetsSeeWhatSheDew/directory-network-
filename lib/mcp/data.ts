@@ -100,7 +100,7 @@ export async function liveDeals(): Promise<{ ok: boolean; rows: DealRow[] }> {
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=${DEAL_SELECT}&city=in.${encodeURIComponent(inList)}&order=discount_value.desc.nullslast&limit=1000`,
-      { headers: H(), next: { revalidate: 300, tags: ["deals"] } }
+      { headers: H(), next: { revalidate: 900, tags: ["deals"] } }
     );
     if (!r.ok) return { ok: false, rows: [] };
     const rows: DealRow[] = await r.json();

@@ -107,7 +107,7 @@ async function readLatestItems(): Promise<MenuItem[] | null> {
   const since = new Date(Date.now() - 72 * 3_600_000).toISOString();
   const sr = await fetch(
     `${SUPABASE_URL}/rest/v1/menu_snapshots?select=id,dispensary_id&status=eq.ok&scraped_at=gte.${encodeURIComponent(since)}&order=scraped_at.desc&limit=1000`,
-    { headers: SERVICE_HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
+    { headers: SERVICE_HEADERS, next: { revalidate: 900, tags: ["price-board"] } }
   );
   if (!sr.ok) return null;
   const snaps: Array<{ id: string; dispensary_id: string | null }> = await sr.json();
@@ -124,7 +124,7 @@ async function readLatestItems(): Promise<MenuItem[] | null> {
           `${SUPABASE_URL}/rest/v1/menu_items?select=canonical_product_id,dispensary_id,price_out_the_door,price_pretax,raw_name,raw_brand,canonical_category,canonical_unit,scraped_at` +
             `&dispensary_id=eq.${disp}&snapshot_id=eq.${snap}` +
             `&price_out_the_door=not.is.null&canonical_product_id=not.is.null&limit=1000`,
-          { headers: SERVICE_HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
+          { headers: SERVICE_HEADERS, next: { revalidate: 900, tags: ["price-board"] } }
         );
         if (!ir.ok) return [];
         const rows: MenuItem[] = await ir.json();
