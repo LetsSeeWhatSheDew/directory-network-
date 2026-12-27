@@ -27,7 +27,7 @@ export default function NotFound() {
       `}</style>
       <div className="nf-shell">
         <div className="nf-wrap">
-          <CastPortrait who="dot" size={132} className="nf-cast" />
+          <CastPortrait who="dot" size={132} className="nf-cast" eager />
           <div className="nf-eyebrow">404 · Not found</div>
           <h1 className="nf-title">Nothing here. <em>The deals are this way.</em></h1>
           <p className="nf-sub">

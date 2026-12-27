@@ -666,10 +666,10 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 /* The rays flash once when the best-deal seal first appears (Dec 27, 2026).
    The price never moves; anyone who turned motion off sees a still page. */
 @media (prefers-reduced-motion: no-preference) {
-  .g-seal { animation: g-ting 900ms cubic-bezier(.2,.9,.3,1.4) 250ms both; }
+  .g-seal { animation: g-ting 900ms cubic-bezier(.2,.9,.3,1.4) 250ms; }
   @keyframes g-ting {
-    0% { transform: rotate(-14deg) scale(.6); opacity: 0; }
-    60% { transform: rotate(14deg) scale(1.08); opacity: 1; }
-    100% { transform: rotate(8deg) scale(1); opacity: 1; }
+    0% { transform: rotate(-14deg) scale(.7); }
+    60% { transform: rotate(14deg) scale(1.08); }
+    100% { transform: rotate(8deg) scale(1); }
   }
 }

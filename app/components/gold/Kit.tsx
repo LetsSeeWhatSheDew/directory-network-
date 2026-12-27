@@ -262,7 +262,7 @@ export function Band({
     <>
       {cast ? (
         <span className="g-band-art g-band-cast" aria-hidden="true">
-          <CastPortrait who={cast} size={92} />
+          <CastPortrait who={cast} size={92} eager />
         </span>
       ) : spot && (
         <span className="g-band-art g-band-spot" aria-hidden="true">

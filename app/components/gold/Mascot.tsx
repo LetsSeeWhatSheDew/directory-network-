@@ -89,11 +89,11 @@ export function hostOfDay(now: Date = new Date()): CastName {
 
 /** A small round portrait of one character, in a cream medallion with a gold
  *  ring. For empty states and page bands. Decorative unless `alt` is given. */
-export function CastPortrait({ who, size = 104, alt = "", className }: { who: CastName; size?: number; alt?: string; className?: string }) {
+export function CastPortrait({ who, size = 104, alt = "", className, eager = false }: { who: CastName; size?: number; alt?: string; className?: string; eager?: boolean }) {
   const c = CAST[who];
   return (
     <span className={`g-cast${className ? ` ${className}` : ""}`} style={{ width: size, height: size }} data-cast={who}>
-      <img src={c.src} alt={alt} aria-hidden={alt ? undefined : true} width={c.w} height={c.h} loading="lazy" decoding="async" />
+      <img src={c.src} alt={alt} aria-hidden={alt ? undefined : true} width={c.w} height={c.h} loading={eager ? "eager" : "lazy"} decoding="async" />
     </span>
   );
 }
