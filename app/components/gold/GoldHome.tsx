@@ -4,7 +4,8 @@ import { CategoryArt, Grain } from "./Art";
 import { DealGuyPitch, TipGal, Spot } from "./Mascot";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
-import { HeroTicket, MiniTicket, Arrow } from "./Kit";
+import { HeroTicket, MiniTicket, Arrow, OtdTag } from "./Kit";
+import { brand } from "../../../lib/brand";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
 import { pickDealOfTheDay, type LiveDeal } from "../../../lib/dealOfTheDay";
 import { NewTodayStyles, NewTodayCount, NewTag } from "./NewToday";
@@ -72,6 +73,9 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
             <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores · all of Central IL</div>
+            <Link href={brand.otd.href} className="g-hero-otd" aria-label={`${brand.otd.name}: ${brand.otd.promise}`}>
+              <OtdTag tone="forest" value="Tax in" note="what you pay at the counter" />
+            </Link>
             <NewTodayCount deals={data.fresh} />
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">

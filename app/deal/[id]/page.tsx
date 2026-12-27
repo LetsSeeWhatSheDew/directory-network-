@@ -6,7 +6,7 @@
 // is on file, or to Google Maps directions otherwise.
 
 import Link from "next/link";
-import { Band, StoreCard } from "../../components/gold/Kit";
+import { Band, StoreCard, OtdTag } from "../../components/gold/Kit";
 import StoreAvatar from "../../components/StoreAvatar";
 import { storeImageUrl } from "../../../lib/storeImage";
 import { computeOpenStatus, formatTime, nowInCT, type HoursRow } from "../../../lib/hours";
@@ -470,19 +470,7 @@ export default async function DealPage({
         }
         @keyframes pp-land{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
         .otd-head{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--g-gold-ink,#7a5214);margin:0 0 4px}
-        .otd-big{font-family:var(--g-display,var(--font-body));font-size:1.35rem;line-height:1.2;margin:0 0 6px;color:var(--pp-ink)}
-        .otd-big b{font-weight:800}
-        .otd-calc{border-top:1px solid var(--pp-border);margin-top:10px;padding-top:10px}
-        .otd-calc-label{display:block;font-size:.82rem;font-weight:700;color:var(--pp-ink);margin:0 0 6px}
-        .otd-calc-row{display:flex;align-items:center;gap:6px;max-width:180px;border:1px solid var(--pp-border);border-radius:12px;padding:8px 12px;background:#fffaf0}
-        .otd-calc-row span{font-weight:700;color:var(--pp-ink)}
-        .otd-calc-row input{border:0;outline:0;background:transparent;font:inherit;font-size:1.1rem;font-weight:700;width:100%;color:var(--pp-ink)}
-        .otd-calc-row:focus-within{box-shadow:0 0 0 3px rgba(217,172,79,.45)}
-        .otd-calc-tiers{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
-        .otd-calc-tiers button{font:inherit;font-size:.8rem;font-weight:700;border-radius:999px;padding:6px 12px;border:1px solid var(--pp-border);background:#fffaf0;color:var(--pp-ink);cursor:pointer}
-        .otd-calc-tiers button.on{background:#10291c;color:#f4ead5;border-color:#10291c}
-        .otd-calc-out{font-size:.9rem;line-height:1.45;color:var(--pp-body);margin:10px 0 0}
-        .otd-calc-out b{color:var(--pp-ink)}
+        .otd-big{font-size:.98rem;line-height:1.4;margin:10px 0 6px;color:var(--pp-ink);font-weight:600}
         .otd-box{border:1px solid var(--pp-border);border-radius:14px;padding:12px 14px;margin:0 0 16px;background:var(--pp-paper);font-family:var(--font-body)}
         .otd-row{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;color:var(--pp-body);padding:5px 0}
         .otd-row b{font-family:var(--font-mono);font-weight:500;color:var(--pp-ink);white-space:nowrap}
@@ -576,7 +564,7 @@ export default async function DealPage({
             </div>
           ) : otd ? (
             <div className="sv-exhale">
-              <div className="sv-label">Out the door in {otd.city}</div>
+              <div className="sv-label">{brand.otd.name} · {otd.city}</div>
               <div className="sv-amt">
                 <b>{usd(otd.total)}</b>
               </div>
@@ -603,15 +591,16 @@ export default async function DealPage({
               <div className="otd-row total"><span>Out the door</span><b>{usd(otd.total)}</b></div>
               <p className="otd-note">
                 Figured from the deal&apos;s own price and {otd.city}&apos;s tax rates. Flower above 35% THC is taxed at 25%; medical patients pay 1%.{" "}
-                <Link href="/illinois-cannabis-tax">How Illinois cannabis tax works →</Link>
+                <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
               </p>
             </div>
           )}
           {payShare && dealRates && (
             <div className="otd-box" id="out-the-door">
-              <div className="otd-head">Out the door in {payShare.city}</div>
+              <div className="otd-head">{brand.otd.name} · {payShare.city}</div>
+              <OtdTag size="md" value={payShare.low === payShare.high ? usd(payShare.low) : `${usd(payShare.low)}–${usd(payShare.high)}`} note="per $10 tag" />
               <p className="otd-big">
-                A $10 tag rings up <b>{payShare.low === payShare.high ? usd(payShare.low) : `${usd(payShare.low)}–${usd(payShare.high)}`}</b>
+                That&rsquo;s what a $10 tag rings up here, after the deal and the tax.
               </p>
               <p className="otd-note">
                 {Math.round(payShare.pct)}% off, then Illinois and {payShare.city} tax on what you pay
@@ -619,7 +608,7 @@ export default async function DealPage({
                   ? ` (${pctLabel(payShare.taxLow)} on ${payShare.tier === "flower" ? "flower and pre-rolls" : payShare.tier === "edible" ? "edibles" : "vapes and concentrates"})`
                   : ` (${pctLabel(payShare.taxLow)} on flower up to ${pctLabel(payShare.taxHigh)} on vapes, depending on what you pick)`}
                 . Medical patients pay 1% state tax instead.{" "}
-                <Link href="/illinois-cannabis-tax">How Illinois cannabis tax works →</Link>
+                <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
               </p>
               <OtdCalc rates={dealRates} pct={payShare.pct} tier={payShare.tier} />
             </div>

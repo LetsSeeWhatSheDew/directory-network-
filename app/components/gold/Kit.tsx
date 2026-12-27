@@ -18,7 +18,8 @@ import { storeBrand } from "../../../lib/storeLogos";
 import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
 import { DealGuySeal, Spot, type SpotName } from "./Mascot";
-import { otdShort } from "../../../lib/otd";
+import { otdParts } from "../../../lib/otd";
+import { brand } from "../../../lib/brand";
 
 // Shared Gold Leaf building blocks: every page composes these, so a deal
 // looks the same on the home page, a town page and a store page.
@@ -90,12 +91,31 @@ function StoreMark() {
   return <span className="g-smark" aria-hidden="true" />;
 }
 
-/** What the deal really costs at the register, tax in (lib/otd): the real
- *  total when the deal states a price, "$10 tag → $6.67" for a percent deal.
- *  Nothing when we'd have to guess. */
-export function OtdNote({ deal, className = "" }: { deal: KitDeal; className?: string }) {
-  const t = otdShort({ ...deal, deal_title: deal.deal_title || deal.title });
-  return t ? <span className={`g-otd ${className}`}>{t}</span> : null;
+/** The Out-the-Door Price tag (Dec 27, 2026): PuffPrice's signature for
+ *  any tax-in number. Two parts, like a ticket stub: the feature's name on
+ *  the left, the number and a short note on the right. One look everywhere
+ *  (cards, deal lines, the deal page, the price board, /out-the-door).
+ *  tone "cream" on cream paper, "forest" on green. */
+export function OtdTag({ value, note, tone = "cream", size = "sm", className = "", title }: { value: string; note?: string | null; tone?: "cream" | "forest"; size?: "sm" | "md"; className?: string; title?: string }) {
+  return (
+    <span className={`g-otdtag g-otdtag-${tone} g-otdtag-${size} ${className}`} title={title}>
+      <span className="g-otdtag-k">{brand.otd.tag}</span>
+      <span className="g-otdtag-v">
+        <b>{value}</b>
+        {note && <small>{note}</small>}
+      </span>
+    </span>
+  );
+}
+
+/** A deal's Out-the-Door Price as a tag (lib/otd otdParts). Nothing when we'd have to guess. */
+export function OtdNote({ deal, className = "", tone = "cream" }: { deal: KitDeal; className?: string; tone?: "cream" | "forest" }) {
+  const p = otdParts({ ...deal, deal_title: deal.deal_title || deal.title });
+  if (!p) return null;
+  const title = p.kind === "per10"
+    ? `What a $10 tag rings up at the register in ${p.city}, after the deal and Illinois and local tax`
+    : `What you pay at the register in ${p.city}, Illinois and local tax in`;
+  return <OtdTag value={p.value} note={p.note} tone={tone} className={`g-otd ${className}`} title={title} />;
 }
 
 function seenLine(d: KitDeal): string {
@@ -197,7 +217,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
         <CategoryArt category={artCategory(deal)} className="g-mini-art" />
       </div>
       <div className="g-mini-prod">{productOf(deal)}</div>
-      <OtdNote deal={deal} className="g-otd-mini" />
+      <OtdNote deal={deal} className="g-otd-mini" tone="forest" />
       <div className="g-mini-store">
         <span>{br && <StoreMark />}{storeName(deal)}</span>
         <span>{ml || deal.city}</span>

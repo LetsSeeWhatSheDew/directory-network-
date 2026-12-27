@@ -66,3 +66,39 @@ test("buy-X-get-one penny deals are not a price (live /out-the-door bug, Dec 27)
   assert.equal(otdFor({ deal_title: "Buy 2 get 1 for $0.01 vape", city: "Springfield" }), null);
   assert.equal(parsePrice("$0.50 pre-roll add-on"), null);
 });
+
+// The Out-the-Door Price as a feature (Dec 27, 2026): one name, one tag, the
+// same numbers on the site, in email and in the open feed / AI data server.
+test("otdParts: the tag's number and note", async () => {
+  const { otdParts } = await import("../../lib/otd");
+  assert.deepEqual(otdParts({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }), { value: "$7.16", note: "per $10 tag", kind: "per10", city: "East Peoria" });
+  assert.deepEqual(otdParts({ ...noxx, deal_title: "Get it GONE 70% Off", discount_value: 70 })?.value, "$3.78–$4.29");
+  assert.deepEqual(otdParts({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Infused Preroll Single", discount_type: "fixed_price" }), { value: "$17.18", note: "tax in", kind: "total", city: "East Peoria" });
+  assert.equal(otdParts({ ...noxx, deal_title: "Up to 50% off", discount_value: 50 }), null);
+});
+
+test("otdJson: feed and AI server get the same numbers, plus where they come from", async () => {
+  const { otdJson } = await import("../../lib/otd");
+  const { TAX_RATES_LAST_UPDATED } = await import("../../lib/taxRates");
+  const pct = otdJson({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }, "https://www.puffprice.com")!;
+  assert.equal(pct.kind, "per_10_tag");
+  assert.equal(pct.per_10_tag_low, 7.16);
+  assert.equal(pct.product_type_known, true);
+  assert.equal(pct.tax_rates_checked, TAX_RATES_LAST_UPDATED);
+  assert.equal(pct.how_it_works, "https://www.puffprice.com/out-the-door");
+  const priced = otdJson({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Infused Preroll Single", discount_type: "fixed_price" }, "https://x")!;
+  // Original keys kept for anyone already reading the AI server.
+  for (const k of ["line", "shelf_price", "quantity", "total", "each", "tax"]) assert.ok(k in priced, k);
+  assert.equal(priced.total, 17.18);
+});
+
+test("the feature has one name, set in lib/brand.ts and used by the tag", async () => {
+  const { brand } = await import("../../lib/brand");
+  const { readFileSync } = await import("node:fs");
+  assert.equal(brand.otd.name, "Out-the-Door Price");
+  assert.equal(brand.otd.href, "/out-the-door");
+  const kit = readFileSync(new URL("../../app/components/gold/Kit.tsx", import.meta.url), "utf8");
+  assert.match(kit, /brand\.otd\.tag/, "the tag must read its label from lib/brand.ts");
+  const line = readFileSync(new URL("../../app/components/OtdLine.tsx", import.meta.url), "utf8");
+  assert.match(line, /OtdTag/, "OtdLine must use the same tag");
+});

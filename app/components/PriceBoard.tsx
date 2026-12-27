@@ -27,6 +27,8 @@
 // =============================================================================
 
 import Link from "next/link";
+import { OtdTag } from "./gold/Kit";
+import { brand } from "../../lib/brand";
 
 export type PriceBoardRung = "same_sku" | "normalized" | "tier";
 
@@ -154,6 +156,9 @@ function SingleStoreCard({
         <p className="pp-eyebrow pp-eyebrow-signal">ONLY PRICE WE HAVE RIGHT NOW</p>
         <h3 className="pb-title">{title}</h3>
         {subline && <p className="pb-subline price">{subline}</p>}
+        <Link href={brand.otd.href} className="pb-otd-tag" aria-label={`Every price here is the ${brand.otd.name}: ${brand.otd.promise}`}>
+          <OtdTag value="Tax in" note="every price here" />
+        </Link>
       </div>
       <div className="pb-rows">
         <Row store={store} rank={1} />
@@ -211,6 +216,9 @@ export default function PriceBoard({
         <p className="pp-eyebrow pp-eyebrow-signal">{eyebrow || RUNG_EYEBROW[rung]}</p>
         <h3 className="pb-title">{title}</h3>
         {subline && <p className="pb-subline price">{subline}</p>}
+        <Link href={brand.otd.href} className="pb-otd-tag" aria-label={`Every price here is the ${brand.otd.name}: ${brand.otd.promise}`}>
+          <OtdTag value="Tax in" note="every price here" />
+        </Link>
       </div>
 
       <div className="pb-rows">

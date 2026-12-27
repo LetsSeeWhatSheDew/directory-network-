@@ -5,7 +5,7 @@
 // excise on the shelf price, then sales + cannabis ROTs on shelf + excise).
 // Product type decides the excise tier; if we can't tell the type, no number.
 
-import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, storeRates, type ThcTier, type CityTaxRates } from "./taxRates";
+import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, storeRates, TAX_RATES_LAST_UPDATED, type ThcTier, type CityTaxRates } from "./taxRates";
 
 export type PriceParse = { price: number; qty: number; each: number | null; kind: "flower" | "vape" | "concentrate" | "edible" | "preroll" | null; label: string };
 
@@ -176,6 +176,56 @@ const money2 = (n: number) => `$${n.toFixed(2)}`;
 export function payShareText(ps: PayShare): string {
   const amt = ps.low === ps.high ? money2(ps.low) : `${money2(ps.low)}–${money2(ps.high)}`;
   return `$10 tag → ${amt} out the door`;
+}
+
+/** The pieces of an out-the-door tag: the big number and a short note.
+ *  Priced deal: "$17.18" (note "$8.59 each" for multi-buys, else "tax in").
+ *  Percent deal: "$7.16" / "per $10 tag" (a range when the type is unknown).
+ *  null when we'd have to guess. */
+export type OtdParts = { value: string; note: string; kind: "total" | "per10"; city: string };
+
+export function otdParts(d: PctDealLike, cityOverride?: string | null): OtdParts | null {
+  const o = otdFor(d, cityOverride);
+  if (o) return { value: usd(o.total), note: o.each ? `${usd(o.each)} each` : "tax in", kind: "total", city: o.city };
+  const ps = payShareFor(d, cityOverride);
+  if (!ps) return null;
+  const value = ps.low === ps.high ? money2(ps.low) : `${money2(ps.low)}–${money2(ps.high)}`;
+  return { value, note: "per $10 tag", kind: "per10", city: ps.city };
+}
+
+/** The Out-the-Door Price for machines (open feed, AI data server), Dec 27,
+ *  2026. Same numbers and words as the site's tag. Priced deals keep the
+ *  original keys (line, shelf_price, quantity, total, each, tax). null when
+ *  we'd have to guess. */
+export type OtdJson = {
+  name: "Out-the-Door Price";
+  kind: "total" | "per_10_tag";
+  line: string;
+  city: string;
+  shelf_price?: number; quantity?: number; total?: number; each?: number | null; tax?: number;
+  discount_percent?: number; per_10_tag_low?: number; per_10_tag_high?: number; product_type_known?: boolean;
+  tax_rates_checked: string;
+  how_it_works: string;
+};
+
+export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string | null): OtdJson | null {
+  const base = { name: "Out-the-Door Price" as const, tax_rates_checked: TAX_RATES_LAST_UPDATED, how_it_works: `${siteUrl}/out-the-door` };
+  const o = otdFor(d, cityOverride);
+  if (o) {
+    return {
+      ...base, kind: "total", city: o.city,
+      line: `About ${usd(o.total)} out the door in ${o.city}${o.each ? ` (${usd(o.each)} each)` : ""}, including ${Math.round(o.rate * 1000) / 10}% tax`,
+      shelf_price: o.shelf, quantity: o.qty, total: o.total, each: o.each, tax: o.tax,
+    };
+  }
+  const ps = payShareFor(d, cityOverride);
+  if (!ps) return null;
+  const amt = ps.low === ps.high ? money2(ps.low) : `${money2(ps.low)} to ${money2(ps.high)}`;
+  return {
+    ...base, kind: "per_10_tag", city: ps.city,
+    line: `Each $10 on the tag rings up about ${amt} at the register in ${ps.city}, after ${Math.round(ps.pct)}% off and Illinois and local tax${ps.tier ? "" : " (a range: the product type isn't stated)"}`,
+    discount_percent: ps.pct, per_10_tag_low: ps.low, per_10_tag_high: ps.high, product_type_known: !!ps.tier,
+  };
 }
 
 /** One short out-the-door line for any deal card: the real total when the deal

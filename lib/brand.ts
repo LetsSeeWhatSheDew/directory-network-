@@ -20,6 +20,16 @@ export const brand = {
   //   Matthew asked for the site to look "more coherent/fluid/branded"; "tint" is one word away.
   // Change this one word to switch every deal card on the site.
   storeCardStyle: "mark" as "tint" | "full" | "mark",
+  // The Out-the-Door Price as a named PuffPrice feature (Dec 27, 2026; Matthew:
+  // "make this feel like a feature that we're providing"). Every tax-in number on
+  // the site wears the same tag (OtdTag in app/components/gold/Kit.tsx) and links
+  // back to its home page. Rename here and it changes everywhere.
+  otd: {
+    name: "Out-the-Door Price",
+    tag: "Out the door",
+    promise: "What you actually pay at the counter, tax in.",
+    href: "/out-the-door",
+  },
   description:
     "Central Illinois cannabis deal finder. Live dispensary deals across Peoria, Bloomington-Normal, Champaign-Urbana, Springfield, and the rest of Central IL — all in one place.",
 } as const;

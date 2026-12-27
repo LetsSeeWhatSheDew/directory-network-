@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { brand } from "@/lib/brand";
 import { REGION_CITIES } from "@/lib/waysToBuy";
 import { capPerStore, STORE_CAP } from "@/lib/storeCap";
+import { otdJson } from "@/lib/otd";
 
 export const revalidate = 900;
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -31,12 +32,19 @@ export async function GET() {
       discount_type: d.discount_type ?? null,
       category: d.category ?? null,
       verified_at: d.verified_at ?? null,
+      // The Out-the-Door Price (Dec 27, 2026): what it costs at the register, tax in. null = we'd have to guess.
+      out_the_door: otdJson({
+        deal_title: (d.deal_title as string) ?? null, category: (d.category as string) ?? null, city: (d.city as string) ?? null,
+        discount_unit: (d.discount_unit as string) ?? null, discount_type: (d.discount_type as string) ?? null,
+        discount_value: (d.discount_value as number) ?? null, listing_slug: ((d.listing_slug || d.slug) as string) ?? null,
+      }, brand.url),
       url: `${brand.url}/dispensary/${d.slug || d.listing_slug}`,
     }));
   return NextResponse.json(
     {
       source: "PuffPrice",
       about: `${brand.url}/how-we-rank`,
+      out_the_door_about: `${brand.url}/out-the-door`,
       license: "Free to cite with a link to puffprice.com",
       region: "Central Illinois",
       generated_at: new Date().toISOString(),
