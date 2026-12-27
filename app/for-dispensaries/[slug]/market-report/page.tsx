@@ -375,6 +375,9 @@ const CSS = `
   font-family:var(--mr-sans),system-ui,sans-serif;color:var(--ink);background:#E9E5DC;padding:24px 0 48px;min-height:100vh}
 .mr-screen{max-width:8.5in;margin:0 auto 14px;font-size:13px;color:#555;text-align:center}
 .mr-page{width:8.5in;height:11in;box-sizing:border-box;margin:0 auto 24px;background:var(--paper);padding:.55in .6in .45in;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 40px rgba(0,0,0,.10);position:relative;overflow:hidden}
+.mr-page::before,.mr-page::after{content:"";position:absolute;bottom:.14in;width:.5in;height:.5in;background:url(/brand/mascot/icons/flourish.webp) center/contain no-repeat;opacity:.55;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mr-page::before{left:.14in;transform:scaleY(-1)}
+.mr-page::after{right:.14in;transform:scale(-1,-1)}
 .mr-top{display:flex;justify-content:space-between;align-items:center;font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:#D9AC4F;background:#10291C;border-bottom:4px double #D9AC4F;padding:.1in .16in;border-radius:6px 6px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mr-word{display:inline-flex;align-items:center;gap:8px;color:#F4EAD5;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:700;letter-spacing:-.01em;text-transform:none;font-size:15pt}
 .mr-word img{width:26px;height:26px;display:inline-block}

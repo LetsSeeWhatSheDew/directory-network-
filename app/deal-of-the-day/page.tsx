@@ -122,6 +122,7 @@ export default async function DealOfTheDayPage() {
 
   return (
     <GuideShell
+      spot="ribbon"
       crumbs={[{ href: "/deals/all", label: "Deals" }]}
       eyebrow={`Deal of the day · ${todayLabel()}`}
       title="Today's biggest real saving"

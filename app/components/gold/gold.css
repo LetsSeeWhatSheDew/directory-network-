@@ -673,3 +673,7 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
     100% { transform: rotate(8deg) scale(1); }
   }
 }
+/* A tiny icon in a cream medallion, for use on forest (icons sit on cream only). */
+.g-mini-medal { flex: none; border-radius: 50%; background: var(--g-cream); padding: 2px; object-fit: contain; box-shadow: 0 0 0 1.5px var(--g-gold); }
+/* The one star divider on the home page, above "Why trust it". */
+.g-divider { width: 150px; height: auto; margin: -8px auto 18px; opacity: .9; }

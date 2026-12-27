@@ -1,5 +1,6 @@
 import { stripRatingClaims } from "@/lib/ratingClaims";
 import Link from "next/link";
+import { Spot } from "../components/gold/Mascot";
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -208,6 +209,7 @@ export default async function SearchPage({
         .cdesc{font-size:.82rem;color:var(--pp-muted);font-family:var(--font-body);margin-top:6px;line-height:1.5}
         .cdeals{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
         .cdeal{font-size:.72rem;color:var(--pp-signal);background:var(--pp-best-tint);border:1px solid var(--pp-best-border);border-radius:100px;padding:2px 9px;font-family:var(--font-body)}
+        .empty-spot{margin:0 auto 10px}
         .empty{background:var(--pp-surface);border:1px solid var(--pp-border);border-radius:12px;padding:32px 20px;text-align:center}
         .empty-title{font-size:1rem;font-weight:700;margin-bottom:6px}
         .empty-sub{font-size:.85rem;color:var(--pp-muted);font-family:var(--font-body)}
@@ -231,6 +233,7 @@ export default async function SearchPage({
 
         {query && listings.length === 0 && (
           <div className="empty">
+            <Spot name="glass" size={72} className="empty-spot" />
             <div className="empty-title">No dispensaries found for &ldquo;{query}&rdquo;</div>
             <div className="empty-sub">We cover Central Illinois. Try a city like &ldquo;Peoria&rdquo; or &ldquo;Normal&rdquo;, a store name, or a product like &ldquo;vapes&rdquo;.</div>
           </div>

@@ -124,3 +124,9 @@ Uses:
 - Small touches: wink beside the footer's independence line; the seal flashes once on arrival (still for reduced motion); the priced-deal tax breakdown is a register receipt.
 
 Never: starbursts everywhere, diners or carhops, a character on every card, retro jokes next to prices, a second character on a page, colours beyond ink, cream and gold in the art. The art is still AI drafts; an illustrator redraw of the whole cast in one line weight is the next real step.
+
+### Dec 27, later: his cleaner sheets go in (Matthew: "Yes, do the new ones too")
+- **Icons:** all 21 spot icons re-cut from his clean 6×4 sheet (same hand as the cast); only the edge-connected cream is cleared, so light fills stay. `sparkle` keeps the old drawing (not on the sheet). Left out from his sheets: matchbook, leaf, bud, rolling papers, the pre-roll cone icon (the mark covers it), and the soda-jerk character (paper hat reads "diner").
+- **Tip Gal** is now the cat-eye woman (#5) from his character sheet.
+- **Icon jobs:** binoculars while we find your location; sunrise on "new since yesterday"; magnifier on search with no results; shield on the alerts promise; ribbon on Deal of the Day; down-arrow on Price Watch and the price-drop email (not on deals: we don't track a deal getting cheaper, so we don't claim it); flourish corners on the printed Market Report; one star divider on the home page, above "Why trust it". On forest, icons sit in a small cream medallion (`.g-mini-medal`).
+- **Instagram:** the "Today's biggest saving" post (`/og/social/saving`) is a cream coupon with today's host, the Out-the-Door stub and the seal; the caption adds "Out the door: …". Hosts as PNG for share images: `app/og/cast/`.

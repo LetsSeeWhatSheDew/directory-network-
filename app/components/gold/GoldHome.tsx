@@ -211,6 +211,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
 
       <section className="g-sec g-sec-paper" aria-labelledby="g-trust">
         <div className="g-wrap">
+          <Spot name="divider" size={150} className="g-divider" />
           <div className="g-sec-head">
             <div>
               <div className="g-eyebrow">Why trust it</div>

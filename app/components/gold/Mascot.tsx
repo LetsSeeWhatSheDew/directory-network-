@@ -61,6 +61,7 @@ export function Spot({ name, size = 56, className, alt = "", eager = false }: { 
  *  - Deal Guy (thumbs up): "found it".   - Dot (wink + point): "look here".
  *  - The Emcee (presenting): "introducing". - Pops (two thumbs): "checked it".
  *  - Tip Gal (finger up): tips and alerts.
+ *  Tip Gal is the cat-eye woman from Matthew's Dec 27 sheet (same hand as the rest).
  *  Only one character per page. The home hero rotates the first four by the
  *  Central Illinois date, so it changes daily and stays the same all day. */
 export const CAST = {
@@ -131,7 +132,7 @@ export function DealGuySeal() {
 export function TipGal({ tip, small, compact = false }: { tip: ReactNode; small?: ReactNode; compact?: boolean }) {
   return (
     <figure className={`g-tipgal${compact ? " g-tipgal-compact" : ""}`}>
-      <img src="/brand/mascot/tip-gal.webp" alt="The PuffPrice Tip Gal with a tip" width={479} height={419} loading="lazy" decoding="async" />
+      <img src="/brand/mascot/tip-gal.webp" alt="The PuffPrice Tip Gal with a tip" width={480} height={384} loading="lazy" decoding="async" />
       <figcaption>
         <span className="g-tipgal-say">{tip}</span>
         {small && <small>{small}</small>}

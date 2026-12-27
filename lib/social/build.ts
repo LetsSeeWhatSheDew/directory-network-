@@ -23,6 +23,7 @@ import type { RegionStore, FeatureRow } from "../waysToBuy";
 import type { DayCity, IndexDay } from "../dealIndex";
 import type { CheapestData, CityData, DealLine, DriveThruData, IndexData, SavingData } from "./types";
 import { asOfLabel, dayAsOfLabel } from "./time";
+import { otdParts } from "../otd";
 
 export type SocialDeal = ExDeal & { verified_at?: string | null; expires_at?: string | null };
 
@@ -54,6 +55,10 @@ export function dealLine(d: SocialDeal): DealLine {
     product: productOf({ ...d, deal_title: title }),
     store: storeName(d),
     city: String(d.city || ""),
+    otd: (() => {
+      const o = otdParts(d);
+      return o ? { value: o.value, note: o.note } : null;
+    })(),
   };
 }
 

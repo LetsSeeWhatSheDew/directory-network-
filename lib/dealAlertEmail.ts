@@ -28,13 +28,14 @@ export function alertsFrom(): string {
   return process.env.ALERTS_FROM || `${brand.name} <alerts@puffprice.com>`;
 }
 
-function shell(opts: { eyebrow: string; title: string; lede: string; body: string; footer: string }): string {
+function shell(opts: { eyebrow: string; title: string; lede: string; body: string; footer: string; art?: string }): string {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>
 <body style="margin:0;background:${C.paper}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${C.card};border:1px solid ${C.line};border-radius:20px;overflow:hidden">
   ${mastheadRow(opts.eyebrow.replace(`${brand.name} · `, ""))}
   <tr><td style="background:#FBF5E8;padding:22px 24px 18px;font-family:${SANS}">
+    ${opts.art ? `<img src="${brand.url}/brand/email/${opts.art}" width="64" height="64" alt="" align="right" style="border:0;margin:0 0 6px 12px">` : ""}
     <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${C.green}">${esc(opts.eyebrow)}</div>
     <div style="font-family:${SERIF};font-size:28px;line-height:1.15;color:${C.ink};margin-top:6px">${esc(opts.title)}</div>
     <div style="font-size:14px;line-height:1.5;color:${C.body};margin-top:8px">${opts.lede}</div>
@@ -189,6 +190,7 @@ export function renderPriceDropEmail(o: { drops: PriceDrop[]; unsubscribeAllUrl:
   const html = shell({
     eyebrow: `${brand.name} · ${o.dayLabel}`,
     title: o.drops.length === 1 ? "It dropped." : "A few prices dropped.",
+    art: "drop.png",
     lede: "Menu prices change during the day, so check the store's menu before you go. The counter has the final word.",
     body: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${o.drops.map(row).join("")}</table>`,
     footer: `${FOOT_21}<br><br>You asked us to watch these prices at puffprice.com. ${stops} · <a href="${o.unsubscribeAllUrl}" style="color:${C.muted}">Unsubscribe from all ${brand.name} email</a>`,

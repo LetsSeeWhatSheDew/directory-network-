@@ -59,7 +59,7 @@ export function savingCaption(d: SavingData): string | null {
   }
   const x = d.deal;
   return [
-    `Today's biggest everyday saving in Central Illinois: ${x.saving} off ${inline(x.product)}, at ${x.store} in ${x.city}.`,
+    `Today's biggest everyday saving in Central Illinois: ${x.saving} off ${inline(x.product)}, at ${x.store} in ${x.city}.${x.otd ? ` Out the door: ${x.otd.value} ${x.otd.note}.` : ""}`,
     `It's one of ${plural(d.live, "deal")} live across ${plural(d.stores, "store")} this morning, each checked on the store's own website. Nobody pays us to rank, and the counter always has the final word.`,
     footer(d.asOf, hashtags([x.city])),
   ].join("\n\n");

@@ -73,9 +73,18 @@ describe("today's biggest saving", () => {
     const d = buildSaving(FIXTURE_DEALS, FIXTURE_NOW);
     const c = savingCaption(d)!;
     if (d.status !== "ok") throw new Error("expected ok");
-    const allowed = new Set([d.deal.saving, String(d.live), String(d.stores)]);
+    const otdNums = d.deal.otd ? numbersIn(`${d.deal.otd.value} ${d.deal.otd.note}`) : [];
+    const allowed = new Set([d.deal.saving, String(d.live), String(d.stores), ...otdNums]);
     for (const n of numbersIn(c)) assert.ok(allowed.has(n), `unexpected number ${n} in: ${c}`);
     assert.match(c, /35% off all house flower, at Riverfront Dispensary in Peoria/);
+  });
+
+  test("the post carries the Out-the-Door Price, same words as the site's tag (Dec 27, 2026)", () => {
+    const d = buildSaving(FIXTURE_DEALS, FIXTURE_NOW);
+    if (d.status !== "ok") throw new Error("expected ok");
+    assert.ok(d.deal.otd, "a percent deal in Peoria has an Out-the-Door Price");
+    assert.match(d.deal.otd!.note, /per \$10 tag|tax in|each/);
+    assert.ok(savingCaption(d)!.includes(`Out the door: ${d.deal.otd!.value} ${d.deal.otd!.note}.`), savingCaption(d)!);
   });
 
   test("unreadable data → no caption, no number", () => {

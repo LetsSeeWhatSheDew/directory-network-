@@ -467,7 +467,13 @@ export default function LocationAware() {
   }
 
   if (busy && !loc) {
-    return <div style={detectingStyle}>Detecting location…</div>;
+    return (
+      <div style={{ ...detectingStyle, alignItems: "center", gap: 8 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative icon */}
+        <img src="/brand/mascot/icons/binoculars.webp" alt="" aria-hidden="true" width={26} height={26} className="g-mini-medal" />
+        Looking for deals near you…
+      </div>
+    );
   }
 
   if (!loc) return null;

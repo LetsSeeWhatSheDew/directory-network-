@@ -46,6 +46,7 @@ export default async function PriceWatchPage({ searchParams }: { searchParams: P
 
   return (
     <GuideShell
+      spot="arrow"
       crumbs={[{ href: "/cheapest", label: "Cheapest today" }]}
       eyebrow="Price watch"
       title="Tell me when it drops"

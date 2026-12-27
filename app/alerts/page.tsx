@@ -103,6 +103,7 @@ export default async function AlertsPage() {
         .tier-price-period{font-size:.85rem;color:var(--pp-muted);font-family:var(--font-body)}
         .tier-anchor{font-size:.82rem;color:var(--pp-muted);font-family:var(--font-body);line-height:1.5}
         .tier-anchor strong{color:var(--pp-signal);font-weight:700}
+        .tier-shield{float:left;margin:0 8px 2px 0}
         .tier-headline{font-size:.95rem;font-weight:600;color:var(--pp-body);font-family:var(--font-body);line-height:1.5}
         ul.tier-features{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
         ul.tier-features li{display:flex;gap:8px;align-items:flex-start;font-size:.86rem;color:var(--pp-body);font-family:var(--font-body);line-height:1.5}
@@ -142,7 +143,9 @@ export default async function AlertsPage() {
             <span className="tier-price-big">$0</span>
             <span className="tier-price-period">forever</span>
           </div>
-          <p className="tier-anchor">No account, no friction, forever. Actually free, not a trial. Nobody pays to see deals, and nobody pays to rank.</p>
+          <p className="tier-anchor">
+            <Spot name="shield" size={34} className="tier-shield" />
+            No account, no friction, forever. Actually free, not a trial. Nobody pays to see deals, and nobody pays to rank.</p>
           <ul className="tier-features">
             {FREE_FEATURES.map((f) => (
               <li key={f}><span className="check">✓</span>{f}</li>

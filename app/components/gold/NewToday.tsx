@@ -40,7 +40,8 @@ export function NewTodayCount({ deals, show = 6 }: { deals: GoldDeal[]; show?: n
   return (
     <details className="g-new">
       <summary>
-        <span className="g-new-dot" aria-hidden="true" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative icon */}
+        <img src="/brand/mascot/icons/sunrise.webp" alt="" aria-hidden="true" width={22} height={22} className="g-mini-medal" />
         <span>
           <b>{n} new</b> since yesterday
         </span>
