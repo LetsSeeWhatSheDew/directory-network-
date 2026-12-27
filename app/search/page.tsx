@@ -7,7 +7,9 @@ const SUPABASE_ANON_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300";
 
-export const dynamic = "force-dynamic";
+// Dec 27, 2026 (Vercel CPU): not force-dynamic any more. force-dynamic also
+// turned off the cache on every data read below. The page still renders per
+// search (?q=); each read is cached 15 min.
 
 type Listing = {
   id?: string;
@@ -39,7 +41,7 @@ async function searchListings(q: string): Promise<Listing[]> {
     const url = `${SUPABASE_URL}/rest/v1/master_listings?select=id,slug,name,city,address1,short_description&${orFilter(q)}&project_tag=eq.green&is_active=eq.true&limit=30`;
     const res = await fetch(url, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-      cache: "no-store",
+      next: { revalidate: 900, tags: ["deals", "listings"] },
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -61,7 +63,7 @@ async function searchListingSlugsByProduct(q: string): Promise<string[]> {
     const url = `${SUPABASE_URL}/rest/v1/deals?select=listing_slug&or=(title.ilike.*${esc}*,category.ilike.*${esc}*)&is_active=eq.true&project_tag=eq.green&limit=100`;
     const res = await fetch(url, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-      cache: "no-store",
+      next: { revalidate: 900, tags: ["deals", "listings"] },
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -83,7 +85,7 @@ async function fetchListingsBySlug(slugs: string[]): Promise<Listing[]> {
     const url = `${SUPABASE_URL}/rest/v1/master_listings?select=id,slug,name,city,address1,short_description&slug=in.(${inList})&project_tag=eq.green&is_active=eq.true&limit=50`;
     const res = await fetch(url, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-      cache: "no-store",
+      next: { revalidate: 900, tags: ["deals", "listings"] },
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -100,7 +102,7 @@ async function dealsForSlugs(slugs: string[]): Promise<Record<string, Deal[]>> {
     const url = `${SUPABASE_URL}/rest/v1/deals?select=id,listing_slug,title,category,discount_value,discount_unit&listing_slug=in.(${inList})&is_active=eq.true&project_tag=eq.green&limit=100`;
     const res = await fetch(url, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-      cache: "no-store",
+      next: { revalidate: 900, tags: ["deals", "listings"] },
     });
     if (!res.ok) return {};
     const data = await res.json();

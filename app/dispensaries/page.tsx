@@ -47,7 +47,10 @@ const NOINDEX_SLUGS = [
   "lakefront-cannabis-co-chicago-il",
 ] as const;
 
-export const dynamic = "force-dynamic";
+// Dec 27, 2026 (Vercel CPU): not force-dynamic any more. force-dynamic also
+// turned off the cache on every data read below. The list is the same for
+// everyone, so the page is built once and refreshed every 15 min.
+export const revalidate = 900;
 
 type Listing = {
   slug: string;
@@ -73,7 +76,7 @@ async function getListings(): Promise<Listing[]> {
   const url = `${SUPABASE_URL}/rest/v1/master_listings?select=*&state=eq.IL&project_tag=eq.green&is_active=eq.true&slug=not.is.null&city=in.${encodeURIComponent(CIL_CITY_IN_LIST)}&order=city.asc&limit=500`;
   const res = await fetch(url, {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-    cache: "no-store",
+    next: { revalidate: 900, tags: ["listings"] },
   });
   if (!res.ok) {
     console.error("[dispensaries] master_listings fetch failed:", res.status, await res.text().catch(() => ""));
@@ -94,7 +97,7 @@ async function getActiveDealSlugs(): Promise<Map<string, number>> {
   const url = `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=listing_slug&limit=1000`;
   const res = await fetch(url, {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-    cache: "no-store",
+    next: { revalidate: 900, tags: ["listings"] },
   });
   if (!res.ok) return new Map();
   const data = (await res.json()) as DealRow[];

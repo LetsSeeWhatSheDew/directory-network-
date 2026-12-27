@@ -39,3 +39,12 @@ typecheck OK · unit 279/279 · lint ratchet OK · build:fixtures OK · e2e 428 
   reads `?city=`. Next candidates if CPU stays high.
 - Crawlers: robots.ts welcomes every AI crawler (Zone 4). Blocking training-only crawlers would cut
   load but is a business call.
+
+## Part 2 (same day): the last three always-fresh pages
+- `/deals/[category]`, `/search`: dropped `force-dynamic` (it also forced every data read on the
+  page uncached, including the trend and listing reads that had their own cache times). Both
+  still render per visit (they read `?city=` + the location cookie, or `?q=`); their reads are now
+  cached 15 min. The deals view read is ~420 KB, under Vercel's 2 MB per-item cache limit.
+- `/dispensaries`: same list for everyone, now built once and refreshed every 15 min (`○ 15m`).
+- Checks: typecheck, unit 279/279, lint, build:fixtures, e2e 428 passed / 10 skipped, perf OK
+  (home 92, Peoria 94).

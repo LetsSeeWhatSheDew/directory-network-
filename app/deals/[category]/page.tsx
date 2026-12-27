@@ -133,7 +133,7 @@ async function getDeals(category: string, city?: string | null) {
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
-        cache: "no-store",
+        next: { revalidate: 900, tags: ["deals"] },
       }
     );
 
@@ -183,7 +183,7 @@ async function getDeals(category: string, city?: string | null) {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
-      cache: "no-store",
+      next: { revalidate: 900, tags: ["deals"] },
     }
   );
 
@@ -357,7 +357,9 @@ export async function generateMetadata({
   };
 }
 
-export const dynamic = "force-dynamic"; // Force SSR, never cache
+// Dec 27, 2026 (Vercel CPU): not force-dynamic any more. force-dynamic also
+// turned off the cache on every data read below. The page still renders per visit
+// (it reads ?city= and the location cookie); the deal list is cached 15 min.
 
 function buildItemListSchema(deals: Deal[], categoryLabel: string, category: string) {
   // Plain list items, not Product: most deals are "% off" with no single
