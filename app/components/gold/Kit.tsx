@@ -79,10 +79,7 @@ export function artCategory(d: KitDeal): string | null {
  *  that store's own coupon (Nov 29). Nothing when we have no logo. */
 function brandOf(deal: KitDeal) {
   const b = storeBrand(deal.slug || deal.listing_slug);
-  if (!b) return null;
-  // A leaf-shaped logo never shows (lib/storeLogos LEAF_SHAPED): colour only, no mark.
-  const showMark = !b.leafShaped;
-  return { b, showMark, style: { "--brand": b.color, ...(showMark ? { "--brand-mark": `url(${b.mark})` } : {}) } as CSSProperties };
+  return b ? { b, style: { "--brand": b.color, "--brand-mark": `url(${b.mark})` } as CSSProperties } : null;
 }
 function Watermark() {
   return <span className="g-wm" aria-hidden="true" />;
@@ -125,7 +122,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
       <DealGuySeal />
       <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Best deal: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Best deal: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
-          {br?.showMark && <Watermark />}
+          {br && <Watermark />}
           <div className="g-ticket-label">
             <span>{label || (scope === "region" ? "Best everyday deal · Central IL" : scope === "widened" ? "Closest big one" : "Best everyday deal near you")}</span>
             <span>{deal.city}</span>
@@ -149,7 +146,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
         <div className="g-ticket-bot">
           <div className="g-store">
             <div>
-              <Link href={storeHref(deal)} className="g-store-name">{br?.showMark && <StoreMark />}{storeName(deal)}</Link>
+              <Link href={storeHref(deal)} className="g-store-name">{br && <StoreMark />}{storeName(deal)}</Link>
               <div className="g-meta">
                 {status ? (
                   <span className={status.isOpen ? "g-open" : "g-closed"}>
@@ -191,7 +188,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
   const br = brandOf(deal);
   return (
     <Link className={`g-mini${br ? " g-branded" : ""}`} style={br?.style} href={storeHref(deal)} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="mini_ticket">
-      {br?.showMark && <Watermark />}
+      {br && <Watermark />}
       <div className="g-mini-top">
         <div className="g-mini-save g-display">
           {isPct ? a.big.replace("%", "") : a.big}
@@ -202,7 +199,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
       <div className="g-mini-prod">{productOf(deal)}</div>
       <OtdNote deal={deal} className="g-otd-mini" />
       <div className="g-mini-store">
-        <span>{br?.showMark && <StoreMark />}{storeName(deal)}</span>
+        <span>{br && <StoreMark />}{storeName(deal)}</span>
         <span>{ml || deal.city}</span>
       </div>
     </Link>
@@ -315,11 +312,10 @@ export function StoreDeals({ deals, show = 3, cityParam, art = true }: { deals: 
           <div key={slug} className={`g-group${br ? " g-branded" : ""}`} style={br?.style}>
             <div className="g-group-head">
               <Link href={href} className="g-group-name">
-                {br?.showMark && (
+                {br && (
                   // eslint-disable-next-line @next/next/no-img-element -- 2–5 KB square webp, already sized
                   <img className="g-group-logo" src={br.b.logo} alt="" width={30} height={30} loading="lazy" decoding="async" />
                 )}
-                {br?.showMark && <StoreMark />}
                 {storeName(list[0])}
               </Link>
               <span className="g-group-n">{list.length} deal{list.length === 1 ? "" : "s"}</span>

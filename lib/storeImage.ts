@@ -4,9 +4,9 @@
 // key rendered into page HTML). Never hand those to the browser: route
 // them through /api/store-photo/[slug], which resolves the photo
 // server-side and 302s to Google's key-free photo CDN URL.
-// Since Dec 27, 2026 only our own files in public/logos are shown (see storeImageUrl).
+// Direct image URLs (a store's own logo on its site) pass through.
 
-import { storeBrand } from "./storeLogos";
+import { storeLogo } from "./storeLogos";
 
 export function isPlacesPhoto(url: string | null | undefined): boolean {
   return !!url && /places\.googleapis\.com\/v1\/places\/[^/]+\/photos\//.test(url);
@@ -16,14 +16,17 @@ export function storeImageUrl(
   logoUrl: string | null | undefined,
   slug: string | null | undefined
 ): string | null {
-  // Dec 27, 2026: only our own checked logo files (public/logos, lib/storeLogos),
-  // so every store looks the same and nothing unvetted shows. Leaf-shaped logos
-  // (nuEra, Ascend, Bloom) and stores with no file get their initials instead:
-  // PuffPrice shows no leaf pictures (410 ILCS 705/55-20(a)(6)). logoUrl from the
-  // database (outside hot-links, old Places photos) is no longer shown.
-  void logoUrl;
-  const b = storeBrand(slug);
-  return b && !b.leafShaped ? b.logo : null;
+  // The store's own logo, as before Dec 27, 2026 (Matthew: "I want their logos
+  // back the way that we had them"). When the database has no usable logo, our
+  // own copy of the store's logo (public/logos) fills in instead of initials.
+  const local = storeLogo(slug);
+  if (!logoUrl) return local;
+  // Places photos need Google Cloud billing (off as of 2026-09-23). Until
+  // NEXT_PUBLIC_PLACES_PHOTOS=1 is set, skip the request and show the
+  // monogram instead of a guaranteed 404.
+  if (isPlacesPhoto(logoUrl)) return slug && process.env.NEXT_PUBLIC_PLACES_PHOTOS === "1" ? `/api/store-photo/${encodeURIComponent(slug)}` : local;
+  if (/^https:\/\//.test(logoUrl) && !/[?&]key=/.test(logoUrl)) return logoUrl;
+  return local;
 }
 
 // "places/ChIJ…/photos/AU_…" from any stored Places URL (with or without

@@ -32,6 +32,12 @@ Matthew: "look at the visuals of the page and try to make it more coherent/fluid
 - Looked at locally on real data: home (phone and desktop), East Peoria city page, `/out-the-door`, a SHARE vape deal page (calculator: $30 tag at 50% off = $21.80 in Springfield).
 
 ## Not done / open
-- The nuEra, Ascend and Bloom stores lose their logo entirely (initials). If Matthew wants them recognisable, a text wordmark is the safe route.
 - Deal pages say "Last checked Dec 14" on some SHARE deals: that's the reader, not this change.
 - The installed `puffprice-design` skill still describes Breathe; the repo doc is the record.
+
+## Follow-up the same day: store logos back
+Matthew, after seeing nuEra, Ascend and Bloom as initials: "I want their logos back the way that we had them." Done:
+- `LEAF_SHAPED` removed; those three show like every other store again (gold mark on deal cards).
+- Store tiles (`StoreAvatar`) show each store's own full-colour logo again, as before today. `storeImageUrl` is back to the database logo first; where the database has none, our `public/logos` copy fills in (so NOXX shows its logo, not "NE").
+- Store groups on city pages show the round full-colour logo in the heading again.
+- Kept: no store colour or watermark on deal cards; the leaf pattern, leaf pin and bud photo stay removed (PuffPrice's own unused art, not store logos).

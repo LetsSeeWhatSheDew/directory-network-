@@ -16,7 +16,7 @@ export const brand = {
   // "full": the card filled with the store's colour (mock-up approved as a later option).
   // "mark" (Dec 27, 2026, now the default): our own Gold Leaf card for every store,
   //   no store colours or watermarks; the store's logo as a small gold mark beside its
-  //   name (leaf-shaped logos never show, lib/storeLogos LEAF_SHAPED). One palette site-wide.
+  //   name on deal cards. Store lists and tiles keep each store's own full-colour logo.
   //   Matthew asked for the site to look "more coherent/fluid/branded"; "tint" is one word away.
   // Change this one word to switch every deal card on the site.
   storeCardStyle: "mark" as "tint" | "full" | "mark",

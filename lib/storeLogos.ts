@@ -61,25 +61,19 @@ const COLOR: Record<string, string> = {
   trinity: "#98c540",
 };
 
-/** Store logos that are leaf shapes (nuEra's is a cannabis leaf; Ascend's and
- *  Bloom's read as leaves). PuffPrice shows no leaf pictures (410 ILCS
- *  705/55-20(a)(6); Matthew Dec 27, 2026), so these never render as a mark,
- *  watermark or badge: the store's name carries the card instead. */
-export const LEAF_SHAPED = new Set(["nuera", "ascend", "bloom"]);
-
-export type StoreBrand = { logo: string; mark: string; color: string; leafShaped: boolean };
+export type StoreBrand = { logo: string; mark: string; color: string };
 
 /** Logo, white watermark silhouette and brand color for a store, or null. */
 export function storeBrand(slug: string | null | undefined): StoreBrand | null {
   const f = slug ? BY_SLUG[slug] : undefined;
   if (!f) return null;
-  return { logo: `/logos/${f}.webp`, mark: `/logos/mark/${f}.webp`, color: COLOR[f] || "#d9ac4f", leafShaped: LEAF_SHAPED.has(f) };
+  return { logo: `/logos/${f}.webp`, mark: `/logos/mark/${f}.webp`, color: COLOR[f] || "#d9ac4f" };
 }
 
 /** "/logos/nuera.webp" for a store slug, or null when we have no logo for it. */
 export function storeLogo(slug: string | null | undefined): string | null {
   const f = slug ? BY_SLUG[slug] : undefined;
-  return f ? `/logos/${f}.webp` : null; // the file; cards check storeBrand().leafShaped before showing it
+  return f ? `/logos/${f}.webp` : null;
 }
 
 export const LOGO_SLUGS = Object.keys(BY_SLUG);

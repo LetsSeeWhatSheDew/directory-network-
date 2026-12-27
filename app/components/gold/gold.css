@@ -606,4 +606,3 @@ html[data-brand="mark"] .g-mini.g-branded:hover { background: var(--g-forest-2);
 html[data-brand="mark"] .g-ticket { box-shadow: inset 0 6px 0 var(--g-gold); }
 html[data-brand="mark"] .g-ticket.g-branded .g-ticket-top { background: none; }
 html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
-html[data-brand="mark"] .g-group-logo { display: none; }

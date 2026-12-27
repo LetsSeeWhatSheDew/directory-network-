@@ -46,7 +46,7 @@ Cards radius 22px, tiles 18px, pills full round. Gutter clamp(16px, 4.5vw, 32px)
 - **The coupon** (`HeroTicket`): the best everyday deal near you, on cream, notched and perforated, with a big number, the category picture and one "Take me there →" button. Under it: "Seen on {store}'s own site today at 6:15 AM. Nobody pays to rank." It prefers a store that's open now; when the nearby pick is closed it says so ("Closed · Opens tomorrow at 8:00 AM").
 - **Band**: every page opens on a forest band with the page's one headline.
 - **MiniTicket, DealLine, SavePill, StoreDeals, StoreCard, Faq**: lists, grouped by store, with "+N more" folding open.
-- **Store marks** (Dec 27, 2026, `lib/brand.ts` `storeCardStyle: "mark"`): every card is ours (forest, cream, gold); the store shows as its logo in one colour, gold, beside its name, and store tiles are a gold mark on forest (`StoreAvatar`). No store colours, stripes, tints or watermarks. `"tint"` (Nov 29) is one word away. Only our own logo files in `public/logos` show; outside logo links from the database don't.
+- **Store marks** (Dec 27, 2026, `lib/brand.ts` `storeCardStyle: "mark"`): every card is ours (forest, cream, gold); on deal cards the store shows as its logo in one colour, gold, beside its name; no store colours, stripes, tints or watermarks on the cards. Store lists and store tiles keep each store's own full-colour logo (Matthew, Dec 27: "I want their logos back the way that we had them"). `"tint"` (Nov 29) is one word away.
 - **Out the door** (Dec 27, 2026, `lib/otd.ts`): every deal card says what it costs at the register, quiet, under the saving (gold-ink on cream, gold-hi on forest). A deal that states a price shows the real total ("$17.18 out the door"); a percent deal shows what a $10 tag rings up ("$10 tag → $7.16 out the door"), a range when the product type is unknown; "up to" and dollars-off deals show nothing. The deal page adds a tag-price calculator. Never a guessed price. Tax table: `lib/taxRates.ts`, checked every quarter (a test fails 30 days after the review date).
 - **Category pictures** (`Art.tsx`): flower, vapes, edibles, "Dabs & wax", pre-rolls and others, hand-drawn in code. One per card.
 
@@ -57,7 +57,7 @@ Warm, plain and a little wry, for someone standing in a parking lot. "Best Bud F
 - "Nobody pays to rank." Stores can buy a market report; nobody can buy a spot.
 
 ## No weed pictures (locked in Dec 27, 2026)
-No leaf, bud, plant, smoke, lighter or matches anywhere the site serves: art, logos, patterns, photos. Store logos shaped like leaves (nuEra, Ascend, Bloom; `lib/storeLogos.ts` `LEAF_SHAPED`) never show; those stores get their initials. `tests/unit/brandRules.test.ts` fails on a served file named or drawn that way. Flower is the jar it's sold in.
+No leaf, bud, plant, smoke, lighter or matches in PuffPrice's own art, patterns or photos. Stores' own logos are theirs and show as they are, nuEra's leaf included (Matthew, Dec 27). `tests/unit/brandRules.test.ts` fails on a served file of ours named or drawn that way. Flower is the jar it's sold in.
 
 ## Social and print
 The flyers set the look: forest field, one big gold mark (the leaf on the Nov 10 flyers is retired), cream type, a QR code with its own `utm_campaign`. No product photos, no consumption.

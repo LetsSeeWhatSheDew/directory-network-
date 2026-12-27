@@ -5,9 +5,11 @@ import { join } from "node:path";
 import { brand } from "../../lib/brand";
 
 // Gold Leaf brand rules, locked in (Dec 27, 2026; Matthew: "lock ALL OF THIS in").
-// 1. No weed, leaf, bud or smoke pictures anywhere the site serves. Illinois
+// 1. No weed, leaf, bud or smoke pictures in PuffPrice's own art. Illinois
 //    bars leaf images in cannabis ads (410 ILCS 705/55-20(a)(6)); the mark is
 //    an unlit pre-roll (Dec 12) and the mascot art has no leaf, bud or smoke (Dec 14).
+//    Stores' own logos are theirs and stay as they are (nuEra's included;
+//    Matthew Dec 27: "I want their logos back the way that we had them").
 // 2. Cards stay on the Gold Leaf palette: the store-card switch only takes the
 //    three approved values.
 // 3. No monospace on the page: --font-mono ends up as Instrument Sans.
@@ -66,11 +68,13 @@ test("the last --font-mono on :root is Instrument Sans (no monospace prices)", (
   assert.match(all[all.length - 1], /Instrument Sans|--font-body-loaded/);
 });
 
-test("leaf-shaped store logos never render (nuEra, Ascend, Bloom)", async () => {
-  const { storeBrand, LEAF_SHAPED } = await import("../../lib/storeLogos");
-  for (const f of ["nuera", "ascend", "bloom"]) assert.ok(LEAF_SHAPED.has(f), f);
-  assert.equal(storeBrand("nuera-east-peoria")?.leafShaped, true);
-  assert.equal(storeBrand("noxx-east-peoria")?.leafShaped, false);
+test("every store with a logo file shows it (Matthew Dec 27: logos back the way we had them)", async () => {
+  const { storeBrand } = await import("../../lib/storeLogos");
+  const { storeImageUrl } = await import("../../lib/storeImage");
+  for (const slug of ["nuera-east-peoria", "ascend-cannabis-horizon-drive", "beyond-hello-peoria", "noxx-east-peoria"]) {
+    assert.ok(storeBrand(slug), slug);
+    assert.ok(storeImageUrl(null, slug), `${slug} tile has no logo`);
+  }
   const kit = readFileSync(join(ROOT, "app/components/gold/Kit.tsx"), "utf8");
-  assert.doesNotMatch(kit, /\{br && <(Watermark|StoreMark)/, "Kit.tsx draws a store mark without checking showMark");
+  assert.match(kit, /g-group-logo/, "store groups lost their logo");
 });
