@@ -29,7 +29,7 @@ Live at puffprice.com.
 
 ## Update 2026-12-27
 - **Out the door on every deal (Matthew, "Urgent, 10 hours").** Priced deals show the real total; percent deals show what a $10 tag rings up (`lib/otd.ts` `payShareFor` / `otdShort`, `OtdNote` in Kit, `OtdLine`); the deal page has a tag-price calculator (`app/components/OtdCalc.tsx`); `/out-the-door` lists percent deals too. "Buy 3, get 1 for $0.05" is no longer read as a price. Tax table checked against IDOR bulletins FY 2027-06 and FY 2027-14 (no changes for our cities); next review 2027-03-01, and `tests/unit/taxFreshness.test.ts` fails 30 days after it.
-- **One palette on cards:** `storeCardStyle` is now `"mark"`: no store colours or watermarks on deal cards, a small gold store mark by the name. Store lists and tiles keep each store's full-colour logo; a store with no logo in the database uses our `public/logos` copy instead of initials.
+- **Store cards back to `"tint"`** (Matthew: "I want their logos back the way that we had them"): each deal card in the store's colour with its logo watermark, as on Nov 29. `"mark"` (gold marks, no store colour) stays available as one word. Store lists and tiles keep each store's full-colour logo; a store with no logo in the database uses our `public/logos` copy instead of initials.
 - **No weed pictures in our own art, locked in:** leaf-pattern, leaf pin mark and a bud photo removed from `public/`. Stores' own logos stay as they are, nuEra's leaf included (Matthew: "I want their logos back the way that we had them"). `tests/unit/brandRules.test.ts`.
 - Report: `docs/session-reports/2026-12-27-code-otd-and-look.md`.
 
