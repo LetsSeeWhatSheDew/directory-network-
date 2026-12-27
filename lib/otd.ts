@@ -180,17 +180,15 @@ export function payShareText(ps: PayShare): string {
 
 /** The pieces of an out-the-door tag: the big number and a short note.
  *  Priced deal: "$17.18" (note "$8.59 each" for multi-buys, else "tax in").
- *  Percent deal: "$7.16" / "per $10 tag" (a range when the type is unknown).
+ *  Percent deal: null (no price posted, so no total; Dec 27, 2026).
  *  null when we'd have to guess. */
-export type OtdParts = { value: string; note: string; kind: "total" | "per10"; city: string };
+export type OtdParts = { value: string; note: string; kind: "total"; city: string };
 
 export function otdParts(d: PctDealLike, cityOverride?: string | null): OtdParts | null {
   const o = otdFor(d, cityOverride);
   if (o) return { value: usd(o.total), note: o.each ? `${usd(o.each)} each` : "tax in", kind: "total", city: o.city };
-  const ps = payShareFor(d, cityOverride);
-  if (!ps) return null;
-  const value = ps.low === ps.high ? money2(ps.low) : `${money2(ps.low)}–${money2(ps.high)}`;
-  return { value, note: "per $10 tag", kind: "per10", city: ps.city };
+  // Percent deals post no price: no tag (Matthew Dec 27: "Real Totals please - keep it simple").
+  return null;
 }
 
 /** The Out-the-Door Price for machines (open feed, AI data server), Dec 27,
@@ -229,12 +227,11 @@ export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string |
 }
 
 /** One short out-the-door line for any deal card: the real total when the deal
- *  states a price, the $10-tag line for a percent deal, else null. */
+ *  states a price, else null (percent deals post no price). */
 export function otdShort(d: PctDealLike, cityOverride?: string | null): string | null {
   const o = otdFor(d, cityOverride);
   if (o) return o.each ? `${usd(o.total)} out the door · ${usd(o.each)} each` : `${usd(o.total)} out the door`;
-  const ps = payShareFor(d, cityOverride);
-  return ps ? payShareText(ps) : null;
+  return null;
 }
 
 export function usd(n: number): string {

@@ -9,6 +9,7 @@ import { Band } from "../components/gold/Kit";
 import { TipGal, Spot } from "../components/gold/Mascot";
 
 import { brand } from "@/lib/brand";
+import PushToggle from "./PushToggle";
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
   "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -95,6 +96,7 @@ export default async function AlertsPage() {
         .hero-count b{font-family:var(--font-mono);font-weight:500;color:var(--pp-ink)}
 
         .tiers{max-width:560px;margin:0 auto;padding:48px 20px 24px;display:grid;gap:18px}
+        .push-box{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.push-city{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem}.push-city select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--pp-border);background:var(--pp-surface);color:inherit}.push-msg{margin:0;font-size:.92rem;line-height:1.45;flex-basis:100%}
         .tier{background:var(--pp-surface);border:1px solid var(--pp-border);border-radius:16px;padding:28px 26px;display:flex;flex-direction:column;gap:14px;position:relative}
         .tier-eyebrow{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pp-signal);font-family:var(--font-body)}
         .tier-name{font-size:1.35rem;font-weight:700;letter-spacing:-.02em;font-family:var(--font-body);line-height:1.1}
@@ -155,6 +157,15 @@ export default async function AlertsPage() {
           <div style={{ fontWeight: 700, fontSize: ".9rem" }}>Get the Monday report</div>
           <WeeklySignup tone="light" />
           <Link href="/this-week" style={{ fontSize: ".85rem", color: "var(--pp-signal-ink)" }}>See this week&apos;s report →</Link>
+        </article>
+        {/* Phone alerts (web push), Dec 27, 2026. Texts aren't possible: carriers bar cannabis SMS. */}
+        <article className="tier">
+          <Spot name="sunrise" size={64} className="tier-spot" />
+          <div className="tier-eyebrow">Free · on your phone</div>
+          <div className="tier-name">Ping my phone</div>
+          <p className="tier-anchor">When today&apos;s best deal near you is a new one, your phone gets one notification. Once a day at most, around 10 AM. No account, no phone number, off in one tap.</p>
+          <div style={{ flex: 1 }} />
+          <PushToggle />
         </article>
       </section>
 

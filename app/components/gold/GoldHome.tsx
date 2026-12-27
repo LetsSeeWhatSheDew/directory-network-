@@ -206,9 +206,9 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           <div className="g-alert">
             <div>
               <TipGal compact tip="Psst. I'll send you the good ones." />
-              <div className="g-eyebrow">Free. Email only.</div>
+              <div className="g-eyebrow">Free. No account.</div>
               <h2 id="g-alert" className="g-display">Your town&rsquo;s best deals, <span className="g-italic g-gold-text">every Monday.</span></h2>
-              <p>One email a week. Unsubscribe in one tap.</p>
+              <p>One email a week. Unsubscribe in one tap. Rather a ping on your phone? <Link href="/alerts">Turn on phone alerts</Link>.</p>
             </div>
             <GoldSignup defaultCity={city} />
           </div>

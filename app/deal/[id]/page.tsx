@@ -611,19 +611,13 @@ export default async function DealPage({
           {payShare && dealRates && (
             <div className="otd-box" id="out-the-door">
               <div className="otd-head">{brand.otd.name} · {payShare.city}</div>
-              <OtdTag size="md" value={payShare.low === payShare.high ? usd(payShare.low) : `${usd(payShare.low)}–${usd(payShare.high)}`} note="per $10 tag" />
               <p className="otd-big">
-                That&rsquo;s what a $10 tag rings up here, after the deal and the tax.
-              </p>
-              <p className="otd-note">
-                {Math.round(payShare.pct)}% off, then Illinois and {payShare.city} tax on what you pay
-                {payShare.tier
-                  ? ` (${pctLabel(payShare.taxLow)} on ${payShare.tier === "flower" ? "flower and pre-rolls" : payShare.tier === "edible" ? "edibles" : "vapes and concentrates"})`
-                  : ` (${pctLabel(payShare.taxLow)} on flower up to ${pctLabel(payShare.taxHigh)} on vapes, depending on what you pick)`}
-                . Medical patients pay 1% state tax instead.{" "}
-                <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
+                The store didn&rsquo;t post a price. Type the one on the shelf and we&rsquo;ll show your real total, deal and tax in.
               </p>
               <OtdCalc rates={dealRates} pct={payShare.pct} tier={payShare.tier} />
+              <p className="otd-note">
+                Medical patients pay 1% state tax instead. <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
+              </p>
             </div>
           )}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px", margin: "0 0 10px" }}>

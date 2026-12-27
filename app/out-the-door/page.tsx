@@ -8,7 +8,7 @@ import GuideShell from "../components/GuideShell";
 import OtdCityCalc from "../components/OtdCityCalc";
 import { OtdTag } from "../components/gold/Kit";
 import { brand } from "../../lib/brand";
-import { otdFor, usd, cityTaxRates, KIND_LABEL, payShareFor, type Otd, type PayShare } from "../../lib/otd";
+import { otdFor, usd, cityTaxRates, KIND_LABEL, type Otd } from "../../lib/otd";
 import { CITY_TAX_RATES, calculateOutTheDoor, TAX_RATES_LAST_UPDATED } from "../../lib/taxRates";
 import { storeName, cleanDealTitle } from "../../lib/exhale";
 import { capPerStore, STORE_CAP } from "../../lib/storeCap";
@@ -47,23 +47,11 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 export default async function OutTheDoorPage() {
   const deals = await getDeals();
   const priced: { d: Row; o: Otd }[] = [];
-  const pctDeals: { d: Row; ps: PayShare }[] = [];
   for (const raw of deals) {
     const d = { ...raw, deal_title: cleanDealTitle(raw.deal_title) };
     const o = otdFor(d);
     if (o) priced.push({ d, o });
-    else {
-      const ps = payShareFor(d);
-      if (ps && ps.tier) pctDeals.push({ d, ps });
-    }
   }
-  // Percent deals with a known product type: cheapest at the register first,
-  // two per store so one long specials page can't fill the list.
-  const pctTop = capPerStore(
-    pctDeals.sort((a, b) => a.ps.low - b.ps.low),
-    2,
-    (x) => String(x.d.listing_slug || x.d.slug || "").toLowerCase()
-  ).kept.slice(0, 12);
   const groups = (["flower", "preroll", "vape", "concentrate", "edible"] as const)
     .map((k) => {
       const sorted = priced.filter((x) => x.o.kind === k).sort((a, b) => (a.o.each ?? a.o.total) - (b.o.each ?? b.o.total));
@@ -161,8 +149,7 @@ export default async function OutTheDoorPage() {
         </ol>
         <div className="otp-samples" aria-label="How the tag reads">
           <div><OtdTag value="$17.18" note="tax in" /><span>A deal with a price: the total at the counter.</span></div>
-          <div><OtdTag value="$7.16" note="per $10 tag" /><span>A percent-off deal: what each $10 on the tag rings up.</span></div>
-          <div><OtdTag value="$3.84–$4.36" note="per $10 tag" /><span>A storewide sale: a range, because flower, vapes and edibles are taxed differently.</span></div>
+          <div><span>A percent-off deal with no price posted gets no tag. Its deal page has a box: type the shelf price, see your real total.</span></div>
         </div>
       </section>
 
@@ -200,29 +187,6 @@ export default async function OutTheDoorPage() {
         ))
       )}
 
-      {pctTop.length > 0 && (
-        <section className="otp-kind" style={{ marginTop: 40 }}>
-          <h2 className="gp-h2">Percent-off deals: what a $10 tag rings up</h2>
-          <p className="gp-note">
-            Most deals are a percent off, with no price posted. Illinois taxes what you actually pay, so here&apos;s what each one
-            turns a $10 tag into at that store, tax in. Multiply by the tag: a $40 tag costs four times this.
-          </p>
-          <div className="gp-list">
-            {pctTop.map(({ d, ps }) => (
-              <Link key={d.deal_id} href={`/deal/${d.deal_id}#out-the-door`} className="otp-row">
-                <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                  <span className="otp-t">{d.deal_title}</span>
-                  <span className="otp-s">{storeName(d)}{d.city && !storeName(d).toLowerCase().includes(d.city.toLowerCase()) ? ` · ${d.city}` : ""} · {Math.round(ps.pct)}% off</span>
-                </span>
-                <span className="otp-r">
-                  <OtdTag value={usd(ps.low)} note="per $10 tag" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       <h2 className="gp-h2" style={{ marginTop: 40 }}>What $40 on the shelf costs, city by city</h2>
       <p className="gp-note">Cheapest city first. Flower means under 35% THC; vapes and concentrates are taxed at the higher rate.</p>
       <div style={{ overflowX: "auto", border: "1px solid var(--pp-border)", borderRadius: 14, background: "var(--pp-surface)" }}>
@@ -251,8 +215,8 @@ export default async function OutTheDoorPage() {
         Department&apos;s own rate-change notices (<a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-06.html" rel="nofollow noopener" target="_blank">cannabis</a>,{" "}
         <a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-14.html" rel="nofollow noopener" target="_blank">sales tax</a>), and
         again every quarter before local rates change. Percent-off deals don&apos;t post a shelf
-        price, so we never guess one: we show what a $10 tag rings up instead, and every deal page has a box where you type
-        the tag price.
+        price, so we never guess one: no tag on those, and every deal page has a box where you type
+        the shelf price for your real total.
       </p>
       <p className="gp-note">
         Medical card holders pay 1% instead. Infused pre-rolls and flower above 35% THC are taxed at 25%. The counter always has the final word.{" "}

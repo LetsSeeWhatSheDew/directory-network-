@@ -47,9 +47,9 @@ test("no number when we'd have to guess", () => {
   assert.equal(payShareFor({ ...noxx, deal_title: "Free", discount_value: 0 }), null, "0%");
 });
 
-test("otdShort: real total for a priced deal, $10 line for percent", () => {
+test("otdShort: real total for a priced deal, nothing for percent (real totals only)", () => {
   assert.equal(otdShort({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Rythm and High Supply 1g Infused Preroll Single", discount_unit: null, discount_type: "fixed_price" }), "$17.18 out the door");
-  assert.equal(otdShort({ ...noxx, deal_title: "Cookies 3.5g Flower", discount_value: 50 }), "$10 tag → $6.30 out the door");
+  assert.equal(otdShort({ ...noxx, deal_title: "Cookies 3.5g Flower", discount_value: 50 }), null);
   assert.equal(otdShort({ ...noxx, deal_title: "BOGO pre-rolls", discount_unit: null, discount_type: "other" }), null);
 });
 
@@ -71,8 +71,9 @@ test("buy-X-get-one penny deals are not a price (live /out-the-door bug, Dec 27)
 // same numbers on the site, in email and in the open feed / AI data server.
 test("otdParts: the tag's number and note", async () => {
   const { otdParts } = await import("../../lib/otd");
-  assert.deepEqual(otdParts({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }), { value: "$7.16", note: "per $10 tag", kind: "per10", city: "East Peoria" });
-  assert.deepEqual(otdParts({ ...noxx, deal_title: "Get it GONE 70% Off", discount_value: 70 })?.value, "$3.78–$4.29");
+  // Percent deals post no price, so no tag (Matthew Dec 27: "Real Totals please").
+  assert.equal(otdParts({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }), null);
+  assert.equal(otdParts({ ...noxx, deal_title: "Get it GONE 70% Off", discount_value: 70 }), null);
   assert.deepEqual(otdParts({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Infused Preroll Single", discount_type: "fixed_price" }), { value: "$17.18", note: "tax in", kind: "total", city: "East Peoria" });
   assert.equal(otdParts({ ...noxx, deal_title: "Up to 50% off", discount_value: 50 }), null);
 });
