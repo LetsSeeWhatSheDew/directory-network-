@@ -28,12 +28,18 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   const dry = req.nextUrl.searchParams.get("dry") === "1";
   const priv = process.env.VAPID_PRIVATE_KEY;
-  if (!priv && !dry) return NextResponse.json({ ok: false, error: "VAPID_PRIVATE_KEY is not set in Vercel; nothing sent" }, { status: 200 });
+  if (!priv && !dry) {
+    console.log("[push-alerts] VAPID_PRIVATE_KEY is not set; nothing sent");
+    return NextResponse.json({ ok: false, error: "VAPID_PRIVATE_KEY is not set in Vercel; nothing sent" }, { status: 200 });
+  }
   if (priv) webpush.setVapidDetails(`${brand.url}/about`, VAPID_PUBLIC_KEY, priv);
 
   const day = ctDate();
   const { rows, error } = await activeSubs();
-  if (error) return NextResponse.json({ ok: false, error }, { status: 200 });
+  if (error) {
+    console.log(`[push-alerts] subscriptions read failed: ${error}`);
+    return NextResponse.json({ ok: false, error }, { status: 200 });
+  }
   const due = rows.filter((r) => r.last_sent_on !== day);
   const data = await getGoldHome();
 
@@ -80,5 +86,7 @@ export async function GET(req: NextRequest) {
     }
     report.push({ city, deal: `${title} @ ${store}`, due: subs.length, sent: dry ? 0 : sent, same: subs.length - fresh.length, failed });
   }
+  // One summary line in the Vercel logs (counts only, no addresses or keys).
+  console.log(`[push-alerts] ok day=${day} key=${priv ? "set" : "missing"} subscribers=${rows.length} sent=${report.reduce((n, r) => n + r.sent, 0)} failed=${report.reduce((n, r) => n + r.failed, 0)}`);
   return NextResponse.json({ ok: true, dry, day, subscribers: rows.length, report });
 }
