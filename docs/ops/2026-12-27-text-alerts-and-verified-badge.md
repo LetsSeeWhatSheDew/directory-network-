@@ -9,3 +9,5 @@
 - A store already claims its listing at /claim, and Matthew sets each claim's status in /admin/claims.
 - When a claim is **approved**, the store page shows "Store-verified. <Store> confirmed this listing is theirs. It doesn't change the ranking." (`isStoreVerified` in lib/claims.ts). It's cached for an hour, and a failed read shows no badge.
 - So **approving a claim now shows a public badge.** Only approve stores you've actually confirmed.
+
+**Set up Dec 27 evening:** push_subscriptions table applied in Supabase (SQL editor; read back: 10 columns, RLS on, anon can't read, 0 rows). VAPID_PRIVATE_KEY saved in Vercel (Secret, Production) by Matthew.
