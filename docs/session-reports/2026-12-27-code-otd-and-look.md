@@ -55,3 +55,8 @@ What's built (not on puffprice.com until Matthew says so):
 - Tests: 3 more in `tests/unit/otdPercent.test.ts` (tag pieces, machine format, one name).
 
 Next ideas (not built): the share image for a deal shows its Out-the-Door Price; the store Market Report and Monday store emails use the same name and tag; a city "out-the-door index" (cheapest eighth, cart, gummies tax-in) as a monthly number reporters can cite.
+
+## Evening: "Do it all" (Dec 27, 2026)
+Already on the site, not rebuilt: /cheapest (out-the-door ranking), /budget (Dec 12), /price-check (monthly tax-in index), open-now / drive-thru pages, My stores, counter cards, app manifest + icons (current pre-roll mark).
+Added: "Everything that fits" list on /budget; a star on every store heading in deal lists + a hint on home; store-verified line for approved claims (no DB change); counter card in the cast look (mark, Dot pointing at the QR, wink); brand sheet artifact (https://claude.ai/artifact/GFZReNkvBEwJgTeNs6PfNs); `docs/brand/illustrator/` brief + lawyer questions; `docs/ops/2026-12-27-text-alerts-and-verified-badge.md` (cannabis SMS is barred by Twilio and carriers; web push is the path, needs Matthew).
+Checks: unit 305/305, lint ratchet OK, tsc clean, build OK, e2e 432 passed / 6 skipped.

@@ -148,6 +148,12 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
                 </NewTag>
               ))}
             </div>
+            {mine.length === 0 && (
+              <p className="g-star-hint">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5 6.6 19.4l1.2-5.9L3.4 9.4l6-.7L12 3.2Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+                Got a regular store? Tap its star on any deal list and it shows up first here. Saved on this phone, no account.
+              </p>
+            )}
           </div>
         </section>
       )}

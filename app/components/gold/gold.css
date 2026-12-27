@@ -677,3 +677,12 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-mini-medal { flex: none; border-radius: 50%; background: var(--g-cream); padding: 2px; object-fit: contain; box-shadow: 0 0 0 1.5px var(--g-gold); }
 /* The one star divider on the home page, above "Why trust it". */
 .g-divider { width: 150px; height: auto; margin: -8px auto 18px; opacity: .9; }
+/* Star a store right from a deal list (Dec 27, 2026): starred stores lead the home page. */
+.g-group-head { align-items: center; }
+.g-star-mini { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 2px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%; }
+.g-star-mini:hover, .g-star-mini:focus-visible { background: rgba(217,172,79,.16); }
+.g-star-mini.is-on svg path { fill: var(--g-gold); }
+.g-star-hint { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: .88rem; color: var(--g-ink-2, #3c4a40); }
+/* Store-verified line on a store page (an approved claim in /admin/claims). */
+.g-verified { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: .9rem; color: inherit; }
+.g-verified img { flex: none; border-radius: 50%; background: var(--g-cream); padding: 2px; }

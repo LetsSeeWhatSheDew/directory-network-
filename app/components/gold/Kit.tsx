@@ -20,6 +20,7 @@ import { ctTime, ctDay } from "../../../lib/home/goldData";
 import { DealGuySeal, Spot, CastPortrait, type SpotName, type CastName } from "./Mascot";
 import { otdParts } from "../../../lib/otd";
 import { brand } from "../../../lib/brand";
+import StarStore from "./StarStore";
 
 // Shared Gold Leaf building blocks: every page composes these, so a deal
 // looks the same on the home page, a town page and a store page.
@@ -353,6 +354,7 @@ export function StoreDeals({ deals, show = 3, cityParam, art = true }: { deals: 
                 {storeName(list[0])}
               </Link>
               <span className="g-group-n">{list.length} deal{list.length === 1 ? "" : "s"}</span>
+              <StarStore slug={slug} name={storeName(list[0])} compact />
             </div>
             <div className="g-lines">
               {top.map((d) => (

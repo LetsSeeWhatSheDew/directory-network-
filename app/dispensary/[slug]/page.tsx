@@ -33,7 +33,7 @@ import type { Metadata } from "next";
 import { brand } from "../../../lib/brand";
 import { estimateSavings, formatSavingsDollars } from "../../../lib/dealScoring";
 import { cleanDealTitle, amountOf, nearestExhale, stripStaleDealClaims } from "../../../lib/exhale";
-import { CastPortrait } from "../../components/gold/Mascot";
+import { CastPortrait, Spot } from "../../components/gold/Mascot";
 import OtdLine from "../../components/OtdLine";
 import WatchControl from "../../components/WatchControl";
 import StarStore from "../../components/gold/StarStore";
@@ -46,6 +46,7 @@ import { buildDispensaryLocalBusiness, nameWithCity } from "../../../lib/dispens
 import { getCheapestBoard, REF_UNITS, REF_DEF, money, checkedLabel, type CheapestBoard, type CheapestItem } from "../../../lib/menuPrices";
 import { getBoardComparisons } from "../../../lib/menuHistory";
 import { usualLine, usualTag, usualBasis, type UsualComparison } from "../../../lib/usualPrice";
+import { isStoreVerified } from "../../../lib/claims";
 
 export const revalidate = 900;
 
@@ -354,7 +355,7 @@ export default async function DispensaryProfilePage({
   ]);
   const waysToBuy = (await getFeaturesForSlug(slug)).filter((r) => r.status === "yes" || r.status === "announced");
   const dealHistory = historyIsMeaningful(dealHistoryRaw) ? dealHistoryRaw : null;
-  const [feedback, accuracy] = await Promise.all([getFeedbackToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals)]);
+  const [feedback, accuracy, verified] = await Promise.all([getFeedbackToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals), isStoreVerified(slug)]);
   const confirmed: Record<string, number> = Object.fromEntries(Object.entries(feedback).map(([id, t]) => [id, t.yes]));
   const offToday = totalNo(feedback, deals.map((d) => d.id));
   // No deals: did we read the site and find nothing, or not read it at all?
@@ -462,6 +463,12 @@ export default async function DispensaryProfilePage({
           )}
           <StarStore slug={slug} name={name} />
         </div>
+        {verified && (
+          <p className="g-verified">
+            <Spot name="shield" size={26} />
+            <span><b>Store-verified.</b> {name} confirmed this listing is theirs. It doesn&apos;t change the ranking: nobody pays to rank.</span>
+          </p>
+        )}
         {heroPick && (
           <NewTag isNew={isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)}>
             <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Best everyday deal here" status={{ isOpen: status.open, label: status.label }} />

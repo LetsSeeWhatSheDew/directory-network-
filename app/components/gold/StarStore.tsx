@@ -34,7 +34,7 @@ function notify() {
 
 /** "Add to my stores" toggle. Saved on this phone only (a cookie), so home
  *  opens on these stores' deals next time. No account, no email. */
-export default function StarStore({ slug, name, tone = "dark" }: { slug: string; name: string; tone?: "dark" | "light" }) {
+export default function StarStore({ slug, name, tone = "dark", compact = false }: { slug: string; name: string; tone?: "dark" | "light"; compact?: boolean }) {
   const router = useRouter();
   // Read the cookie as an external store: "" on the server, the real value after hydration.
   const raw = useSyncExternalStore(subscribe, () => document.cookie, () => "");
@@ -54,11 +54,11 @@ export default function StarStore({ slug, name, tone = "dark" }: { slug: string;
   return (
     <button
       type="button"
-      className={`g-btn g-btn-sm ${tone === "dark" ? "g-btn-ghost" : "g-btn-line"} g-star${on ? " is-on" : ""}`}
+      className={compact ? `g-star-mini${on ? " is-on" : ""}` : `g-btn g-btn-sm ${tone === "dark" ? "g-btn-ghost" : "g-btn-line"} g-star${on ? " is-on" : ""}`}
       aria-pressed={on}
       aria-label={on ? `Remove ${name} from my stores` : `Add ${name} to my stores`}
       onClick={click}
-      title={full ? `You can keep ${MAX_STARS} stores; adding this drops the oldest` : undefined}
+      title={full ? `You can keep ${MAX_STARS} stores; adding this drops the oldest` : compact ? (on ? "In my stores" : "Add to my stores: it shows first on the home page") : undefined}
     >
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
         <path
@@ -69,7 +69,7 @@ export default function StarStore({ slug, name, tone = "dark" }: { slug: string;
           strokeLinejoin="round"
         />
       </svg>
-      <span>{on ? "In my stores" : "Add to my stores"}</span>
+      {!compact && <span>{on ? "In my stores" : "Add to my stores"}</span>}
     </button>
   );
 }
