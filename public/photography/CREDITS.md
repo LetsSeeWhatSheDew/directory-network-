@@ -10,7 +10,6 @@ is shown sitewide as the trust-first move.
 
 | File | Photographer | Pexels page |
 |---|---|---|
-| `hero-bud-edge.jpg` | Terrance Barksdale | https://www.pexels.com/photo/close-up-of-a-cannabis-bud-6462279/ |
 
 ## Unsplash landscape photography (currently in use)
 

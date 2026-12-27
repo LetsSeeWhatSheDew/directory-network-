@@ -38,8 +38,9 @@ export const SPOTS = [
 ] as const;
 export type SpotName = (typeof SPOTS)[number];
 
-/** One hand-inked spot icon. Decorative unless given alt text. */
-export function Spot({ name, size = 56, className, alt = "" }: { name: SpotName; size?: number; className?: string; alt?: string }) {
+/** One hand-inked spot icon. Decorative unless given alt text. `eager` for
+ *  icons above the fold (the page band), so they paint with the page. */
+export function Spot({ name, size = 56, className, alt = "", eager = false }: { name: SpotName; size?: number; className?: string; alt?: string; eager?: boolean }) {
   return (
     <img
       src={`/brand/mascot/icons/${name}.webp`}
@@ -47,7 +48,7 @@ export function Spot({ name, size = 56, className, alt = "" }: { name: SpotName;
       aria-hidden={alt ? undefined : true}
       width={size}
       height={size}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
       className={`g-spot${className ? ` ${className}` : ""}`}
     />

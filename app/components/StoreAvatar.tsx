@@ -17,6 +17,22 @@ export default function StoreAvatar({ src, name, size = 44 }: { src: string | nu
     border: "1px solid var(--pp-border)", background: "var(--pp-best-tint)", display: "flex",
     alignItems: "center", justifyContent: "center",
   };
+  // Our own logo files (lib/storeImage): shown as the store's mark in gold on
+  // forest, the same look as the deal cards (Dec 27, 2026, Gold Leaf "mark" style).
+  const own = src && !failed ? src.match(/^\/logos\/([a-z0-9-]+)\.webp$/) : null;
+  if (own) {
+    return (
+      <span aria-hidden="true" style={{ ...box, background: "#10291c", border: "1px solid #10291c" }}>
+        <span
+          style={{
+            width: "62%", height: "62%", background: "#d9ac4f",
+            WebkitMask: `url(/logos/mark/${own[1]}.webp) center / contain no-repeat`,
+            mask: `url(/logos/mark/${own[1]}.webp) center / contain no-repeat`,
+          }}
+        />
+      </span>
+    );
+  }
   if (!src || failed) {
     return (
       <span aria-hidden="true" style={{ ...box, color: "var(--pp-mark)", fontFamily: "var(--font-body)", fontWeight: 700, fontSize: size * 0.36 }}>

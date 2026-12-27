@@ -27,6 +27,12 @@ Live at puffprice.com.
 - Error monitoring: Sentry (scaffolded with env-var gating, DSN pending)
 - Brand config: lib/brand.ts — one string change renames entire site
 
+## Update 2026-12-27
+- **Out the door on every deal (Matthew, "Urgent, 10 hours").** Priced deals show the real total; percent deals show what a $10 tag rings up (`lib/otd.ts` `payShareFor` / `otdShort`, `OtdNote` in Kit, `OtdLine`); the deal page has a tag-price calculator (`app/components/OtdCalc.tsx`); `/out-the-door` lists percent deals too. "Buy 3, get 1 for $0.05" is no longer read as a price. Tax table checked against IDOR bulletins FY 2027-06 and FY 2027-14 (no changes for our cities); next review 2027-03-01, and `tests/unit/taxFreshness.test.ts` fails 30 days after it.
+- **One palette on cards:** `storeCardStyle` is now `"mark"`: no store colours or watermarks, a small gold store mark by the name, store tiles as gold marks on forest. Only our own `public/logos` files show.
+- **No weed pictures, locked in:** leaf-pattern, leaf pin mark and a bud photo removed from `public/`; leaf-shaped store logos (nuEra, Ascend, Bloom) never render. `tests/unit/brandRules.test.ts`.
+- Report: `docs/session-reports/2026-12-27-code-otd-and-look.md`.
+
 ## Update 2026-12-14
 - **Mascot adopted (Matthew, Dec 14):** a 1950s ad-man "Deal Guy" pitching in the home hero, his wink as the seal on best-deal tickets, a "Tip Gal" selling alerts, and hand-inked spot icons on page bands (`app/components/gold/Mascot.tsx`, art in `public/brand/mascot/`). Rules: no leaf, bud, smoke, matches or lighters; adults only; no text in the art. Still open: a legal read of 410 ILCS 705/55-20 on illustrated characters, and an illustrator redraw (the art is AI drafts). Details: `docs/brand/2026-12-14-mascot-direction.md`.
 

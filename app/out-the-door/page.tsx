@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import GuideShell from "../components/GuideShell";
 import { brand } from "../../lib/brand";
-import { otdFor, usd, cityTaxRates, KIND_LABEL, type Otd } from "../../lib/otd";
+import { otdFor, usd, cityTaxRates, KIND_LABEL, payShareFor, type Otd, type PayShare } from "../../lib/otd";
 import { CITY_TAX_RATES, calculateOutTheDoor, TAX_RATES_LAST_UPDATED } from "../../lib/taxRates";
 import { storeName, cleanDealTitle } from "../../lib/exhale";
 import { capPerStore, STORE_CAP } from "../../lib/storeCap";
@@ -26,12 +26,12 @@ const ANON =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300";
 
-type Row = { deal_id: string; deal_title: string | null; category: string | null; city: string | null; name: string | null; slug: string | null; listing_slug: string | null };
+type Row = { deal_id: string; deal_title: string | null; category: string | null; city: string | null; name: string | null; slug: string | null; listing_slug: string | null; discount_value: number | null; discount_unit: string | null; discount_type: string | null };
 
 async function getDeals(): Promise<Row[]> {
   try {
     const r = await fetch(
-      `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,deal_title,category,city,name,slug,listing_slug&limit=1000`,
+      `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,deal_title,category,city,name,slug,listing_slug,discount_value,discount_unit,discount_type&limit=1000`,
       { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 900 } }
     );
     return r.ok ? await r.json() : [];
@@ -45,11 +45,23 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 export default async function OutTheDoorPage() {
   const deals = await getDeals();
   const priced: { d: Row; o: Otd }[] = [];
+  const pctDeals: { d: Row; ps: PayShare }[] = [];
   for (const raw of deals) {
     const d = { ...raw, deal_title: cleanDealTitle(raw.deal_title) };
     const o = otdFor(d);
     if (o) priced.push({ d, o });
+    else {
+      const ps = payShareFor(d);
+      if (ps && ps.tier) pctDeals.push({ d, ps });
+    }
   }
+  // Percent deals with a known product type: cheapest at the register first,
+  // two per store so one long specials page can't fill the list.
+  const pctTop = capPerStore(
+    pctDeals.sort((a, b) => a.ps.low - b.ps.low),
+    2,
+    (x) => String(x.d.listing_slug || x.d.slug || "").toLowerCase()
+  ).kept.slice(0, 12);
   const groups = (["flower", "preroll", "vape", "concentrate", "edible"] as const)
     .map((k) => {
       const sorted = priced.filter((x) => x.o.kind === k).sort((a, b) => (a.o.each ?? a.o.total) - (b.o.each ?? b.o.total));
@@ -89,7 +101,8 @@ export default async function OutTheDoorPage() {
       lede={
         <>
           Illinois cannabis tax adds about a quarter to almost half of the shelf price, so the sticker isn&apos;t what you pay.
-          Here&apos;s every deal we found this morning that states a real price, with the tax already added for that store&apos;s city.
+          Here&apos;s every deal we found this morning that states a real price, with the tax already added for that store&apos;s city,
+          and what the percent-off deals ring up.
         </>
       }
       jsonLd={jsonLd}
@@ -140,6 +153,30 @@ export default async function OutTheDoorPage() {
         ))
       )}
 
+      {pctTop.length > 0 && (
+        <section className="otp-kind" style={{ marginTop: 40 }}>
+          <h2 className="gp-h2">Percent-off deals: what a $10 tag rings up</h2>
+          <p className="gp-note">
+            Most deals are a percent off, with no price posted. Illinois taxes what you actually pay, so here&apos;s what each one
+            turns a $10 tag into at that store, tax in. Multiply by the tag: a $40 tag costs four times this.
+          </p>
+          <div className="gp-list">
+            {pctTop.map(({ d, ps }) => (
+              <Link key={d.deal_id} href={`/deal/${d.deal_id}#out-the-door`} className="otp-row">
+                <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                  <span className="otp-t">{d.deal_title}</span>
+                  <span className="otp-s">{storeName(d)}{d.city && !storeName(d).toLowerCase().includes(d.city.toLowerCase()) ? ` · ${d.city}` : ""} · {Math.round(ps.pct)}% off</span>
+                </span>
+                <span className="otp-r">
+                  <b>{usd(ps.low)}</b>
+                  <span>per $10 tag</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <h2 className="gp-h2" style={{ marginTop: 40 }}>What $40 on the shelf costs, city by city</h2>
       <p className="gp-note">Cheapest city first. Flower means under 35% THC; vapes and concentrates are taxed at the higher rate.</p>
       <div style={{ overflowX: "auto", border: "1px solid var(--pp-border)", borderRadius: 14, background: "var(--pp-surface)" }}>
@@ -165,7 +202,8 @@ export default async function OutTheDoorPage() {
         We take the price the store posts, add Illinois&apos; cannabis excise for that kind of product (10% flower and pre-rolls,
         20% edibles, 25% vapes and concentrates), then state sales tax plus the city and county cannabis and sales taxes on top,
         the way the Illinois Department of Revenue stacks them. Rates last checked {TAX_RATES_LAST_UPDATED}. Percent-off deals don&apos;t post a shelf
-        price, so they aren&apos;t on this list, and we never guess one.
+        price, so we never guess one: we show what a $10 tag rings up instead, and every deal page has a box where you type
+        the tag price.
       </p>
       <p className="gp-note">
         Medical card holders pay 1% instead. Infused pre-rolls and flower above 35% THC are taxed at 25%. The counter always has the final word.{" "}

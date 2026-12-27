@@ -319,21 +319,8 @@ h4, .pp-h4 {
   color: var(--pp-canopy-text);
 }
 
-/* Leaf-pattern watermark — retained but flattened (very low opacity,
-   no gradient). Used alongside .pp-surface-deep on canopy moments. */
-.pp-leaf { position: relative; isolation: isolate; }
-.pp-leaf::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image: url("/brand/leaf-pattern.svg");
-  background-size: 96px 96px;
-  background-repeat: repeat;
-  opacity: 0.05;
-  pointer-events: none;
-}
-.pp-leaf > * { position: relative; z-index: 1; }
+/* (Dec 27, 2026) The old cannabis-leaf pattern (.pp-leaf, /brand/leaf-pattern.svg) was removed:
+   Illinois bars leaf images in cannabis ads (410 ILCS 705/55-20(a)(6)). See tests/unit/brandRules.test.ts. */
 .pp-leaf-04::before { opacity: 0.04; }
 .pp-leaf-05::before { opacity: 0.05; }
 .pp-leaf-06::before { opacity: 0.06; }

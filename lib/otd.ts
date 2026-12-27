@@ -26,6 +26,8 @@ export function parsePrice(title: string, category?: string | null): PriceParse 
   if (/%/.test(t)) return null; // percent deals have no shelf price
   // Dollar-off, spend thresholds and BOGO aren't a shelf price either.
   if (/\$\s*\d+(\.\d+)?\s*off\b|\b(save|spend|up to|orders? (of|over)|bogo|b\d+g\d+|get \w+ free)\b|\$\s*\d+(\.\d+)?\s*\+/i.test(t)) return null;
+  // "Buy 3, Get 1 for $0.05": the penny price is for the free item, not a shelf price (Dec 27, 2026).
+  if (/\bbuy\s+(\d+|one|two|three|four|five)\b[^$]{0,20}?\bget\b/i.test(t)) return null;
   // "2 for $60", "Two 14g Flower for $120", "3 for $27"
   // The count can't be a weight or a decimal ("3.5g for $25", "7 grams for $50").
   let m = t.match(/\b(?<![\d.])(\d+|one|two|three|four|five)(?!\.\d|\s*(?:g|grams?|mg|oz)\b)\s+for\s*\$\s*(\d+(?:\.\d{1,2})?)/i)
@@ -40,7 +42,7 @@ export function parsePrice(title: string, category?: string | null): PriceParse 
     const q = t.match(/\b(\d+)\s*\/\s*\$/); // "2/$30"
     if (q) qty = Number(q[1]);
   }
-  if (price == null || !(price > 0) || price > 1000) return null;
+  if (price == null || !(price >= 1) || price > 1000) return null; // under $1 is a promo add-on, never a shelf price
   let kind: PriceParse["kind"] = null;
   const cat = (category || "").toLowerCase();
   if (/flower/.test(cat)) kind = "flower";
@@ -114,6 +116,75 @@ export function cityTaxRates(city: string | null | undefined): Record<ThcTier, n
   const out = {} as Record<ThcTier, number>;
   (Object.keys(STATE_EXCISE_RATES) as ThcTier[]).forEach((t) => (out[t] = calculateOutTheDoor(100, t, rates).effectiveRate));
   return out;
+}
+
+/** What a deal is for (flower, vape, edible…) from its own words and category,
+ *  without needing a price. Same rules as parsePrice. null = can't tell. */
+export function kindOf(title: string | null | undefined, category?: string | null): PriceParse["kind"] {
+  const t = String(title || "");
+  for (const [re, k] of KIND) if (re.test(t)) return k;
+  const cat = (category || "").toLowerCase();
+  if (/flower|pre-?roll/.test(cat)) return /pre-?roll/.test(cat) ? "preroll" : "flower";
+  if (/vape/.test(cat)) return "vape";
+  if (/concentrate/.test(cat)) return "concentrate";
+  if (/edible/.test(cat)) return "edible";
+  return null;
+}
+
+/**
+ * Out the door for a percent-off deal, without knowing the shelf price
+ * (Dec 27, 2026). Illinois taxes the price you actually pay, so a 50%-off vape
+ * in East Peoria (33.3% tax) rings up at 0.5 x 1.333 = 66.7% of the tag. We
+ * say it as "a $10 tag rings up about $6.67". When we can't tell the product
+ * type (a storewide deal), it's a range over flower, vape and edible tax.
+ * null: not a plain percent deal ("up to", dollars off, bundles), or no city.
+ */
+export type PayShare = {
+  pct: number;            // the discount, 50 = 50% off
+  low: number;            // dollars at the register per $10 on the tag (cheapest tier)
+  high: number;           // same, priciest tier (= low when the type is known)
+  tier: ThcTier | null;   // null = product type unknown, so low..high is a range
+  city: string;
+  taxLow: number;         // effective tax rate(s) used, 0.333 = 33.3%
+  taxHigh: number;
+};
+
+type PctDealLike = DealLike & { discount_value?: number | string | null };
+
+export function payShareFor(d: PctDealLike, cityOverride?: string | null): PayShare | null {
+  const title = d?.deal_title || d?.title || "";
+  const unit = String(d?.discount_unit || "").toLowerCase();
+  const type = String(d?.discount_type || "").toLowerCase();
+  const v = Number(d?.discount_value);
+  if (!(unit === "percent" || (!unit && type === "percentage"))) return null;
+  if (!Number.isFinite(v) || v <= 0 || v >= 100) return null;
+  if (/\bup to\b/i.test(title)) return null; // the ceiling, not what most items get
+  const rates = ratesFor(cityOverride || d?.city, d?.listing_slug || d?.slug);
+  if (!rates) return null;
+  const tier = tierOf(kindOf(title, d?.category));
+  const tiers: ThcTier[] = tier ? [tier] : ["flower", "edible", "concentrate"];
+  const taxes = tiers.map((t) => calculateOutTheDoor(100, t, rates).effectiveRate);
+  const per10 = (tax: number) => Math.round((1 - v / 100) * (1 + tax) * 10 * 100) / 100;
+  const taxLow = Math.min(...taxes);
+  const taxHigh = Math.max(...taxes);
+  return { pct: v, low: per10(taxLow), high: per10(taxHigh), tier, city: rates.city, taxLow, taxHigh };
+}
+
+const money2 = (n: number) => `$${n.toFixed(2)}`;
+
+/** "$10 tag → $6.67 out the door" (or "$6.40–$7.00" when the type is unknown). */
+export function payShareText(ps: PayShare): string {
+  const amt = ps.low === ps.high ? money2(ps.low) : `${money2(ps.low)}–${money2(ps.high)}`;
+  return `$10 tag → ${amt} out the door`;
+}
+
+/** One short out-the-door line for any deal card: the real total when the deal
+ *  states a price, the $10-tag line for a percent deal, else null. */
+export function otdShort(d: PctDealLike, cityOverride?: string | null): string | null {
+  const o = otdFor(d, cityOverride);
+  if (o) return o.each ? `${usd(o.total)} out the door · ${usd(o.each)} each` : `${usd(o.total)} out the door`;
+  const ps = payShareFor(d, cityOverride);
+  return ps ? payShareText(ps) : null;
 }
 
 export function usd(n: number): string {

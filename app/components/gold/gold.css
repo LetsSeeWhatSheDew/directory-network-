@@ -579,3 +579,31 @@ a.g-line:hover { background: var(--g-cream); }
 /* trust lines on the home page */
 .g-trust-item { grid-template-columns: 56px 1fr; }
 .g-trust-item img { width: 52px; height: 52px; }
+
+/* Out-the-door line (Dec 27, 2026): what a deal costs at the register, tax in.
+   Quiet and secondary: the saving stays the one hero. Gold-ink on cream,
+   gold-hi on forest (cream on forest rule: never grey on green). */
+.g-otd { display: block; font-size: 13px; line-height: 1.3; font-weight: 700; letter-spacing: .005em; font-variant-numeric: tabular-nums; }
+.g-otd-hero { grid-column: 1 / -1; margin: 6px 0 0; font-size: 15px; color: var(--g-gold-ink); }
+.g-otd-mini { color: var(--g-gold-hi); margin: -2px 0 2px; }
+.g-otd-line { margin-top: 3px; font-weight: 600; color: var(--g-gold-ink); }
+
+/* "mark" card style (Dec 27, 2026; lib/brand.ts storeCardStyle): every card
+   in our own forest/cream/gold, no store colours or watermarks. The store is
+   still recognisable: its logo as a small one-colour mark beside its name
+   (gold on forest, gold-ink on cream). */
+.g-smark { display: none; }
+html[data-brand="mark"] .g-smark {
+  display: inline-block; flex: none; width: 17px; height: 17px; margin-right: 7px; vertical-align: -3px;
+  background: var(--g-gold-ink);
+  -webkit-mask: var(--brand-mark) center / contain no-repeat; mask: var(--brand-mark) center / contain no-repeat;
+}
+html[data-brand="mark"] .g-mini .g-smark { background: var(--g-gold); width: 15px; height: 15px; }
+html[data-brand="mark"] .g-branded .g-wm { display: none; }
+html[data-brand="mark"] .g-mini { box-shadow: inset 0 3px 0 var(--g-gold); }
+html[data-brand="mark"] .g-mini.g-branded { background: var(--g-forest); }
+html[data-brand="mark"] .g-mini.g-branded:hover { background: var(--g-forest-2); }
+html[data-brand="mark"] .g-ticket { box-shadow: inset 0 6px 0 var(--g-gold); }
+html[data-brand="mark"] .g-ticket.g-branded .g-ticket-top { background: none; }
+html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
+html[data-brand="mark"] .g-group-logo { display: none; }

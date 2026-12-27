@@ -181,11 +181,21 @@ export function storeRates(rates: CityTaxRates, storeSlug?: string | null): City
 
 /** Display copy: when this calculator was last verified, used by the
  *  "Tax rates current as of …" line under the breakdown. */
-export const TAX_RATES_LAST_UPDATED = "2026-10-04";
+export const TAX_RATES_LAST_UPDATED = "2026-12-27";
 
-/** Next quarterly verification reminder (Jul 1 / Oct 1 / Jan 1 / Apr 1). */
-// Next: the IL DOR bulletin for rate changes effective Jan 1, 2027 (published late in the year).
-export const TAX_RATES_NEXT_REVIEW = "2026-12-15";
+/** Jan 1, 2027 check (done 2026-12-27): IL DOR bulletins FY 2027-06 (municipal
+ *  and county cannabis ROT changes, N-11/26) and FY 2027-14 (sales tax rate
+ *  changes, N-11/26) list no change for any city in this table or their
+ *  counties. The only cannabis change statewide is Bourbonnais; the only
+ *  nearby sales tax changes are Morton (7.50% -> 7.75%), "Washington Business
+ *  District No. 1", Delavan and Princeville, none of which has a dispensary.
+ *  https://tax.illinois.gov/research/publications/bulletins/fy-2027-06.html
+ *  https://tax.illinois.gov/research/publications/bulletins/fy-2027-14.html */
+export const TAX_RATES_JAN_2027_CHECK = "2026-12-27";
+
+/** Next quarterly verification reminder (Jul 1 / Oct 1 / Jan 1 / Apr 1).
+ *  Next: the IL DOR bulletins for changes effective Apr 1, 2027 (published ~February). */
+export const TAX_RATES_NEXT_REVIEW = "2027-03-01";
 
 export function findCityRates(slug: string): CityTaxRates | undefined {
   return CITY_TAX_RATES.find((c) => c.slug === slug);
