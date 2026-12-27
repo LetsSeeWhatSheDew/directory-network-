@@ -297,8 +297,9 @@ export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: str
   const inner = (
     <>
       {art && <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} /></span>}
-      <span className="g-line-text">{deal.is_new && <span className="g-line-new">New</span>}{text || title}<OtdNote deal={{ ...deal, deal_title: title }} className="g-otd-line" /></span>
+      <span className="g-line-text">{deal.is_new && <span className="g-line-new">New</span>}{text || title}</span>
       {tag ? <span className="g-pill">{tag}</span> : <span aria-hidden="true" />}
+      <OtdNote deal={{ ...deal, deal_title: title }} className="g-otd-line" />
     </>
   );
   return href ? (

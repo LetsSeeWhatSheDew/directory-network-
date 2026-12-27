@@ -131,8 +131,8 @@ export default async function OutTheDoorPage() {
         .otp-t{font-weight:600}
         .otp-s{font-size:.82rem;color:var(--pp-muted)}
         .otp-r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-        .otp-r b{font-family:var(--font-mono);font-weight:500;font-size:1.15rem;letter-spacing:-.02em}
-        .otp-r span{font-size:.78rem;color:var(--pp-muted)}
+        @media(max-width:600px){.otp-row{grid-template-columns:minmax(0,1fr)}.otp-r{text-align:left;align-items:flex-start;flex-direction:row;flex-wrap:wrap;gap:6px 10px}}
+        .otp-r > span:not(.g-otdtag){font-size:.78rem;color:var(--pp-muted)}
         .otp-table{width:100%;border-collapse:collapse;font-size:.92rem}
         .otp-table th,.otp-table td{padding:10px 8px;border-bottom:1px solid var(--pp-border);text-align:right}
         .otp-table th:first-child,.otp-table td:first-child{text-align:left}

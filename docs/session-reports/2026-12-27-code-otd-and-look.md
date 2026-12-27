@@ -41,3 +41,17 @@ Matthew, after seeing nuEra, Ascend and Bloom as initials: "I want their logos b
 - Store tiles (`StoreAvatar`) show each store's own full-colour logo again, as before today. `storeImageUrl` is back to the database logo first; where the database has none, our `public/logos` copy fills in (so NOXX shows its logo, not "NE").
 - Store groups on city pages show the round full-colour logo in the heading again.
 - Kept: no store colour or watermark on deal cards; the leaf pattern, leaf pin and bud photo stay removed (PuffPrice's own unused art, not store logos).
+
+## Part 3: the Out-the-Door Price as a feature (branch `claude/otd-feature-2026-12-27`, preview first)
+Matthew: "take your time with how we handle/manage/present the Out The Door Price - What's the best way to make this feel like a feature that we're providing - allowing us room to leverage this as a part of what we DO."
+
+What I found: out-the-door already runs the price board, `/cheapest`, price-drop alerts, the store Market Report and the AI data server, but it had no name and showed four different ways on one city page (a text line, a "Prices & tax" percent box, a board that didn't say it was tax-in, a deal-page box). It read as fine print.
+
+What's built (not on puffprice.com until Matthew says so):
+- One name and promise in `lib/brand.ts` (`otd`): "Out-the-Door Price", "What you actually pay at the counter, tax in."
+- One tag, `OtdTag`, on every tax-in number: cards, deal lines, the older line pages, the deal page, the price board, the home hero, `/out-the-door` rows.
+- `/out-the-door` rebuilt as the feature's home: 3-step how it works, how the tag reads, a town/deal/tag calculator (`OtdCityCalc`), today's deals, sources and quarterly checks, "Use it" (email, stores, developers).
+- Alert email and the open feed / AI data server carry it (`otdParts`, `otdJson`).
+- Tests: 3 more in `tests/unit/otdPercent.test.ts` (tag pieces, machine format, one name).
+
+Next ideas (not built): the share image for a deal shows its Out-the-Door Price; the store Market Report and Monday store emails use the same name and tag; a city "out-the-door index" (cheapest eighth, cart, gummies tax-in) as a monthly number reporters can cite.

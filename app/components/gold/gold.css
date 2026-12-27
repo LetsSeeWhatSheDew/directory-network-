@@ -600,7 +600,11 @@ a.g-line:hover { background: var(--g-cream); }
 .g-otd { display: inline-flex; }
 .g-otd-hero { grid-column: 1 / -1; justify-self: start; margin: 8px 0 0; }
 .g-otd-mini { justify-self: start; margin: -2px 0 2px; }
-.g-otd-line { display: flex; width: max-content; margin-top: 6px; }
+/* In a deal line the tag gets its own row under the name and the pill, so a
+   narrow phone never cuts it off. */
+.g-otd-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+.g-line-noart .g-otd-line { grid-column: 1 / -1; }
+@media (max-width: 380px) { .g-otd-line { grid-column: 1 / -1; } }
 
 /* "mark" card style (Dec 27, 2026; lib/brand.ts storeCardStyle): every card
    in our own forest/cream/gold, no store colours or watermarks. The store is
