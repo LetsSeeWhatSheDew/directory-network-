@@ -13,6 +13,29 @@ import { C, loadFonts, IMG_HEADERS } from "../../shared";
 import { amountOf, productOf, cleanDealTitle, type ExDeal } from "../../../../lib/exhale";
 import { displayDispensaryName } from "../../../../lib/dispensaryName";
 import { isInCentralIL } from "../../../../lib/visibility";
+import { otdParts } from "../../../../lib/otd";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// The wink seal (Dec 27, 2026): stamped on the coupon only when we read the
+// deal on the store's own site today, same rule as the site (checkedToday).
+let sealUri: string | null = null;
+function seal(): string | null {
+  if (sealUri) return sealUri;
+  try {
+    sealUri = `data:image/png;base64,${readFileSync(join(process.cwd(), "app/og/wink-seal.png")).toString("base64")}`;
+  } catch {
+    sealUri = null;
+  }
+  return sealUri;
+}
+function isToday(iso: string | null): boolean {
+  if (!iso) return false;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return false;
+  const f = (x: Date) => x.toLocaleDateString("en-US", { timeZone: "America/Chicago" });
+  return f(d) === f(new Date());
+}
 
 export const runtime = "nodejs";
 
@@ -37,6 +60,8 @@ type Row = {
   discount_unit: string | null;
   discount_type: string | null;
   category: string | null;
+  verified_at: string | null;
+  source: string | null;
 };
 type Listing = { name: string | null; city: string | null };
 
@@ -44,7 +69,7 @@ async function load(id: string): Promise<{ deal: Row; listing: Listing } | null>
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   try {
     const dr = await fetch(
-      `${SUPABASE_URL}/rest/v1/deals?id=eq.${id}&project_tag=eq.green&is_active=eq.true&select=id,title,listing_slug,discount_value,discount_unit,discount_type,category&limit=1`,
+      `${SUPABASE_URL}/rest/v1/deals?id=eq.${id}&project_tag=eq.green&is_active=eq.true&select=id,title,listing_slug,discount_value,discount_unit,discount_type,category,verified_at,source&limit=1`,
       { headers: H, next: { revalidate: 900, tags: ["deals"] } },
     );
     if (!dr.ok) return null;
@@ -82,6 +107,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     ? displayDispensaryName({ name: got.listing.name, slug: got.deal.listing_slug, listing_slug: got.deal.listing_slug })
     : null;
   const city = got?.listing.city || null;
+  const otd = ex ? otdParts({ ...ex, listing_slug: got?.deal.listing_slug }) : null;
+  const sealed = !!got && got.deal.source !== "store_submitted" && isToday(got.deal.verified_at);
+  const sealSrc = sealed ? seal() : null;
 
   const wordmark = (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -94,10 +122,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const coupon = (
     <div
       style={{
-        width: 460, height: 460, display: "flex", flexDirection: "column",
+        width: 460, height: 460, display: "flex", flexDirection: "column", position: "relative",
         backgroundColor: CREAM, borderRadius: 34, border: `3px dashed ${GOLD_INK}`, color: FOREST,
       }}
     >
+      {sealSrc && (
+        <div style={{ position: "absolute", top: -34, right: -30, width: 112, height: 112, borderRadius: 56, backgroundColor: CREAM, border: "4px solid #D9AC4F", display: "flex", alignItems: "center", justifyContent: "center", transform: "rotate(8deg)" }}>
+          <img src={sealSrc} width={92} height={92} alt="" />
+        </div>
+      )}
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flex: 1, padding: "30px 34px 18px", textAlign: "center" }}>
         <span style={{ fontSize: 17, letterSpacing: "0.24em", textTransform: "uppercase", color: GOLD_INK, fontWeight: 700 }}>
           {got ? (amount ? `You're saving${amount.upTo ? " up to" : ""}` : "Deal at the store") : "Central Illinois"}
@@ -118,7 +151,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         <span style={{ fontSize: 24, color: FOREST, fontWeight: 600, lineHeight: 1.25 }}>
           {got ? (amount ? clip(product, 46) : "Seen on the store's own site") : "on the stores' own sites"}
         </span>
-        <span style={{ fontSize: 18, color: INK_2, marginTop: 6 }}>The counter always has the final word.</span>
+        {otd ? (
+          <div style={{ display: "flex", marginTop: 12, borderRadius: 8, border: `2px solid ${FOREST}`, overflow: "hidden" }}>
+            <span style={{ display: "flex", alignItems: "center", backgroundColor: FOREST, color: CREAM, fontSize: 15, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", padding: "6px 12px" }}>Out the door</span>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "5px 12px", color: FOREST }}>
+              <span style={{ fontSize: 24, fontWeight: 700 }}>{otd.value}</span>
+              <span style={{ fontSize: 16, color: INK_2 }}>{otd.note}</span>
+            </span>
+          </div>
+        ) : (
+          <span style={{ fontSize: 18, color: INK_2, marginTop: 6 }}>The counter always has the final word.</span>
+        )}
       </div>
     </div>
   );
@@ -142,7 +185,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
               {store ? clip(store, 44) : "Best Bud For Your Buck$."}
             </span>
             <span style={{ fontSize: 27, color: C.body, marginTop: 18, lineHeight: 1.3 }}>
-              {got ? "Checked on the store's own site. Directions, hours and the full deal at puffprice.com." : "Every deal checked on the stores' own sites."}
+              {got ? (sealed ? "Checked on the store's own site today. Directions, hours and the full deal at puffprice.com." : "Checked on the store's own site. Directions, hours and the full deal at puffprice.com.") : "Every deal checked on the stores' own sites."}
             </span>
           </div>
           <span style={{ fontFamily: "Mono", fontSize: 20, color: C.muted }}>puffprice.com · Nobody pays us to rank. 21+.</span>

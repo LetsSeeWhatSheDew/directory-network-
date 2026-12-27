@@ -4,6 +4,7 @@
 // every line from real data. Footer always carries the 21+ line and a
 // one-click way out.
 import { brand } from "./brand";
+import { mastheadRow, winkSignoff } from "./emailMasthead";
 
 const C = {
   paper: "#F6F4EE",
@@ -32,14 +33,15 @@ function shell(opts: { eyebrow: string; title: string; lede: string; body: strin
 <body style="margin:0;background:${C.paper}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${C.card};border:1px solid ${C.line};border-radius:20px;overflow:hidden">
-  <tr><td style="background:${C.hazeA};background-image:linear-gradient(135deg,${C.hazeA},#F9EFE4,${C.hazeB});padding:24px 24px 20px;font-family:${SANS}">
+  ${mastheadRow(opts.eyebrow.replace(`${brand.name} · `, ""))}
+  <tr><td style="background:#FBF5E8;padding:22px 24px 18px;font-family:${SANS}">
     <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${C.green}">${esc(opts.eyebrow)}</div>
     <div style="font-family:${SERIF};font-size:28px;line-height:1.15;color:${C.ink};margin-top:6px">${esc(opts.title)}</div>
     <div style="font-size:14px;line-height:1.5;color:${C.body};margin-top:8px">${opts.lede}</div>
   </td></tr>
   <tr><td style="padding:8px 24px 24px;font-family:${SANS};color:${C.ink}">
     ${opts.body}
-    <p style="font-size:12px;color:${C.muted};margin:26px 0 0;line-height:1.55;border-top:1px solid ${C.line};padding-top:14px">${opts.footer}</p>
+    <p style="font-size:12px;color:${C.muted};margin:26px 0 0;line-height:1.55;border-top:1px solid ${C.line};padding-top:14px">${winkSignoff()}${opts.footer}</p>
   </td></tr>
 </table></td></tr></table></body></html>`;
 }

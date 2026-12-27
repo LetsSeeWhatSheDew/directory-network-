@@ -99,3 +99,28 @@ Four poses on cream #F4F1E8 in a 2×2 grid: thumbs up, pointing, wink, holding a
 - [ ] **Legal read** of 410 ILCS 705/55-20 on cartoon or illustrated characters in cannabis advertising, and whether the website counts as advertising. Claude has not read the statute; this is UNVERIFIED.
 - [ ] **Ownership**: purely AI-generated images are generally not copyrightable in the US (UNVERIFIED, from memory). Once the character is picked, have a human illustrator redraw him from the sheet, so PuffPrice owns him and he stops looking AI-made.
 - [ ] **Placement plan** (Code lane, after the above): Deal Guy next to the #1 best deal and on alert signup; the gesture icons as spot art in `app/components/gold/Kit.tsx`. Not started.
+
+## Dec 27, 2026: the cast, and where the 1950s look goes (Matthew)
+Matthew: "it doesn't always have to be the one guy with a thumbs up... I want it to feel fun and fresh... I just don't want it to be cheesy or distasteful." He picked the top four uses and the small touches.
+
+**Rule that keeps it from tipping into cheese: the art only appears where it has a job, and the deal data never wears it. One character per page.**
+
+The cast (`CAST` in `app/components/gold/Mascot.tsx`; three new ones cut from his Dec 27 sheet, the sheet's numbers and painted wordmark covered):
+| Character | File | Job | Where |
+|---|---|---|---|
+| Deal Guy (thumbs up) | `deal-guy.webp` | "found it" | home host rotation |
+| Dot (wink + point) | `dot.webp` | "look here" | home host rotation; empty lists, store we can't read, 404 |
+| The Emcee (presenting) | `emcee.webp` | "introducing" | home host rotation; `/out-the-door` band |
+| Pops (two thumbs) | `pops.webp` | "checked it" | home host rotation; `/how-we-rank` band; store with no deal today |
+| Tip Gal (finger up) | `tip-gal.webp` | tips and alerts | `/alerts`, home alert card |
+
+The home host changes each day by the Central Illinois date (`hostOfDay`), same all day.
+
+Uses:
+- **Wink seal = trust stamp.** Only on a deal read on the store's own site today (`checkedToday` in Kit.tsx); same rule on the deal share image and the receipt stamp.
+- **Coupon share images.** `/og/deal/[id]`: cream coupon with the Out-the-Door stub and, when checked today, the seal.
+- **Empty states get a character** instead of a blank.
+- **Masthead** on the shopper emails (`lib/emailMasthead.ts`) and the printed Market Report. The Monday store email stays plain: Matthew sends it by hand from his own address.
+- Small touches: wink beside the footer's independence line; the seal flashes once on arrival (still for reduced motion); the priced-deal tax breakdown is a register receipt.
+
+Never: starbursts everywhere, diners or carhops, a character on every card, retro jokes next to prices, a second character on a page, colours beyond ink, cream and gold in the art. The art is still AI drafts; an illustrator redraw of the whole cast in one line weight is the next real step.

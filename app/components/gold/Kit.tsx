@@ -17,7 +17,7 @@ import { effectiveCategory } from "../../../lib/inferCategory";
 import { storeBrand } from "../../../lib/storeLogos";
 import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
-import { DealGuySeal, Spot, type SpotName } from "./Mascot";
+import { DealGuySeal, Spot, CastPortrait, type SpotName, type CastName } from "./Mascot";
 import { otdParts } from "../../../lib/otd";
 import { brand } from "../../../lib/brand";
 
@@ -127,6 +127,12 @@ function seenLine(d: KitDeal): string {
   return `Seen on ${store}'s own site ${day} at ${t}. Nobody pays to rank.`;
 }
 
+/** The wink seal means one thing: we read this deal on the store's own site
+ *  today (Central Illinois date). No seal on anything older (Dec 27, 2026). */
+export function checkedToday(d: KitDeal): boolean {
+  return d.source !== "store_submitted" && ctDay(d.verified_at) === "today";
+}
+
 export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDeal; miles: number | null; scope: "near" | "widened" | "region"; label?: string; status?: { isOpen: boolean; label: string } | null }) {
   // Bundles and set prices ("2 for $60") have no savings figure: the ticket
   // then leads with the deal's own words instead of a number.
@@ -139,7 +145,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
   return (
     <div>
       <div className="g-ticket-wrap">
-      <DealGuySeal />
+      {checkedToday(deal) && <DealGuySeal />}
       <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Best deal: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Best deal: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}
@@ -237,6 +243,7 @@ export function Band({
   aside,
   leaf = true,
   spot,
+  cast,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -248,10 +255,16 @@ export function Band({
   leaf?: boolean;
   /** A hand-inked spot icon in a cream medallion, top right (Dec 14). Replaces the big mark. */
   spot?: SpotName;
+  /** One of the cast instead of a spot icon (Dec 27, 2026), for pages that are a character's job. */
+  cast?: CastName;
 }) {
   const copy = (
     <>
-      {spot && (
+      {cast ? (
+        <span className="g-band-art g-band-cast" aria-hidden="true">
+          <CastPortrait who={cast} size={92} />
+        </span>
+      ) : spot && (
         <span className="g-band-art g-band-spot" aria-hidden="true">
           <Spot name={spot} size={72} eager />
         </span>

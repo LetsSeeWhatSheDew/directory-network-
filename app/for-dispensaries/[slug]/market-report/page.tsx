@@ -183,10 +183,11 @@ export default async function MarketReport({
       <section className="mr-page">
         <header className="mr-top">
           <span className="mr-word">
-            <i aria-hidden="true" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny print mark */}
+            <img src="/brand/email/mark.png" alt="" width={26} height={26} />
             PuffPrice
           </span>
-          <span>Market report · {today}</span>
+          <span className="mr-ed">Best Bud For Your Buck$<br /><b>Market report · {today}</b></span>
         </header>
 
         <p className="mr-kicker">Prepared for</p>
@@ -374,9 +375,11 @@ const CSS = `
   font-family:var(--mr-sans),system-ui,sans-serif;color:var(--ink);background:#E9E5DC;padding:24px 0 48px;min-height:100vh}
 .mr-screen{max-width:8.5in;margin:0 auto 14px;font-size:13px;color:#555;text-align:center}
 .mr-page{width:8.5in;height:11in;box-sizing:border-box;margin:0 auto 24px;background:var(--paper);padding:.55in .6in .45in;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 40px rgba(0,0,0,.10);position:relative;overflow:hidden}
-.mr-top{display:flex;justify-content:space-between;align-items:center;font-size:9pt;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--rule);padding-bottom:.12in}
-.mr-word{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;letter-spacing:-.01em;text-transform:none;font-size:13pt}
-.mr-word i{width:9px;height:9px;border-radius:50%;background:var(--gold);display:inline-block}
+.mr-top{display:flex;justify-content:space-between;align-items:center;font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:#D9AC4F;background:#10291C;border-bottom:4px double #D9AC4F;padding:.1in .16in;border-radius:6px 6px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mr-word{display:inline-flex;align-items:center;gap:8px;color:#F4EAD5;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:700;letter-spacing:-.01em;text-transform:none;font-size:15pt}
+.mr-word img{width:26px;height:26px;display:inline-block}
+.mr-ed{text-align:right;line-height:1.5}
+.mr-ed b{color:#F4EAD5;font-weight:500;opacity:.85}
 .mr-kicker{margin:.3in 0 0;font-size:9pt;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink);font-weight:600}
 .mr-root h1.mr-h1{margin:.04in 0 0;font-family:var(--mr-sans),sans-serif!important;font-weight:300;font-size:34pt;line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
 .mr-lede{margin:.1in 0 0;font-size:11pt;line-height:1.45;color:#3F3C33;max-width:6.2in}

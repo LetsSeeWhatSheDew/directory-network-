@@ -647,3 +647,29 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .otd-citycalc-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .otd-citycalc-row label { display: flex; flex-direction: column; gap: 6px; font-size: .82rem; font-weight: 700; color: var(--g-ink); }
 .otd-citycalc-row select { font: inherit; font-weight: 600; font-size: .95rem; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--g-line-ink); background: #fff; color: var(--g-ink); }
+
+/* The cast (Dec 27, 2026): round portraits for empty states and page bands. */
+.g-cast { display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden;
+  background: var(--g-cream); border: 3px solid var(--g-gold); box-shadow: 0 0 0 3px var(--g-cream); }
+.g-cast img { width: 118%; height: auto; display: block; margin-top: 12%; }
+.g-empty { display: flex; gap: 16px; align-items: flex-start; }
+.g-empty > div { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .g-empty { flex-direction: column; align-items: center; text-align: center; } .g-empty .g-near { justify-content: center; } }
+.pp-held-cast { margin-bottom: 2px; }
+.nf-cast { margin: 0 auto 16px; }
+.g-band-cast { background: none; transform: rotate(-4deg); }
+.g-band-cast .g-cast { box-shadow: 0 4px 14px rgba(0,0,0,.28); }
+/* Footer sign-off: a tiny wink, like the fine print at the foot of an old ad. */
+.g-foot-sign { display: inline-flex; align-items: center; gap: 8px; }
+.g-foot-sign img { width: 22px; height: 22px; border-radius: 50%; background: var(--g-cream); padding: 1px; }
+
+/* The rays flash once when the best-deal seal first appears (Dec 27, 2026).
+   The price never moves; anyone who turned motion off sees a still page. */
+@media (prefers-reduced-motion: no-preference) {
+  .g-seal { animation: g-ting 900ms cubic-bezier(.2,.9,.3,1.4) 250ms both; }
+  @keyframes g-ting {
+    0% { transform: rotate(-14deg) scale(.6); opacity: 0; }
+    60% { transform: rotate(14deg) scale(1.08); opacity: 1; }
+    100% { transform: rotate(8deg) scale(1); opacity: 1; }
+  }
+}

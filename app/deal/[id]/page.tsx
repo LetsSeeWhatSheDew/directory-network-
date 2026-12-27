@@ -27,6 +27,7 @@ import { isDealActiveNow, describeActiveDays } from "../../../lib/dealActiveFilt
 import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/exhale";
 import { otdFor, usd, payShareFor, ratesFor } from "../../../lib/otd";
 import OtdCalc from "../../components/OtdCalc";
+import { ctDay as ctDayLabel } from "../../../lib/home/goldData";
 import TrackPage from "../../components/TrackPage";
 
 export const revalidate = 900;
@@ -475,6 +476,13 @@ export default async function DealPage({
         .otd-row{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;color:var(--pp-body);padding:5px 0}
         .otd-row b{font-family:var(--font-mono);font-weight:500;color:var(--pp-ink);white-space:nowrap}
         .otd-row.total{border-top:1px solid var(--pp-border);margin-top:4px;padding-top:9px;color:var(--pp-ink);font-weight:600}
+        .otd-receipt{position:relative;background:#fffdf6;border:none;border-radius:2px;padding:14px 16px 12px;box-shadow:0 1px 0 rgba(16,41,28,.08),0 6px 16px rgba(16,41,28,.08);
+          -webkit-mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x;
+          mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x}
+        .otd-receipt .otd-row{font-family:var(--font-mono);font-size:.82rem}
+        .otd-receipt .otd-row.total{border-top:2px dashed var(--pp-border-2,#c9bfa8);font-size:.95rem;text-transform:uppercase;letter-spacing:.06em}
+        .otd-rhead{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--pp-muted);border-bottom:1px dashed var(--pp-border);padding:4px 0 8px;margin-bottom:4px;min-height:28px}
+        .otd-stamp{width:40px;height:40px;transform:rotate(10deg);opacity:.9;margin:-10px -4px -10px 0}
         .otd-note{font-size:.78rem;color:var(--pp-muted);margin:8px 0 0;line-height:1.5}
         .otd-note a{color:var(--pp-mark)}
         .sv-label{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pp-muted);font-family:var(--font-body);margin-bottom:2px}
@@ -584,7 +592,12 @@ export default async function DealPage({
             )
           )}
           {otd && (
-            <div className="otd-box">
+            <div className="otd-box otd-receipt" aria-label={`${brand.otd.name} receipt`}>
+              <div className="otd-rhead" aria-hidden="true">
+                <span>PuffPrice · {otd.city}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- the wink stamp */}
+                {ctDayLabel((deal as ExDeal).verified_at) === "today" && <img src="/brand/mascot/icons/wink.webp" alt="" width={40} height={40} className="otd-stamp" />}
+              </div>
               <div className="otd-row"><span>Shelf price</span><b>{usd(otd.shelf)}</b></div>
               <div className="otd-row"><span>Cannabis excise ({Math.round((otd.excise / otd.shelf) * 100)}%, {otd.tier === "flower" ? "flower and pre-rolls" : otd.tier === "edible" ? "edibles" : "vapes and concentrates"})</span><b>{usd(otd.excise)}</b></div>
               <div className="otd-row"><span>Sales and local cannabis taxes, {otd.city}</span><b>{usd(Math.round((otd.tax - otd.excise) * 100) / 100)}</b></div>

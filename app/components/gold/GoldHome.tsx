@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CategoryArt, Grain } from "./Art";
-import { DealGuyPitch, TipGal, Spot } from "./Mascot";
+import { DealGuyPitch, TipGal, Spot, CAST, hostOfDay } from "./Mascot";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow, OtdTag } from "./Kit";
@@ -52,6 +52,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
   const dotd = near?.scope === "region" ? pickDealOfTheDay(data.all as LiveDeal[]) : null;
   const pick = dotd?.status === "ok" ? { deal: dotd.pick, miles: null, scope: "region" as const } : near;
   const hero = (pick?.deal as GoldDeal) || null;
+  const host = hostOfDay();
   // With a GPS point, the row is literally the closest stores; otherwise the
   // biggest savings in town.
   const nearest = gps && origin?.lat != null && origin?.lng != null;
@@ -83,7 +84,8 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
               </Link>
             )}
             <DealGuyPitch
-              line={hero ? `Pal, I found you the best deal in ${city || "Central Illinois"} today.` : "Nothing worth the drive yet. I'll look again in the morning."}
+              who={host}
+              line={hero ? CAST[host].found(city || "Central Illinois") : CAST[host].none}
             />
             <GoldLocate serverCity={city} serverGps={gps} />
           </div>

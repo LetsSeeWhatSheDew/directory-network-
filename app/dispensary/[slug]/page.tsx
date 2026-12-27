@@ -33,7 +33,7 @@ import type { Metadata } from "next";
 import { brand } from "../../../lib/brand";
 import { estimateSavings, formatSavingsDollars } from "../../../lib/dealScoring";
 import { cleanDealTitle, amountOf, nearestExhale, stripStaleDealClaims } from "../../../lib/exhale";
-import EmptyBreath from "../../components/EmptyBreath";
+import { CastPortrait } from "../../components/gold/Mascot";
 import OtdLine from "../../components/OtdLine";
 import WatchControl from "../../components/WatchControl";
 import StarStore from "../../components/gold/StarStore";
@@ -498,7 +498,9 @@ export default async function DispensaryProfilePage({
             <div className="g-eyebrow">On their own site today</div>
             <h2 className="g-display">{restDeals.length > 0 ? (heroPick ? "More deals here" : "Today's deals") : deals.length > 0 ? "That's the one deal today" : cantRead ? "Check their menu" : "No deal today"}</h2>
             {cantRead ? (
-              <div className="g-answer">
+              <div className="g-answer g-empty">
+                <CastPortrait who="dot" size={88} />
+                <div>
                 We can&apos;t read this store&apos;s deals automatically.{" "}
                 {menuHref ? (
                   <a href={menuHref} target="_blank" rel="noopener noreferrer" data-track="website_tap" data-track-slug={slug} data-track-from="store-unreadable">
@@ -511,14 +513,18 @@ export default async function DispensaryProfilePage({
                   {citySlugStr && <Link href={`/city/${citySlugStr}`}>See deals in {city}</Link>}
                   <Link href="/deals">Every deal today</Link>
                 </div>
+                </div>
               </div>
             ) : deals.length === 0 ? (
-              <div className="g-answer">
+              <div className="g-answer g-empty">
+                <CastPortrait who="pops" size={88} />
+                <div>
                 {name} doesn&apos;t have a deal on its own site today. We check every morning; watch this store below and we&apos;ll
                 email you when one posts.
                 <div className="g-near" style={{ marginTop: 12 }}>
                   {citySlugStr && <Link href={`/city/${citySlugStr}`}>See deals in {city}</Link>}
                   <Link href="/deals">Every deal today</Link>
+                </div>
                 </div>
               </div>
             ) : restDeals.length > 0 ? (

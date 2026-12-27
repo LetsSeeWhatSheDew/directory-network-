@@ -55,16 +55,60 @@ export function Spot({ name, size = 56, className, alt = "", eager = false }: { 
   );
 }
 
-/** Option A: the Deal Guy pitching from the home page hero. */
-export function DealGuyPitch({ line }: { line: string }) {
+/** The cast (Dec 27, 2026; Matthew: "it doesn't always have to be the one guy with a
+ *  thumbs up... I want it to feel fun and fresh"). Each character has one job, so
+ *  the art always means something:
+ *  - Deal Guy (thumbs up): "found it".   - Dot (wink + point): "look here".
+ *  - The Emcee (presenting): "introducing". - Pops (two thumbs): "checked it".
+ *  - Tip Gal (finger up): tips and alerts.
+ *  Only one character per page. The home hero rotates the first four by the
+ *  Central Illinois date, so it changes daily and stays the same all day. */
+export const CAST = {
+  dealguy: { src: "/brand/mascot/deal-guy.webp", w: 481, h: 417, alt: "The PuffPrice Deal Guy giving a thumbs up",
+    found: (c: string) => `Pal, I found you the best deal in ${c} today.`,
+    none: "Nothing worth the drive yet. I'll look again in the morning." },
+  dot: { src: "/brand/mascot/dot.webp", w: 480, h: 392, alt: "Dot from PuffPrice, winking and pointing",
+    found: (c: string) => `Psst. Over here: the best deal in ${c} today.`,
+    none: "Nothing worth pointing at yet. Check back tomorrow, hon." },
+  emcee: { src: "/brand/mascot/emcee.webp", w: 480, h: 382, alt: "The PuffPrice Emcee presenting today's deal",
+    found: (c: string) => `Presenting: the best deal in ${c} today.`,
+    none: "The show starts tomorrow morning. Nothing worth the drive yet." },
+  pops: { src: "/brand/mascot/pops.webp", w: 480, h: 383, alt: "Pops from PuffPrice giving two thumbs up",
+    found: (c: string) => `Checked it myself. Best deal in ${c} today.`,
+    none: "Nothing I'd send you out for yet, kid. Tomorrow." },
+} as const;
+export type CastName = keyof typeof CAST;
+export const HERO_ROTATION: readonly CastName[] = ["dealguy", "dot", "emcee", "pops"];
+
+/** Today's host, by the Central Illinois calendar date (same all day, new each day). */
+export function hostOfDay(now: Date = new Date()): CastName {
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
+  const day = Math.floor(Date.parse(`${ymd}T00:00:00Z`) / 86_400_000);
+  return HERO_ROTATION[((day % HERO_ROTATION.length) + HERO_ROTATION.length) % HERO_ROTATION.length];
+}
+
+/** A small round portrait of one character, in a cream medallion with a gold
+ *  ring. For empty states and page bands. Decorative unless `alt` is given. */
+export function CastPortrait({ who, size = 104, alt = "", className }: { who: CastName; size?: number; alt?: string; className?: string }) {
+  const c = CAST[who];
   return (
-    <div className="g-pitch">
+    <span className={`g-cast${className ? ` ${className}` : ""}`} style={{ width: size, height: size }} data-cast={who}>
+      <img src={c.src} alt={alt} aria-hidden={alt ? undefined : true} width={c.w} height={c.h} loading="lazy" decoding="async" />
+    </span>
+  );
+}
+
+/** The home page hero: today's host pitching the best deal. */
+export function DealGuyPitch({ line, who = "dealguy" }: { line: string; who?: CastName }) {
+  const c = CAST[who];
+  return (
+    <div className="g-pitch" data-host={who}>
       <img
         className="g-pitch-guy"
-        src="/brand/mascot/deal-guy.webp"
-        alt="The PuffPrice Deal Guy giving a thumbs up"
-        width={481}
-        height={417}
+        src={c.src}
+        alt={c.alt}
+        width={c.w}
+        height={c.h}
         fetchPriority="high"
         decoding="async"
       />
@@ -73,10 +117,11 @@ export function DealGuyPitch({ line }: { line: string }) {
   );
 }
 
-/** Option B: the Deal Guy's wink as the "approved" seal on the #1 deal. */
+/** The wink seal: a trust stamp. It appears only on a deal we read on the store's
+ *  own site today (see checkedToday in Kit.tsx), so shoppers can learn to look for it. */
 export function DealGuySeal() {
   return (
-    <span className="g-seal" title="Deal Guy approved: the biggest saving we found">
+    <span className="g-seal" title="Checked on the store's own site today" role="img" aria-label="PuffPrice seal: checked on the store's own site today">
       <img src="/brand/mascot/icons/wink.webp" alt="" aria-hidden="true" width={64} height={64} decoding="async" />
     </span>
   );

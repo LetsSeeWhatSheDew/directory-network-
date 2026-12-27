@@ -97,6 +97,7 @@ export default async function OutTheDoorPage() {
 
   return (
     <GuideShell
+      cast="emcee"
       crumbs={[{ href: "/illinois-cannabis-tax", label: "Illinois cannabis tax" }]}
       eyebrow={`The ${brand.otd.name}`}
       title="What you actually pay at the counter"

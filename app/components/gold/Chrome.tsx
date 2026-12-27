@@ -79,7 +79,11 @@ export function GoldFooter() {
           ))}
         </nav>
         <div className="g-foot-line">
-          <span>Independent. Nobody pays us to rank. 21+.</span>
+          <span className="g-foot-sign">
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative wink */}
+            <img src="/brand/mascot/icons/wink.webp" alt="" aria-hidden="true" width={22} height={22} loading="lazy" decoding="async" />
+            Independent. Nobody pays us to rank. 21+.
+          </span>
           <span>Central Illinois · checked every morning</span>
         </div>
       </div>

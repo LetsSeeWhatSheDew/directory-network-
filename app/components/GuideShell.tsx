@@ -2,6 +2,7 @@
 // Lowest price · full detail · compare — every page says what it is in the
 // first line, shows the list, then cites where each fact came from.
 import Link from "next/link";
+import type { CastName } from "./gold/Mascot";
 import TrustLine from "./TrustLine";
 import { Band } from "./gold/Kit";
 
@@ -55,6 +56,7 @@ export default function GuideShell({
   lede,
   children,
   jsonLd,
+  cast,
 }: {
   crumbs?: { href: string; label: string }[];
   eyebrow: string;
@@ -62,11 +64,12 @@ export default function GuideShell({
   lede: React.ReactNode;
   children: React.ReactNode;
   jsonLd?: object | object[];
+  cast?: CastName;
 }) {
   return (
     <>
       <style>{GUIDE_CSS}</style>
-      <Band spot="compass"
+      <Band spot="compass" cast={cast}
         eyebrow={
           <>
             {crumbs && (

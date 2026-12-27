@@ -8,7 +8,7 @@ import { Band, HeroTicket, StoreDeals } from "../../components/gold/Kit";
 import { getOpenBySlug, pickOpenFirst } from "../../../lib/home/goldData";
 import { CategoryArt } from "../../components/gold/Art";
 import { amountOf, saveLabel, cleanDealTitle, directionsHref, EXHALE_LINES, nearestExhale, milesLabel } from "../../../lib/exhale";
-import EmptyBreath from "../../components/EmptyBreath";
+import { CastPortrait } from "../../components/gold/Mascot";
 import OtdLine from "../../components/OtdLine";
 import { effectiveCategory } from "../../../lib/inferCategory";
 import { redirect } from "next/navigation";
@@ -604,7 +604,9 @@ export default async function DealsPage({
               </p>
             </div>
           ) : (
-            <div className="g-block">
+            <div className="g-block g-empty">
+              <CastPortrait who="dot" size={88} />
+              <div>
               <p className="g-answer">
                 {noLocalMatches
                   ? `No ${categoryLabel.toLowerCase()} deals within 15 miles of ${city} right now. A wider look usually turns one up.`
@@ -614,6 +616,7 @@ export default async function DealsPage({
                 {noLocalMatches && <Link href={`/deals/${category}`}>See all Central IL deals</Link>}
                 {category !== "all" && !noLocalMatches && <Link href="/deals/all">See every deal today</Link>}
                 <Link href="/alerts">Get free alerts</Link>
+              </div>
               </div>
             </div>
           )}
