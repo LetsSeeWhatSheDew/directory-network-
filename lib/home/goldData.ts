@@ -37,6 +37,8 @@ export type GoldDeal = {
   lat: number | null;
   lng: number | null;
   drive_thru?: boolean | null;
+  /** Real total from the store's own menu for a percent deal (lib/menuDealTotals). */
+  menu_otd?: { low: number; high: number; items: number; checkedAt: string };
 };
 
 function notExpired<T extends { expires_at?: string | null }>(rows: T[]): T[] {
@@ -45,7 +47,11 @@ function notExpired<T extends { expires_at?: string | null }>(rows: T[]): T[] {
 }
 
 /** Every active Central IL deal (raw, uncapped). */
-export async function getAllActiveDeals(): Promise<GoldDeal[]> {
+/** Optional server-side step (e.g. lib/menuDealTotals withMenuTotals), passed in by the page so
+ *  this file stays free of server secrets: Kit.tsx (client-reachable) imports it. */
+export type DealEnrich = (deals: GoldDeal[]) => Promise<GoldDeal[]>;
+
+export async function getAllActiveDeals(enrich?: DealEnrich): Promise<GoldDeal[]> {
   try {
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=${COLS}&city=in.${encodeURIComponent(CITY_IN)}&order=discount_value.desc.nullslast&limit=2000`,
@@ -57,7 +63,8 @@ export async function getAllActiveDeals(): Promise<GoldDeal[]> {
     if (!res.ok) return [];
     const raw = await res.json();
     if (!Array.isArray(raw)) return [];
-    return filterActiveDeals(notExpired(raw)) as GoldDeal[];
+    const rows = filterActiveDeals(notExpired(raw)) as GoldDeal[];
+    return enrich ? await enrich(rows).catch(() => rows) : rows;
   } catch {
     return [];
   }
@@ -76,8 +83,8 @@ export type GoldHome = {
   fresh: GoldDeal[];
 };
 
-export async function getGoldHome(): Promise<GoldHome> {
-  const [all, open, firstSeen] = await Promise.all([getAllActiveDeals(), getOpenBySlug(), getNewDealTimes()]);
+export async function getGoldHome(enrich?: DealEnrich): Promise<GoldHome> {
+  const [all, open, firstSeen] = await Promise.all([getAllActiveDeals(enrich), getOpenBySlug(), getNewDealTimes()]);
   const fresh = pickNew(all, firstSeen);
   const pool = capPerStore(all, STORE_CAP.highlight).kept as GoldDeal[];
   const stores = new Set(all.map((d) => d.listing_slug || d.slug)).size;

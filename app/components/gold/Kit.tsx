@@ -113,7 +113,7 @@ export function OtdTag({ value, note, tone = "cream", size = "sm", className = "
 export function OtdNote({ deal, className = "", tone = "cream" }: { deal: KitDeal; className?: string; tone?: "cream" | "forest" }) {
   const p = otdParts({ ...deal, deal_title: deal.deal_title || deal.title });
   if (!p) return null;
-  const title = `What you pay at the register in ${p.city}, Illinois and local tax in`;
+  const title = p.kind === "menu" ? `The deal applied to the price on the store's own menu, Illinois and ${p.city} tax in` : `What you pay at the register in ${p.city}, Illinois and local tax in`;
   return <OtdTag value={p.value} note={p.note} tone={tone} className={`g-otd ${className}`} title={title} />;
 }
 

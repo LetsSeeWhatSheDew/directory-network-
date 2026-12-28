@@ -25,6 +25,7 @@ import { brand } from "../../../lib/brand";
 import { getNewDealTimes } from "../../../lib/newDeals";
 import { citySlug } from "../../../lib/cityProfiles";
 import { CENTRAL_IL_PUBLIC_CITY_SLUGS } from "../../../lib/constants/regions";
+import { withMenuTotals } from "../../../lib/menuDealTotals";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://hnbjufmtmrhexmdrfubw.supabase.co';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300';
@@ -449,7 +450,7 @@ export default async function DealsPage({
   const city = cityFromUrl || (cookieLoc?.city ? toCityCase(cookieLoc.city) : null);
 
   const [{ deals: rawDeals, source }, firstSeen] = await Promise.all([getDeals(category, city), getNewDealTimes()]);
-  const deals = dedupeDeals(filterExpired(rawDeals));
+  const deals = await withMenuTotals(dedupeDeals(filterExpired(rawDeals)));
   const slugs = Array.from(
     new Set(
       deals

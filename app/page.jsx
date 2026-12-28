@@ -1,6 +1,7 @@
 import { brand } from "../lib/brand";
 import GoldHome, { GoldFaq } from "./components/gold/GoldHome";
 import { getGoldHome } from "../lib/home/goldData";
+import { withMenuTotals } from "../lib/menuDealTotals";
 import { getServerLocation } from "../lib/location";
 import { getStarredSlugs } from "../lib/stars";
 import { getCheapestBoard, cityCenter, REF_UNITS } from "../lib/menuPrices";
@@ -123,7 +124,7 @@ export default async function HomePage({ searchParams }) {
   const sp = (await searchParams) || {};
   // The location cookie is instant; the deals and the price check then load side by side.
   const loc = await getServerLocation();
-  const [data, price, starred] = await Promise.all([getGoldHome(), getPriceHero(loc, sp.unit), getStarredSlugs()]);
+  const [data, price, starred] = await Promise.all([getGoldHome(withMenuTotals), getPriceHero(loc, sp.unit), getStarredSlugs()]);
   const origin = loc ? { city: loc.city, lat: loc.lat ?? null, lng: loc.lng ?? null } : null;
   return (
     <>

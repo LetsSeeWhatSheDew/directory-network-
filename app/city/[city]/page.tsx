@@ -30,6 +30,7 @@ import { getCityProfile, nearbyCities } from "../../../lib/cityProfiles";
 import { getCityMonth, dayCountsReliable } from "../../../lib/dealHistory";
 import { getNewDealTimes } from "../../../lib/newDeals";
 import { getCheapestBoard } from "../../../lib/menuPrices";
+import { withMenuTotals } from "../../../lib/menuDealTotals";
 import {
   nowInCT,
   isOpen,
@@ -138,7 +139,7 @@ async function getAllActiveDeals(): Promise<DealRow[]> {
     const all = await res.json();
     if (!Array.isArray(all)) return [];
     // The view's key is deal_id; the list below keys on id.
-    return filterExpired((all as Array<DealRow & { deal_id?: string }>).map((d) => ({ ...d, id: d.id || d.deal_id || "" })));
+    return await withMenuTotals(filterExpired((all as Array<DealRow & { deal_id?: string }>).map((d) => ({ ...d, id: d.id || d.deal_id || "" }))));
   } catch {
     return [];
   }

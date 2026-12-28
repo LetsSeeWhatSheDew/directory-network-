@@ -82,7 +82,8 @@ export type Otd = {
   excise: number;
 };
 
-type DealLike = { deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; discount_unit?: string | null; discount_type?: string | null; slug?: string | null; listing_slug?: string | null };
+type MenuOtdLike = { low: number; high: number; items: number; checkedAt: string };
+type DealLike = { menu_otd?: MenuOtdLike | null; deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; discount_unit?: string | null; discount_type?: string | null; slug?: string | null; listing_slug?: string | null };
 
 /** Out-the-door price for a deal with a stated price, in the store's city. */
 export function otdFor(d: DealLike, cityOverride?: string | null): Otd | null {
@@ -182,12 +183,19 @@ export function payShareText(ps: PayShare): string {
  *  Priced deal: "$17.18" (note "$8.59 each" for multi-buys, else "tax in").
  *  Percent deal: null (no price posted, so no total; Dec 27, 2026).
  *  null when we'd have to guess. */
-export type OtdParts = { value: string; note: string; kind: "total"; city: string };
+export type OtdParts = { value: string; note: string; kind: "total" | "menu"; city: string };
+
+/** A percent deal priced from the store's own menu (lib/menuDealTotals.ts). */
+function menuValue(m: MenuOtdLike): string {
+  return m.high - m.low < 0.01 ? usd(m.low) : `from ${usd(m.low)}`;
+}
 
 export function otdParts(d: PctDealLike, cityOverride?: string | null): OtdParts | null {
   const o = otdFor(d, cityOverride);
   if (o) return { value: usd(o.total), note: o.each ? `${usd(o.each)} each` : "tax in", kind: "total", city: o.city };
-  // Percent deals post no price: no tag (Matthew Dec 27: "Real Totals please - keep it simple").
+  // Percent deals post no price: a tag only when the store's own menu prices
+  // the named product (Dec 28); otherwise none (Matthew Dec 27: "Real Totals please").
+  if (d?.menu_otd) return { value: menuValue(d.menu_otd), note: "tax in · store's menu", kind: "menu", city: ratesFor(cityOverride || d.city, d.listing_slug || d.slug)?.city || cityOverride || d.city || "Illinois" };
   return null;
 }
 
@@ -231,6 +239,7 @@ export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string |
 export function otdShort(d: PctDealLike, cityOverride?: string | null): string | null {
   const o = otdFor(d, cityOverride);
   if (o) return o.each ? `${usd(o.total)} out the door · ${usd(o.each)} each` : `${usd(o.total)} out the door`;
+  if (d?.menu_otd) return `${menuValue(d.menu_otd)} out the door (store's menu)`;
   return null;
 }
 

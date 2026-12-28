@@ -29,6 +29,7 @@ import { otdFor, usd, payShareFor, ratesFor } from "../../../lib/otd";
 import OtdCalc from "../../components/OtdCalc";
 import { ctDay as ctDayLabel } from "../../../lib/home/goldData";
 import TrackPage from "../../components/TrackPage";
+import { withMenuTotals } from "../../../lib/menuDealTotals";
 import PushToggle from "../../alerts/PushToggle";
 
 export const revalidate = 900;
@@ -359,6 +360,10 @@ export default async function DealPage({
   // Percent deals (most of them): what a tag rings up, tax in (lib/otd payShareFor).
   const payShare = otd ? null : payShareFor({ ...deal, deal_title: deal.title }, rawCity);
   const dealRates = payShare ? ratesFor(rawCity, deal.listing_slug) : null;
+  // Dec 28: a percent deal on a named product, priced from the store's own menu.
+  const menuOtd = payShare
+    ? (await withMenuTotals([{ deal_title: deal.title, discount_value: deal.discount_value, discount_unit: deal.discount_unit, discount_type: deal.discount_type, listing_slug: deal.listing_slug }]))[0]?.menu_otd ?? null
+    : null;
   const pctLabel = (n: number) => `${(Math.round(n * 1000) / 10).toFixed(1)}%`;
   const cityLabel = rawCity ? `${rawCity}, IL` : "IL";
 
@@ -612,9 +617,15 @@ export default async function DealPage({
           {payShare && dealRates && (
             <div className="otd-box" id="out-the-door">
               <div className="otd-head">{brand.otd.name} · {payShare.city}</div>
-              <p className="otd-big">
-                The store didn&rsquo;t post a price. Type the one on the shelf and we&rsquo;ll show your real total, deal and tax in.
-              </p>
+              {menuOtd ? (
+                <p className="otd-big">
+                  <b>{menuOtd.high - menuOtd.low < 0.01 ? usd(menuOtd.low) : `${usd(menuOtd.low)} to ${usd(menuOtd.high)}`} out the door</b>, deal and tax in, from the price{menuOtd.items === 1 ? "" : "s"} on {disp}&apos;s own menu ({menuOtd.items} matching item{menuOtd.items === 1 ? "" : "s"}, read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). Different item on the shelf? Type its price:
+                </p>
+              ) : (
+                <p className="otd-big">
+                  The store didn&rsquo;t post a price. Type the one on the shelf and we&rsquo;ll show your real total, deal and tax in.
+                </p>
+              )}
               <OtdCalc rates={dealRates} pct={payShare.pct} tier={payShare.tier} />
               <p className="otd-note">
                 Medical patients pay 1% state tax instead. <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
