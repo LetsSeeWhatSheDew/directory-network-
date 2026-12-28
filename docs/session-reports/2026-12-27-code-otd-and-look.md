@@ -70,3 +70,9 @@ Checks: unit 305/305, lint ratchet OK, tsc clean, build OK, e2e 432 passed / 6 s
 - **Checks:** unit 308/308, lint ratchet OK, tsc, build, e2e 432 passed. Live: FAQ answers on `/city/peoria`, the ask box on a deal page.
 - **Not verified:** `/admin` weekly box (needs the admin sign-in); Google ranking (Windsor paused, Search Console on another account); Resend sending; `STORE_LINK_SECRET` in GitHub Actions.
 - **Corrected:** DMARC exists (`p=none`); the earlier "no DMARC" note was stale. Pitch drops the unchecked $57.50 Peoria cart and says to quote `/price-check` only.
+
+## Dec 28: built for stores (Matthew: "B and C")
+
+- **Store's own numbers:** the private market report (`/for-dispensaries/[slug]/market-report`) now has "Your shoppers on PuffPrice, last 30 days" (shoppers, views of the store page and its deals, direction taps, calls + website taps, vs the 30 days before), from the `events` table (`lib/storeIntel.ts` `getStoreActivity`).
+- **Competitor price moves:** "Price moves near you this week": stores within 15 miles that cut their cheapest eighth / cart / gummies by $1+ since a week ago, undercuts first (`competitorMoves`, `getStoreBestsAt` in `lib/menuPrices.ts` reads the menu as of 7 days ago). Both also go into the Monday store email draft (`scripts/store-monday.ts`). Delivery stays Matthew's Monday email; there's no automatic send to stores (no store has opted in).
+- **Google access (C):** Windsor reads were paused: 4 Search Console properties on the free plan (1 allowed). Recommended keeping `sc-domain:puffprice.com` only; Matthew picks in the Windsor card.

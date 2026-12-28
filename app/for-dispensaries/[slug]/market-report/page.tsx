@@ -17,6 +17,7 @@ import { cityCenter, milesBetween } from "../../../../lib/cityProfiles";
 import { CITY_IMPRESSIONS, SEARCH_WINDOW, TOP_SEARCHES } from "../../../../lib/searchDemand";
 import { verifyStoreLink, firstParam } from "../../../../lib/storeLink";
 import LockedReport from "../../LockedReport";
+import { getStoreActivity, getCompetitorMoves, moveLine } from "../../../../lib/storeIntel";
 
 // Per request: the page depends on the link's signature.
 export const dynamic = "force-dynamic";
@@ -147,6 +148,10 @@ export default async function MarketReport({
   ];
   const today = new Date(now).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
   const name = nice(store);
+  // Dec 28, 2026: the store's own shoppers on PuffPrice + price moves near it this week.
+  const [activity, moves] = await Promise.all([getStoreActivity(slug), getCompetitorMoves(slug, store.city)]);
+  const act = activity?.last30;
+  const actPrior = activity?.prior30;
 
   // Plain-sentence findings, only from numbers above.
   const findings: string[] = [];
@@ -170,6 +175,10 @@ export default async function MarketReport({
       );
   }
   if (!pricedHere) findings.push(board.stores ? `We can't read your menu prices yet, so shoppers comparing an eighth, a cart or gummies don't see you. ${board.stores} store${board.stores === 1 ? " is" : "s are"} near you already in that comparison.` : `No store within ${RADIUS} miles is in our shelf-price comparison yet. Send us your menu link and you're the first one shoppers see.`);
+  if (act && act.storeViews + act.dealViews > 0)
+    findings.push(`${act.browsers} shopper${act.browsers === 1 ? "" : "s"} looked at your store or its deals on PuffPrice in the last 30 days; ${act.taps} tapped through for directions, a call or your website.`);
+  const undercuts = (moves ?? []).filter((m) => m.undercut);
+  if (undercuts.length) findings.push(`This week ${undercuts.length === 1 ? "one store near you went" : `${undercuts.length} stores near you went`} under your price: ${moveLine(undercuts[0])}`);
   if (impressions) findings.push(`Google showed PuffPrice's ${store.city} page ${impressions.toLocaleString("en-US")} times in four weeks (${SEARCH_WINDOW.from} – ${SEARCH_WINDOW.to}).`);
 
   return (
@@ -329,6 +338,32 @@ export default async function MarketReport({
         </div>
         <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top searches PuffPrice appeared for, site-wide, Aug 9 – Nov 8, 2026, with how many times.</p>
 
+        <h2 className="mr-h2" data-keep-font="">Your shoppers on PuffPrice, last 30 days</h2>
+        {act ? (
+          <div className="mr-stats mr-stats-sm">
+            <div><span>Shoppers</span><b>{act.browsers}</b><em>the 30 days before: {actPrior?.browsers ?? "—"}</em></div>
+            <div><span>Views</span><b>{act.storeViews + act.dealViews}</b><em>{act.storeViews} of your page, {act.dealViews} of your deals</em></div>
+            <div><span>Directions</span><b>{act.directions}</b><em>taps to get to you</em></div>
+            <div><span>Calls + website</span><b>{act.calls + act.website}</b><em>{act.calls} calls, {act.website} to your site</em></div>
+          </div>
+        ) : (
+          <p className="mr-note">Shopper counts aren&apos;t available right now.</p>
+        )}
+        <p className="mr-note">Counted on PuffPrice only. No names, emails or IP addresses; browsers with Do Not Track aren&apos;t counted.</p>
+
+        <h2 className="mr-h2" data-keep-font="">Price moves near you this week</h2>
+        {moves === null ? (
+          <p className="mr-note">We don&apos;t have a menu read from a week ago to compare yet.</p>
+        ) : moves.length ? (
+          <ol className="mr-find">
+            {moves.map((m) => (
+              <li key={`${m.ref}|${m.slug}`}>{m.undercut ? <b>Under you: </b> : null}{moveLine(m)}</li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mr-note">No store within {RADIUS} miles cut its cheapest eighth, cart or gummies by $1 or more this week.</p>
+        )}
+
         <h2 className="mr-h2" data-keep-font="">Your listing, as shoppers see it today</h2>
         <ul className="mr-checks">
           {checks.map(([k, ok, v]) => (
@@ -390,6 +425,7 @@ const CSS = `
 .mr-stats div{border:1px solid var(--rule);border-radius:10px;padding:.12in .14in;display:flex;flex-direction:column;gap:2px;background:#fff}
 .mr-stats span{font-size:8pt;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .mr-stats b{font-size:26pt;font-weight:400;letter-spacing:-.03em;line-height:1.05}
+.mr-stats-sm{margin-top:.1in}.mr-stats-sm b{font-size:18pt}
 .mr-stats small{font-size:11pt;color:var(--muted);margin-left:2px}
 .mr-stats em{font-style:normal;font-size:8.5pt;color:var(--muted)}
 .mr-root h2.mr-h2{margin:.26in 0 .08in;font-family:var(--mr-sans),sans-serif!important;font-weight:600;font-size:13pt;letter-spacing:-.01em;color:var(--ink)}

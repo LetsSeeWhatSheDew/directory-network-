@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { getCheapestBoard, REF_UNITS, REF_DEF, money, type CheapestItem } from "../lib/menuPrices";
 import { cityCenter, milesBetween } from "../lib/cityProfiles";
 import { storeReportUrl } from "../lib/storeLink";
+import { getStoreActivity, getCompetitorMoves, moveLine } from "../lib/storeIntel";
 
 const RADIUS = 15; // miles, same as the market report
 const outDir = process.argv[2] || "out";
@@ -74,6 +75,11 @@ async function main() {
       continue;
     }
     const link = process.env.STORE_LINK_SECRET ? await storeReportUrl(slug) : null;
+    // Dec 28, 2026: what moved near them this week, and their own shoppers on PuffPrice.
+    const [moves, activity] = await Promise.all([getCompetitorMoves(slug, mine.city), getStoreActivity(slug)]);
+    const moveLines = (moves ?? []).slice(0, 3).map((m) => `- ${m.undercut ? "Under you: " : ""}${moveLine(m)}`);
+    const act = activity?.last30;
+    const actLine = act && act.browsers > 0 ? `On PuffPrice in the last 30 days, ${act.browsers} shopper${act.browsers === 1 ? "" : "s"} looked at ${mine.storeName} or its deals, and ${act.taps} tapped for directions, a call or your website.` : null;
     out.push(
       "",
       `---`,
@@ -87,6 +93,8 @@ async function main() {
       `Here's where ${mine.storeName} stood this morning against every store within ${RADIUS} miles, out the door with tax:`,
       ``,
       ...lines,
+      ...(moveLines.length ? [``, `What changed near you since last Monday:`, ...moveLines] : []),
+      ...(actLine ? [``, actLine] : []),
       ``,
       `Full page: ${link ?? "[paste this store's link from puffprice.com/admin/store-links]"}`,
       ``,

@@ -198,11 +198,15 @@ function freshSince(): string {
  * snapshot_id) index: ~0.1 s instead of a timeout. Same rows the page used:
  * the board only ever kept each store's newest snapshot.
  */
-async function readRowsBySnapshot(key: string, strict = false): Promise<MenuRow[] | null> {
+async function readRowsBySnapshot(key: string, strict = false, until?: Date): Promise<MenuRow[] | null> {
   try {
+    // With `until`, the window is the 36 hours before that moment (a past read).
+    const from = until ? new Date(until.getTime() - MENU_FRESH_HOURS * HOUR).toISOString() : freshSince();
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/menu_snapshots?select=id,dispensary_id,scraped_at&status=eq.ok` +
-        `&scraped_at=gte.${encodeURIComponent(freshSince())}&order=scraped_at.desc&limit=1000`,
+        `&scraped_at=gte.${encodeURIComponent(from)}` +
+        (until ? `&scraped_at=lte.${encodeURIComponent(until.toISOString())}` : "") +
+        `&order=scraped_at.desc&limit=1000`,
       { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 900, tags: ["menu-prices"] } }
     );
     if (!r.ok) return null;
@@ -295,7 +299,7 @@ async function readListings(slugs: string[]): Promise<ListingRow[]> {
 }
 
 /** One store's cheapest item per reference unit, before any distance filter. */
-type StoreBest = Omit<CheapestItem, "milesFrom">;
+export type StoreBest = Omit<CheapestItem, "milesFrom">;
 
 /**
  * The heavy part of the board: read every fresh menu row (thousands, several
@@ -306,9 +310,9 @@ type StoreBest = Omit<CheapestItem, "milesFrom">;
  * home page ran the full read on every visit and pushed the Vercel Hobby
  * account past its Fluid Active CPU limit (site paused Dec 19).
  */
-async function computeStoreBests(strict = false): Promise<StoreBest[]> {
-  let rows = SERVICE ? await readRowsBySnapshot(SERVICE, strict) : null;
-  if (rows === null || rows.length === 0) rows = await readRows(ANON, strict);
+async function computeStoreBests(strict = false, until?: Date): Promise<StoreBest[]> {
+  let rows = SERVICE ? await readRowsBySnapshot(SERVICE, strict, until) : null;
+  if (!until && (rows === null || rows.length === 0)) rows = await readRows(ANON, strict);
   if (!rows || rows.length === 0) return [];
 
   // Only each store's newest snapshot: an item missing from the latest read
@@ -374,6 +378,16 @@ const cachedStoreBests = unstable_cache(
   ["menu-store-bests-v1"],
   { revalidate: 900, tags: ["menu-prices"] }
 );
+
+/** Each store's cheapest eighth / cart / gummies as its menu read in the 36
+ *  hours before `until` (e.g. a week ago). Service key only; [] if none. */
+export async function getStoreBestsAt(until: Date): Promise<StoreBest[]> {
+  try {
+    return await computeStoreBests(false, until);
+  } catch {
+    return [];
+  }
+}
 
 async function getStoreBests(strict = false): Promise<StoreBest[]> {
   if (strict) return computeStoreBests(true);
