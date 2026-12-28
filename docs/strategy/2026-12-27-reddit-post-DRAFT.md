@@ -3,7 +3,7 @@
 **Status:** draft, not posted. Matthew posts from his own account, one sub at a time, and answers comments.
 Read each sub's self-promotion rules first (weekly thread only, "I made this" flair, or banned: then skip).
 **Where:** r/ILTrees, then r/peoria, r/springfieldIL, r/ChampaignUrbana, r/BloomingtonNormal.
-Numbers: https://www.puffprice.com/price-check (menus read Dec 12, 2026, 17 of 26 stores). Re-check the morning you post.
+Numbers: https://www.puffprice.com/price-check (menus read Dec 12, 2026, 17 of 26 stores). This is the frozen December snapshot, so it won't drift; town pages show today's menus and will differ. If you post in January, use the January check.
 
 ---
 

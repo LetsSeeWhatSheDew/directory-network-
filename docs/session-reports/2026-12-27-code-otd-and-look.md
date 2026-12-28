@@ -60,3 +60,13 @@ Next ideas (not built): the share image for a deal shows its Out-the-Door Price;
 Already on the site, not rebuilt: /cheapest (out-the-door ranking), /budget (Dec 12), /price-check (monthly tax-in index), open-now / drive-thru pages, My stores, counter cards, app manifest + icons (current pre-roll mark).
 Added: "Everything that fits" list on /budget; a star on every store heading in deal lists + a hint on home; store-verified line for approved claims (no DB change); counter card in the cast look (mark, Dot pointing at the QR, wink); brand sheet artifact (https://claude.ai/artifact/GFZReNkvBEwJgTeNs6PfNs); `docs/brand/illustrator/` brief + lawyer questions; `docs/ops/2026-12-27-text-alerts-and-verified-badge.md` (cannabis SMS is barred by Twilio and carriers; web push is the path, needs Matthew).
 Checks: unit 305/305, lint ratchet OK, tsc clean, build OK, e2e 432 passed / 6 skipped.
+
+## Later Dec 27: real totals, phone alerts, growth push
+
+- **Real totals only** (d3b6f63): Matthew found "$10 tag" confusing. Percent deals now show no total; the deal page asks for the shelf price instead.
+- **Phone alerts** (180906d, 6e8aba6): web push, not texts (carriers and Twilio bar cannabis SMS). Cron run by hand twice: `subscribers=0 sent=0`. First real test waits on someone turning on "Ping my phone".
+- **"1-6...GO"** (744988f): town-page FAQ with today's cheapest eighth and cart; alerts ask on every deal page; weekly number on `/admin`; phone count in the ops snapshot; Dot framed on counter cards.
+- **Prepared for Matthew, not sent:** news pitch (WCBU, Journal Star, State Journal-Register; Pantagraph needs its form), December Reddit post, five counter-card PDFs (re-printed after the frame fix).
+- **Checks:** unit 308/308, lint ratchet OK, tsc, build, e2e 432 passed. Live: FAQ answers on `/city/peoria`, the ask box on a deal page.
+- **Not verified:** `/admin` weekly box (needs the admin sign-in); Google ranking (Windsor paused, Search Console on another account); Resend sending; `STORE_LINK_SECRET` in GitHub Actions.
+- **Corrected:** DMARC exists (`p=none`); the earlier "no DMARC" note was stale. Pitch drops the unchecked $57.50 Peoria cart and says to quote `/price-check` only.
