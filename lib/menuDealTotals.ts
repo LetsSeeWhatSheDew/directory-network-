@@ -165,11 +165,24 @@ export async function withMenuTotals<T extends PctDeal>(deals: T[]): Promise<(T 
       }
     })
   );
-  return deals.map((d) => {
+  const out: (T & { menu_otd?: MenuOtd })[] = deals.map((d) => {
     const pct = pctOf(d);
     const items = menus.get(d.listing_slug || d.slug || "");
     if (pct == null || !items?.length) return d;
     const m = matchDeal(d.deal_title || d.title || "", pct, items);
     return m ? { ...d, menu_otd: m } : d;
   });
+  if (deals.length <= 3 || process.env.MENU_OTD_LOG === "1") {
+    // One line per call (deal page = 1 deal): why a deal did or didn't get a menu total.
+    for (const d of out.slice(0, 3)) {
+      const items = menus.get(d.listing_slug || d.slug || "") || [];
+      const title = d.deal_title || d.title || "";
+      const brand = brandIn(title, [...new Set(items.map((i) => i.raw_brand || "").filter(Boolean))]);
+      const sample = brand ? items.filter((i) => norm(i.raw_brand) === norm(brand)).slice(0, 3).map((i) => `${i.raw_name}|${i.raw_weight}`).join(" ; ") : "";
+      console.log(`[menu-otd] slug=${d.listing_slug || d.slug} menuItems=${items.length} brand=${brand ?? "none"} matched=${d.menu_otd ? d.menu_otd.items : 0} title="${title.slice(0, 60)}" sample="${sample.slice(0, 200)}"`);
+    }
+  } else {
+    console.log(`[menu-otd] deals=${deals.length} stores=${slugs.length} withMenu=${[...menus.values()].filter((m) => m.length).length} matched=${out.filter((d) => d.menu_otd).length}`);
+  }
+  return out;
 }
