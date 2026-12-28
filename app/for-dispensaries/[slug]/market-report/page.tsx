@@ -336,7 +336,7 @@ export default async function MarketReport({
             ))}
           </ul>
         </div>
-        <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top searches PuffPrice appeared for, site-wide, Aug 9 – Nov 8, 2026, with how many times.</p>
+        <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top deal searches PuffPrice appeared for, site-wide, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}, with how many times.</p>
 
         <h2 className="mr-h2" data-keep-font="">Your shoppers on PuffPrice, last 30 days</h2>
         {act ? (
