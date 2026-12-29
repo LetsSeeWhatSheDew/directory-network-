@@ -81,7 +81,7 @@ function itemLine(it: CheapestItem): string {
 /** "an eighth for $25.41 out the door at NOXX East Peoria (East Peoria)" */
 function sentenceFor(ref: RefUnit, it: CheapestItem): string {
   const what = ref === "eighth" ? "eighth" : ref === "cart_1g" ? "1g cart" : "100mg of gummies";
-  return `the cheapest ${what} is ${money(it.otd)} out the door (${money(it.pretax)} on the shelf) at ${it.storeName} in ${it.city}, ${itemLine(it)}`;
+  return `the cheapest ${what} is ${money(it.otd)} with tax (${money(it.pretax)} on the shelf) at ${it.storeName} in ${it.city}, ${itemLine(it)}`;
 }
 
 export function quickAnswerText(board: CheapestBoard, where: string): string | null {
@@ -98,19 +98,19 @@ export function faqsFor(board: CheapestBoard, where: string): Faq[] {
   out.push({
     q: `How much is an eighth ${where} today?`,
     a: e
-      ? `The lowest we found is ${money(e.otd)} out the door (${money(e.pretax)} shelf price) for ${itemLine(e)} at ${e.storeName} in ${e.city}, checked ${checkedLabel(e.checkedAt)} Central on the store's own menu. Across the ${board.byRef.eighth.length} store${board.byRef.eighth.length === 1 ? "" : "s"} we read, each store's cheapest eighth runs ${money(board.byRef.eighth[0].otd)} to ${money(board.byRef.eighth[board.byRef.eighth.length - 1].otd)} with tax.`
+      ? `The lowest we found is ${money(e.otd)} with tax (${money(e.pretax)} shelf price) for ${itemLine(e)} at ${e.storeName} in ${e.city}, checked ${checkedLabel(e.checkedAt)} Central on the store's own menu. Across the ${board.byRef.eighth.length} store${board.byRef.eighth.length === 1 ? "" : "s"} we read, each store's cheapest eighth runs ${money(board.byRef.eighth[0].otd)} to ${money(board.byRef.eighth[board.byRef.eighth.length - 1].otd)} with tax.`
       : "We don't have a fresh menu price for an eighth here right now. Our menu reader checks each store's own online menu twice a day.",
   });
   out.push({
     q: `What does a 1g vape cart cost ${where}?`,
     a: c
-      ? `The cheapest 1g cartridge on the menus we read is ${money(c.otd)} out the door (${money(c.pretax)} before tax), ${itemLine(c)} at ${c.storeName}. Carts are taxed at Illinois's 25% cannabis rate, so tax adds more than it does on flower. Disposables are not included.`
+      ? `The cheapest 1g cartridge on the menus we read is ${money(c.otd)} with tax (${money(c.pretax)} before tax), ${itemLine(c)} at ${c.storeName}. Carts are taxed at Illinois's 25% cannabis rate, so tax adds more than it does on flower. Disposables are not included.`
       : "No fresh menu price for a 1g cartridge here right now.",
   });
   out.push({
     q: `How much are 100mg gummies ${where}?`,
     a: g
-      ? `From ${money(g.otd)} out the door (${money(g.pretax)} shelf) for ${itemLine(g)} at ${g.storeName}. Only packs with 100mg of THC in total count; CBD and CBN blends are left out.`
+      ? `From ${money(g.otd)} with tax (${money(g.pretax)} shelf) for ${itemLine(g)} at ${g.storeName}. Only packs with 100mg of THC in total count; CBD and CBN blends are left out.`
       : "No fresh menu price for 100mg gummies here right now.",
   });
   out.push({
@@ -283,7 +283,7 @@ export default function CheapestView({
           <>
             <h2 className="gp-h2" id="by-town">Typical price by town</h2>
             <p className="gp-p">
-              The middle store&apos;s cheapest price in each town for an eighth, a 1g cart and 100mg of gummies, out the door with tax, from the same menus as the lists above. Towns with one store
+              The middle store&apos;s cheapest price in each town for an eighth, a 1g cart and 100mg of gummies, tax in, from the same menus as the lists above. Towns with one store
               read are that store&apos;s price.
             </p>
             <div className="cp-towns">
@@ -313,7 +313,7 @@ export default function CheapestView({
       <p className="gp-p">
         We can read {board.stores > 0 ? `${board.stores} store menu${board.stores === 1 ? "" : "s"} ${where} right now` : "only some store menus so far"}. Some stores load
         their menus in ways we can&apos;t read yet, so a store missing here isn&apos;t necessarily more expensive. Taxes come from our{" "}
-        <Link href="/illinois-cannabis-tax">Illinois cannabis tax</Link> table; percent-off deals are on <Link href="/out-the-door">out the door</Link>.
+        <Link href="/illinois-cannabis-tax">Illinois cannabis tax</Link> table; how the number is worked out: <Link href="/puff-price">Puff Price</Link>.
         Want to hear when one of these drops? <Link href="/price-watch">Watch a price</Link>.
       </p>
       <h2 className="gp-h2" id="usual">Is it actually a deal?</h2>

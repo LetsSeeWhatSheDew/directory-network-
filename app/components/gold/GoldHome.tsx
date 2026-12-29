@@ -6,6 +6,7 @@ import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
+import PuffPriceBox from "./PuffPriceBox";
 import { pickDealOfTheDay, type LiveDeal } from "../../../lib/dealOfTheDay";
 import { NewTodayStyles, NewTodayCount, NewTag } from "./NewToday";
 import {
@@ -94,6 +95,8 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           )}
         </div>
       </section>
+
+      <PuffPriceBox town={city} />
 
       {mine.length > 0 && (
         <section className="g-sec" aria-labelledby="g-mine">

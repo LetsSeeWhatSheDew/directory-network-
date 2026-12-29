@@ -113,6 +113,9 @@
 .g-head-nav a.g-hl { display: none; font-size: 14px; font-weight: 600; text-decoration: none; padding: 8px 12px; border-radius: 999px; color: var(--g-cream); opacity: .85; }
 .g-head-nav a.g-hl:hover { opacity: 1; background: rgba(244,234,213,.08); }
 @media (min-width: 760px) { .g-head-nav a.g-hl { display: inline-block; } }
+/* Puff Price stays in the header on phones too (Dec 29, 2026), in gold. */
+.g-head-nav a.g-hl.g-hl-pp { display: inline-block; color: var(--g-gold-hi); opacity: 1; border: 1px solid rgba(217,172,79,.55); padding: 6px 11px; }
+@media (max-width: 420px) { .g-head-nav a.g-hl.g-hl-pp { font-size: 13px; padding: 5px 9px; } }
 .g-city {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 14px; font-weight: 600; text-decoration: none;
@@ -605,6 +608,13 @@ a.g-line:hover { background: var(--g-cream); }
 .g-otd-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
 .g-line-noart .g-otd-line { grid-column: 1 / -1; }
 @media (max-width: 380px) { .g-otd-line { grid-column: 1 / -1; } }
+/* "Check your Puff Price" on percent deals with no total (Dec 29, 2026). */
+.g-pcheck { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--g-forest); text-decoration: none; border-bottom: 1.5px dashed var(--g-gold); padding-bottom: 1px; line-height: 1.2; }
+a.g-pcheck:hover, .g-line:hover .g-pcheck { border-bottom-style: solid; }
+.g-pcheck-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+.g-line-noart .g-pcheck-line { grid-column: 1 / -1; }
+@media (max-width: 380px) { .g-pcheck-line { grid-column: 1 / -1; } }
+.g-pcheck-hero { grid-column: 1 / -1; justify-self: start; margin-top: 4px; color: inherit; position: relative; z-index: 1; }
 
 /* "mark" card style (Dec 27, 2026; lib/brand.ts storeCardStyle): every card
    in our own forest/cream/gold, no store colours or watermarks. The store is
@@ -694,3 +704,17 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .deal-ping .push-city { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .9rem; }
 .deal-ping .push-city select { font: inherit; font-size: 16px; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(16,41,28,.25); background: #fff; color: inherit; }
 .deal-ping .push-msg { margin: 0; font-size: .9rem; flex-basis: 100%; }
+
+/* The Puff Price box (homepage, /puff-price), Dec 29, 2026. */
+.g-pp { padding: 28px 0; }
+.g-pp-card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px 28px; align-items: center; background: var(--g-forest); color: var(--g-cream); border: 1px solid var(--g-gold); border-radius: 18px; padding: 22px 24px; box-shadow: inset 0 0 0 4px var(--g-forest), inset 0 0 0 5px rgba(217,172,79,.45); }
+.g-pp .g-eyebrow { color: var(--g-gold-hi); }
+.g-pp h2, .g-pp h3 { margin: 6px 0 6px; font-size: clamp(28px, 4.2vw, 40px); line-height: 1.02; color: var(--g-cream); }
+.g-pp-copy p { margin: 0; font-size: 15.5px; line-height: 1.45; color: rgba(244,234,213,.88); }
+.g-pp-k { display: block; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--g-gold-hi); margin-bottom: 8px; }
+.g-pp-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.g-pp-chips a { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 12px; background: var(--g-cream); color: var(--g-ink); font-size: 22px; font-weight: 800; text-decoration: none; font-variant-numeric: tabular-nums; border: 2px solid var(--g-gold); }
+.g-pp-chips a:hover { background: var(--g-gold-hi); }
+.g-pp-more { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 14px; }
+.g-pp-more a { color: var(--g-cream); font-weight: 600; text-decoration: none; border-bottom: 1px dashed rgba(217,172,79,.7); }
+@media (max-width: 720px) { .g-pp-card { grid-template-columns: 1fr; padding: 18px 16px; } }

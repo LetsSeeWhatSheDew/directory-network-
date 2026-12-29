@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
     const store = d.name || "a store near you";
     const payload = JSON.stringify({
       title: `Today's best deal ${city ? `near ${city}` : "in Central Illinois"}`,
-      body: `${save ? `${save} · ` : ""}${title} at ${store}${o ? ` · ${usd(o.total)} out the door` : ""}`.slice(0, 180),
+      body: `${save ? `${save} · ` : ""}${title} at ${store}${o ? ` · Puff Price ${usd(o.total)}` : ""}`.slice(0, 180),
       url: `/deal/${dealId}?utm_source=push&utm_medium=notification&utm_campaign=daily`,
       tag: `puffprice-${day}`,
     });

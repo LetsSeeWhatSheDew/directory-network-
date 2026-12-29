@@ -176,7 +176,7 @@ export function renderPriceDropEmail(o: { drops: PriceDrop[]; unsubscribeAllUrl:
   const first = o.drops[0];
   const subject =
     o.drops.length === 1
-      ? `Price drop: the ${first.item} at ${first.store} is now ${first.now} out the door`.slice(0, 120)
+      ? `Price drop: the ${first.item} at ${first.store} is now ${first.now} with tax`.slice(0, 120)
       : `${o.drops.length} prices you're watching dropped`;
   const row = (d: PriceDrop) => `
     <tr><td style="padding:14px 0;border-top:1px solid ${C.line}">
@@ -199,7 +199,7 @@ export function renderPriceDropEmail(o: { drops: PriceDrop[]; unsubscribeAllUrl:
     `${brand.name} · ${o.dayLabel}`,
     "",
     ...o.drops.flatMap((d) => [
-      `${d.store}, ${d.city}: cheapest ${d.item} is now ${d.now} out the door (was ${d.was}; ${d.shelf} on the shelf + tax).`,
+      `${d.store}, ${d.city}: cheapest ${d.item} is now ${d.now} with tax (was ${d.was}; ${d.shelf} on the shelf + tax).`,
       `  ${d.product}. Read from the store's own menu ${d.checked} Central.${d.menuUrl ? ` ${d.menuUrl}` : ""}`,
       `  ${d.pageUrl}`,
       `  Stop watching this: ${d.stopUrl}`,

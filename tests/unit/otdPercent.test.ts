@@ -48,7 +48,7 @@ test("no number when we'd have to guess", () => {
 });
 
 test("otdShort: real total for a priced deal, nothing for percent (real totals only)", () => {
-  assert.equal(otdShort({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Rythm and High Supply 1g Infused Preroll Single", discount_unit: null, discount_type: "fixed_price" }), "$17.18 out the door");
+  assert.equal(otdShort({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Rythm and High Supply 1g Infused Preroll Single", discount_unit: null, discount_type: "fixed_price" }), "Puff Price $17.18, tax in");
   assert.equal(otdShort({ ...noxx, deal_title: "Cookies 3.5g Flower", discount_value: 50 }), null);
   assert.equal(otdShort({ ...noxx, deal_title: "BOGO pre-rolls", discount_unit: null, discount_type: "other" }), null);
 });
@@ -96,7 +96,7 @@ test("otdJson: feed and AI server get the same numbers, plus where they come fro
 test("the feature has one name, set in lib/brand.ts and used by the tag", async () => {
   const { brand } = await import("../../lib/brand");
   const { readFileSync } = await import("node:fs");
-  assert.equal(brand.otd.name, "Out-the-Door Price");
+  assert.equal(brand.otd.name, "Puff Price"); // renamed Dec 29, 2026 (Matthew)
   assert.equal(brand.otd.href, "/out-the-door");
   const kit = readFileSync(new URL("../../app/components/gold/Kit.tsx", import.meta.url), "utf8");
   assert.match(kit, /brand\.otd\.tag/, "the tag must read its label from lib/brand.ts");

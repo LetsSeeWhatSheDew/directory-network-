@@ -3,7 +3,8 @@
 // the door, tax in, cheapest first. Data comes from the server (lib/budget.ts);
 // this only filters. Nothing guessed: percent-off deals have no price, so they
 // aren't here.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { brand } from "../../lib/brand";
 import Link from "next/link";
 import { withinBudget, type BudgetItem, type BudgetType } from "../../lib/budgetFilter";
 
@@ -15,6 +16,16 @@ export default function BudgetBox({ items, cities, defaultCity }: { items: Budge
   const [budget, setBudget] = useState(40);
   const [city, setCity] = useState<string>(defaultCity && cities.includes(defaultCity) ? defaultCity : "");
   const [type, setType] = useState<BudgetType | "all">("all");
+  // The homepage Puff Price box links here as ?b=40&town=Peoria (Dec 29, 2026).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const b = Number(q.get("b"));
+    const t = q.get("town");
+    /* eslint-disable react-hooks/set-state-in-effect -- read once from the link that opened the page */
+    if (b > 0 && b <= 1000) setBudget(b);
+    if (t && cities.includes(t)) setCity(t);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [cities]);
   const fits = useMemo(() => withinBudget(items, budget, { city: city || null, type }), [items, budget, city, type]);
   const shown = fits.slice(0, 40);
 
@@ -58,7 +69,7 @@ export default function BudgetBox({ items, cities, defaultCity }: { items: Budge
       <p id="bb-count" className="bb-count" aria-live="polite">
         {budget > 0
           ? fits.length
-            ? `${fits.length} thing${fits.length === 1 ? "" : "s"} fit ${money(budget)} out the door${city ? ` in ${city}` : ""}, cheapest first.`
+            ? `${fits.length} thing${fits.length === 1 ? "" : "s"} fit ${money(budget)}, tax in${city ? ` in ${city}` : ""}, cheapest first.`
             : `Nothing we can price fits ${money(budget)}${city ? ` in ${city}` : ""} yet. Try a bit more, or all of Central IL.`
           : "Type an amount."}
       </p>
@@ -72,7 +83,7 @@ export default function BudgetBox({ items, cities, defaultCity }: { items: Budge
                   <span className="bb-sub">{i.size} · {i.store}, {i.city}{i.source === "menu" ? " · their menu" : " · posted deal"}</span>
                 </span>
                 <span className="g-otdtag g-otdtag-cream g-otdtag-sm bb-tag">
-                  <span className="g-otdtag-k">Out the door</span>
+                  <span className="g-otdtag-k">{brand.otd.tag}</span>
                   <span className="g-otdtag-v"><b>{money(i.otd)}</b>{i.each ? <small>{money(i.each)} each</small> : <small>tax in</small>}</span>
                 </span>
               </Link>

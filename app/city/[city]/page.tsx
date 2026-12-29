@@ -470,7 +470,7 @@ export default async function CityPage({
     const what = [top.brand, top.product].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
     faqs.push({
       q: `What's the cheapest ${label} in ${city} right now?`,
-      a: `$${top.otd.toFixed(2)} out the door, tax in: ${what || "the cheapest one listed"} at ${top.storeName} ($${top.pretax.toFixed(2)} on the shelf), read from the store's own menu. Prices change daily; the counter has the final word.`,
+      a: `$${top.otd.toFixed(2)} with tax: ${what || "the cheapest one listed"} at ${top.storeName} ($${top.pretax.toFixed(2)} on the shelf), read from the store's own menu. Prices change daily; the counter has the final word.`,
     });
   }
   faqs.push({

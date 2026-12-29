@@ -131,7 +131,7 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
       </p>
 
       <h2 className="gp-h2" id="by-town">Town by town</h2>
-      <p className="gp-p">Typical is the middle store&apos;s cheapest price in that town; low is the cheapest single store. Out the door, tax included. A town with one store read shows that store&apos;s price.</p>
+      <p className="gp-p">Typical is the middle store&apos;s cheapest price in that town; low is the cheapest single store. Puff Prices, tax included. A town with one store read shows that store&apos;s price.</p>
       <div className="pc-towns" tabIndex={0} role="region" aria-label={`Price Check ${m.label}, town by town`}>
         <table>
           <thead>
@@ -178,7 +178,7 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
       </p>
       <p className="gp-p">
         &ldquo;Typical&rdquo; is the median of those per-store prices: the middle store, so one very cheap or very expensive shop can&apos;t drag it. &ldquo;Low&rdquo; is the
-        cheapest single store. Every price is out the door: the shelf price (a sale price counts only when the menu shows it as a plain price anyone pays)
+        cheapest single store. Every price is a Puff Price: the shelf price (a sale price counts only when the menu shows it as a plain price anyone pays)
         plus Illinois cannabis excise, state and local sales tax for that store&apos;s town, from our <Link href="/illinois-cannabis-tax">tax table</Link>.
         Medical patients pay less tax.
       </p>

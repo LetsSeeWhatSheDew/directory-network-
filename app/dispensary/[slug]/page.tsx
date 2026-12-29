@@ -595,7 +595,7 @@ export default async function DispensaryProfilePage({
                 })}
               </div>
               <p className="g-note">
-                Out the door with tax, from {name}&apos;s own online menu, read {checkedLabel(shelf.items[0].checkedAt)} Central.{" "}
+                Puff Prices, tax in, from {name}&apos;s own online menu, read {checkedLabel(shelf.items[0].checkedAt)} Central.{" "}
                 {(() => {
                   const c = shelf.items.map((it) => shelf.cmp[`${it.ref}|${slug}`]).find(Boolean);
                   return c ? usualBasis(c) : "We don't have enough days of this store's menu yet to say what's usual, so we don't.";

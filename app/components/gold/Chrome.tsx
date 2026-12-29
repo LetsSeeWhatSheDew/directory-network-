@@ -7,12 +7,13 @@ const MENU: [string, string][] = [
   ["Today's deals", "/deals"],
   ["Deals by town", "/dispensaries"],
   ["Search", "/search"],
-  ["What $40 buys", "/budget"],
-  ["Cheapest today", "/cheapest"],
+  ["Puff Price", "/puff-price"],
+  ["Shop by budget", "/budget"],
+  ["Compare Puff Prices", "/cheapest"],
   ["Map", "/map"],
   ["Open late", "/open-late"],
   ["Free alerts", "/alerts"],
-  ["Tax calculator", "/illinois-cannabis-tax-calculator"],
+  ["Check a shelf price", "/illinois-cannabis-tax-calculator"],
   ["Law updates", "/law-updates"],
   ["How we rank", "/how-we-rank"],
 ];
@@ -27,8 +28,9 @@ export function GoldHeader() {
         </Link>
         <nav className="g-head-nav" aria-label="Main">
           <Link className="g-hl" href="/deals">Deals</Link>
+          <Link className="g-hl g-hl-pp" href="/puff-price">Puff Price</Link>
           <Link className="g-hl" href="/map">Map</Link>
-          <Link className="g-hl" href="/alerts">Free alerts</Link>
+          <Link className="g-hl" href="/alerts">Alerts</Link>
           <CityChip />
           <details className="g-menu">
             <summary aria-label="Menu">
@@ -54,7 +56,8 @@ const FOOT_LINKS: [string, string][] = [
   ["Map", "/map"],
   ["Free alerts", "/alerts"],
   ["How we rank", "/how-we-rank"],
-  ["Tax calculator", "/illinois-cannabis-tax-calculator"],
+  ["Puff Price", "/puff-price"],
+  ["Check a shelf price", "/illinois-cannabis-tax-calculator"],
   ["Price Check", "/price-check"],
   ["Sale days", "/sale-days"],
   ["My savings", "/savings"],

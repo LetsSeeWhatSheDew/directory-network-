@@ -55,9 +55,9 @@ test("digest defaults are unchanged", () => {
 test("price-drop email: numbers, strike-through, one stop link per watch", () => {
   const drop = { item: "eighth of flower", store: "Store A", city: "Peoria", product: "Brand Blue 3.5g", was: "$32.00", now: "$28.60", shelf: "$22.00", checked: "Sun 7:12 AM", menuUrl: "https://store/menu", pageUrl: "https://x/p", stopUrl: "https://x/stop1" };
   const one = renderPriceDropEmail({ drops: [drop], unsubscribeAllUrl: "https://x/u", dayLabel: "Sun, Sep 27" });
-  assert.equal(one.subject, "Price drop: the eighth of flower at Store A is now $28.60 out the door");
+  assert.equal(one.subject, "Price drop: the eighth of flower at Store A is now $28.60 with tax");
   assert.match(one.html, /line-through[^>]*>\$32\.00/);
-  assert.match(one.text, /now \$28\.60 out the door \(was \$32\.00; \$22\.00 on the shelf \+ tax\)/);
+  assert.match(one.text, /now \$28\.60 with tax \(was \$32\.00; \$22\.00 on the shelf \+ tax\)/);
   assert.match(one.html, /https:\/\/x\/stop1/);
   const two = renderPriceDropEmail({ drops: [drop, { ...drop, store: "Store B", stopUrl: "https://x/stop2" }], unsubscribeAllUrl: "u", dayLabel: "d" });
   assert.equal(two.subject, "2 prices you're watching dropped");

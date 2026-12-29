@@ -119,7 +119,7 @@ export default async function PriceWatchPage({ searchParams }: { searchParams: P
                   </div>
                 ))}
               </div>
-              <p className="gp-note">Out the door in the store&apos;s city, {REF_DEF[ref].taxNote}.</p>
+              <p className="gp-note">Puff Price, tax in, in the store&apos;s city, {REF_DEF[ref].taxNote}.</p>
             </section>
           );
         })

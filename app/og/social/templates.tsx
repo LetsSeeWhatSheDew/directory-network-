@@ -133,7 +133,7 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
               <span style={{ fontSize: 34, fontWeight: 700 }}>{clip(`${x.store}, ${x.city}`, 40)}</span>
               {x.otd && (
                 <div style={{ display: "flex", marginTop: 16, borderRadius: 12, border: `3px solid ${FOREST}`, overflow: "hidden" }}>
-                  <span style={{ display: "flex", alignItems: "center", backgroundColor: FOREST, color: CREAM, fontSize: 22, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", padding: "10px 18px" }}>Out the door</span>
+                  <span style={{ display: "flex", alignItems: "center", backgroundColor: FOREST, color: CREAM, fontSize: 22, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", padding: "10px 18px" }}>Your Puff Price</span>
                   <span style={{ display: "flex", alignItems: "baseline", padding: "8px 18px" }}>
                     <span style={{ fontSize: 36, fontWeight: 700 }}>{x.otd.value}</span>
                     <span style={{ fontSize: 22, marginLeft: 10, color: "#3C4A40" }}>{x.otd.note}</span>

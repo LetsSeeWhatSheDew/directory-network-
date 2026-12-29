@@ -48,7 +48,7 @@ test("price drop: one email per address, reference moves to the new price, sent 
     assert.equal(out.noPriceToday, 1);
     assert.equal(r.sent.length, 1);
     assert.equal(r.sent[0].to, "pat@example.com");
-    assert.match(r.sent[0].subject, /eighth of flower at Store A is now \$28\.60 out the door/);
+    assert.match(r.sent[0].subject, /eighth of flower at Store A is now \$28\.60 with tax/);
     assert.match(r.sent[0].text, /was \$32\.00/);
     assert.equal(r.sent.some((m) => m.to === "eve@example.com"), false, "unconfirmed rows never get mail");
     const patches = s.calls.filter((c) => c.method === "PATCH").map((c) => ({ id: c.url.searchParams.get("id"), cats: (c.body as { categories: string[] }).categories }));

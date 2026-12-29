@@ -138,7 +138,7 @@ function toDigest(d: LiveDeal): DigestDeal {
     store: String(d.name || d.slug || d.listing_slug || "Dispensary").replace(/^nuera\b/i, "nuEra"),
     city,
     save: saveLabel({ deal_title: title, discount_value: d.discount_value, discount_unit: d.discount_unit, discount_type: d.discount_type }),
-    otd: o ? `Out the door: ${o.value}${o.note === "tax in" ? ", tax in" : ` · ${o.note}`}` : null,
+    otd: o ? `Your Puff Price: ${o.value}${o.note === "tax in" ? ", tax in" : ` · ${o.note}`}` : null,
     href: `${brand.url}/deal/${d.deal_id}?utm_source=alert&utm_medium=email&utm_campaign=deal-watch`,
   };
 }

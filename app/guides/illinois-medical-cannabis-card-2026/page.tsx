@@ -80,7 +80,7 @@ export default async function MedicalCardPage() {
           <h2 className="gp-h2">The tax difference, worked out</h2>
           <div className="gp-table-wrap">
             <table className="gp-table">
-              <thead><tr><th>${EXAMPLE_PRICE} of flower (shelf price) in Peoria</th><th style={{ textAlign: "right" }}>Out the door</th></tr></thead>
+              <thead><tr><th>${EXAMPLE_PRICE} of flower (shelf price) in Peoria</th><th style={{ textAlign: "right" }}>Puff Price (tax in)</th></tr></thead>
               <tbody>
                 <tr><td>Recreational (excise + state, local and cannabis taxes)</td><td className="num">{formatUsd(rec.outTheDoor)}</td></tr>
                 <tr><td>Medical (1% state rate)</td><td className="num">{formatUsd(med)}</td></tr>

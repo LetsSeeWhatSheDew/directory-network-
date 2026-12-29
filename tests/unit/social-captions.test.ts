@@ -84,7 +84,7 @@ describe("today's biggest saving", () => {
     if (d.status !== "ok") throw new Error("expected ok");
     // Real totals only (Matthew Dec 27): a percent deal posts no price, so no Out-the-Door line.
     assert.equal(d.deal.otd ?? null, null, "a percent deal gets no Out-the-Door Price");
-    assert.ok(!savingCaption(d)!.includes("Out the door"), savingCaption(d)!);
+    assert.ok(!savingCaption(d)!.includes("Puff Price"), savingCaption(d)!);
   });
 
   test("unreadable data → no caption, no number", () => {
@@ -175,7 +175,7 @@ describe("cheapest eighth by city", () => {
     assert.deepEqual(d.rows.map((r) => r.city), ["Peoria", "Springfield", "Peoria Heights", "Bloomington", "Champaign"]);
     assert.equal(d.rows[0].otd, 33.88);
     const c = cheapestCaption(d)!;
-    assert.match(c, /Peoria: Riverfront Dispensary, \$25\.00 on the shelf, about \$33\.88 out the door/);
+    assert.match(c, /Peoria: Riverfront Dispensary, \$25\.00 on the shelf, \$33\.88 with tax/);
     assert.match(c, /our estimate/, "out-the-door is labeled as an estimate");
     assert.doesNotMatch(c, /^(Urbana|Normal|Pekin):/m);
     const allowed = new Set(d.rows.flatMap((r) => [`$${r.pretax.toFixed(2)}`, `$${r.otd.toFixed(2)}`]));

@@ -162,7 +162,7 @@ export function dotdCopy(d: LiveDeal): DotdCopy {
     store: storeWithCity(d),
     city: d.city || null,
     title,
-    otdEstimate: o ? `Est. ${usd(o.total)} out the door with ${o.city} tax` : null,
+    otdEstimate: o ? `Puff Price ${usd(o.total)}, ${o.city} tax in` : null,
   };
 }
 

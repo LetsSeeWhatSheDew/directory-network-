@@ -17,9 +17,9 @@ import StoreOverflowLinks from "../components/StoreOverflowLinks";
 export const revalidate = 900;
 
 export const metadata: Metadata = {
-  title: "The Out-the-Door Price: What Cannabis Really Costs in Central Illinois (Tax In)",
+  title: "How the Puff Price Works: What Cannabis Really Costs in Central Illinois (Tax In)",
   description:
-    "PuffPrice's Out-the-Door Price: what today's Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield dispensary deals cost at the counter, with Illinois and local cannabis tax in. Percent-off deals too, plus a calculator for any tag price.",
+    "How PuffPrice's Puff Price works: what today's Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield dispensary deals cost at the counter, with Illinois and local cannabis tax in. Percent-off deals too, plus a calculator for any tag price.",
   alternates: { canonical: `${brand.url}/out-the-door` },
 };
 
@@ -73,7 +73,7 @@ export default async function OutTheDoorPage() {
       a: `On flower under 35% THC it's about ${pct(low.rates.flower)} to ${pct(high.rates.flower)} of the shelf price, depending on the city. Vapes and concentrates run about ${pct(Math.min(...eighth.map((x) => x.rates.concentrate)))} to ${pct(Math.max(...eighth.map((x) => x.rates.concentrate)))}; edibles about ${pct(Math.min(...eighth.map((x) => x.rates.edible)))} to ${pct(Math.max(...eighth.map((x) => x.rates.edible)))}. Medical patients pay 1%.`,
     },
     {
-      q: "What does a $40 eighth cost out the door?",
+      q: "What is the Puff Price of a $40 eighth?",
       a: `${usd(Math.round(low.f * 100) / 100)} in ${low.city} and ${usd(Math.round(high.f * 100) / 100)} in ${high.city}, for flower under 35% THC.`,
     },
   ];
@@ -86,7 +86,7 @@ export default async function OutTheDoorPage() {
   return (
     <GuideShell
       cast="emcee"
-      crumbs={[{ href: "/illinois-cannabis-tax", label: "Illinois cannabis tax" }]}
+      crumbs={[{ href: "/puff-price", label: "Puff Price" }]}
       eyebrow={`The ${brand.otd.name}`}
       title="What you actually pay at the counter"
       lede={
@@ -159,7 +159,7 @@ export default async function OutTheDoorPage() {
         <OtdCityCalc />
       </section>
 
-      <h2 className="gp-h2" style={{ marginTop: 40 }}>Today&apos;s deals, out the door</h2>
+      <h2 className="gp-h2" style={{ marginTop: 40 }}>Today&apos;s deals, with your Puff Price</h2>
       {groups.length === 0 ? (
         <p className="gp-p" style={{ marginTop: 22 }}>
           No deal this morning states a single price we can add tax to. Most are percent-off deals; the table below shows what tax adds in each city.
@@ -231,7 +231,7 @@ export default async function OutTheDoorPage() {
       <h2 className="gp-h2" style={{ marginTop: 36 }}>Use it</h2>
       <div className="otp-use">
         <Link href="/alerts"><b>Get it by email</b>Free Monday alerts carry the {brand.otd.name} on every deal.</Link>
-        <Link href="/for-dispensaries"><b>Run a store?</b>See where your prices land out the door against the stores near you.</Link>
+        <Link href="/for-dispensaries"><b>Run a store?</b>See where your prices land, tax in, against the stores near you.</Link>
         <Link href="/developers"><b>Build with it</b>The open deal feed and AI data server include the {brand.otd.name}. Free to use with a link.</Link>
       </div>
     </GuideShell>

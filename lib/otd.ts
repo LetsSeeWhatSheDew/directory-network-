@@ -244,8 +244,8 @@ export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string |
  *  states a price, else null (percent deals post no price). */
 export function otdShort(d: PctDealLike, cityOverride?: string | null): string | null {
   const o = otdFor(d, cityOverride);
-  if (o) return o.each ? `${usd(o.total)} out the door · ${usd(o.each)} each` : `${usd(o.total)} out the door`;
-  if (d?.menu_otd) return d.menu_otd.cheapest ? `${menuValue(d.menu_otd)} out the door (${cheapestLabel(d.menu_otd.cheapest)}, store's menu)` : `${menuValue(d.menu_otd)} out the door (store's menu)`;
+  if (o) return o.each ? `Puff Price ${usd(o.total)} · ${usd(o.each)} each` : `Puff Price ${usd(o.total)}, tax in`;
+  if (d?.menu_otd) return d.menu_otd.cheapest ? `Puff Price ${menuValue(d.menu_otd)}, tax in (${cheapestLabel(d.menu_otd.cheapest)}, store's menu)` : `Puff Price ${menuValue(d.menu_otd)}, tax in (store's menu)`;
   return null;
 }
 

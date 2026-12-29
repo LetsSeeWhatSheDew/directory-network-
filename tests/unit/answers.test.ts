@@ -131,7 +131,7 @@ describe("never invents or leaks a bad value", () => {
 describe("cheapest", () => {
   test("names the cheapest store near the city with its out-the-door price", () => {
     const a = buildAnswer("cheapest-eighth", "peoria", RICH)!;
-    assert.match(a.answerText, /\$29\.38 out the door \(\$24\.00 on the shelf\) at NOXX East Peoria in East Peoria/);
+    assert.match(a.answerText, /\$29\.38 with tax \(\$24\.00 on the shelf\) at NOXX East Peoria in East Peoria/);
     assert.equal(a.rows.length, 2); // Springfield's store is 60+ miles away
     assert.equal(a.indexable, true);
   });

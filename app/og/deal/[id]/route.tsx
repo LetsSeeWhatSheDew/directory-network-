@@ -153,7 +153,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         </span>
         {otd ? (
           <div style={{ display: "flex", marginTop: 12, borderRadius: 8, border: `2px solid ${FOREST}`, overflow: "hidden" }}>
-            <span style={{ display: "flex", alignItems: "center", backgroundColor: FOREST, color: CREAM, fontSize: 15, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", padding: "6px 12px" }}>Out the door</span>
+            <span style={{ display: "flex", alignItems: "center", backgroundColor: FOREST, color: CREAM, fontSize: 15, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", padding: "6px 12px" }}>Your Puff Price</span>
             <span style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "5px 12px", color: FOREST }}>
               <span style={{ fontSize: 24, fontWeight: 700 }}>{otd.value}</span>
               <span style={{ fontSize: 16, color: INK_2 }}>{otd.note}</span>

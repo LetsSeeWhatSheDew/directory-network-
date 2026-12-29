@@ -312,7 +312,7 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
   if (near.length) {
     const top = near[0].it;
     answer.push(
-      `As of ${asOf}, the cheapest ${w.noun} in or near ${city.name} is ${money(top.otd)} out the door (${money(top.pretax)} on the shelf) at `,
+      `As of ${asOf}, the cheapest ${w.noun} in or near ${city.name} is ${money(top.otd)} with tax (${money(top.pretax)} on the shelf) at `,
       { text: top.storeName, href: `/dispensary/${top.listingSlug}` },
       `${top.citySlug === city.slug ? "" : ` in ${top.city}`}: ${itemLine(top)}. `,
       `That's from the store's own online menu, read ${checkedLabel(top.checkedAt)} CT, with Illinois and local cannabis tax added. `,
@@ -320,7 +320,7 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
         ? `It's the only store within ${NEAR_MILES} miles whose menu we could read today, so treat it as a price, not a ranking.`
         : `Across the ${near.length} stores within ${NEAR_MILES} miles whose menus we read, each store's cheapest runs ${money(top.otd)} to ${money(near[near.length - 1].it.otd)} with tax.`
     );
-    summary = `${money(top.otd)} out the door at ${top.storeName} (${top.city}), from the store's own menu with tax added.`;
+    summary = `${money(top.otd)} with tax at ${top.storeName} (${top.city}), from the store's own menu with tax added.`;
     if (top.onSale) notes.push([`${top.storeName}'s price is a sale price; the regular shelf price is ${money(top.regular)}.`]);
   } else {
     const n = nearestTo(all, city.slug, (it) => it.citySlug);
@@ -331,11 +331,11 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
         `As of ${asOf}, we don't have a menu price for ${w.plainQ} from any store within ${NEAR_MILES} miles of ${city.name} — some stores load their menus in a way we can't read yet. `,
         `The nearest store we can read is `,
         { text: `${it.storeName} in ${it.city}`, href: `/dispensary/${it.listingSlug}` },
-        ` (${milesLabel(n.miles)}), where the cheapest is ${money(it.otd)} out the door. `,
+        ` (${milesLabel(n.miles)}), where the cheapest is ${money(it.otd)} with tax. `,
         { text: `See the ${it.city} list`, href: target },
         "."
       );
-      summary = `No readable menu within ${NEAR_MILES} miles of ${city.name} today; the nearest is ${it.storeName} in ${it.city} at ${money(it.otd)} out the door.`;
+      summary = `No readable menu within ${NEAR_MILES} miles of ${city.name} today; the nearest is ${it.storeName} in ${it.city} at ${money(it.otd)} with tax.`;
     } else {
       answer.push(
         `As of ${asOf}, we don't have a fresh menu price for ${w.plainQ} anywhere in Central Illinois. Our menu reader opens each store's own menu twice a day; prices show up here after its next run, and we never fill the gap with an estimate. `,
@@ -362,12 +362,12 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
     {
       q: `What's the cheapest ${ref === "gummies_100mg" ? "edible" : ref === "cart_1g" ? "vape cart" : "eighth"} in ${city.name}?`,
       a: top
-        ? `On the menus we read today, ${w.plainQ} starts at ${money(top.otd)} out the door (${money(top.pretax)} before tax) at ${top.storeName} in ${top.city}, for ${itemLine(top)}. Checked ${checkedLabel(top.checkedAt)} CT on the store's own menu.`
+        ? `On the menus we read today, ${w.plainQ} starts at ${money(top.otd)} with tax (${money(top.pretax)} before tax) at ${top.storeName} in ${top.city}, for ${itemLine(top)}. Checked ${checkedLabel(top.checkedAt)} CT on the store's own menu.`
         : `We don't have a fresh menu price within ${NEAR_MILES} miles of ${city.name} right now. We only show prices we read today, never estimates.`,
     },
     {
       q: "Does that price include tax?",
-      a: `Yes. The big number is out the door: the shelf price plus Illinois state cannabis tax, sales tax and the city's local cannabis tax. This product is ${def.taxNote}.`,
+      a: `Yes. The big number is the Puff Price: the shelf price plus Illinois state cannabis tax, sales tax and the city's local cannabis tax. This product is ${def.taxNote}.`,
     },
     {
       q: "Where do these prices come from?",

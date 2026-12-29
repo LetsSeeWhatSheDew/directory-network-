@@ -607,7 +607,7 @@ export default async function DealPage({
               <div className="otd-row"><span>Shelf price</span><b>{usd(otd.shelf)}</b></div>
               <div className="otd-row"><span>Cannabis excise ({Math.round((otd.excise / otd.shelf) * 100)}%, {otd.tier === "flower" ? "flower and pre-rolls" : otd.tier === "edible" ? "edibles" : "vapes and concentrates"})</span><b>{usd(otd.excise)}</b></div>
               <div className="otd-row"><span>Sales and local cannabis taxes, {otd.city}</span><b>{usd(Math.round((otd.tax - otd.excise) * 100) / 100)}</b></div>
-              <div className="otd-row total"><span>Out the door</span><b>{usd(otd.total)}</b></div>
+              <div className="otd-row total"><span>Your Puff Price</span><b>{usd(otd.total)}</b></div>
               <p className="otd-note">
                 Figured from the deal&apos;s own price and {otd.city}&apos;s tax rates. Flower above 35% THC is taxed at 25%; medical patients pay 1%.{" "}
                 <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
@@ -619,11 +619,11 @@ export default async function DealPage({
               <div className="otd-head">{brand.otd.name} · {payShare.city}</div>
               {menuOtd?.cheapest ? (
                 <p className="otd-big">
-                  <b>From {usd(menuOtd.low)} out the door</b>, deal and tax in. That&apos;s the cheapest {menuOtd.cheapest.brand} item we read on {disp}&apos;s own menu: {cheapestLabel(menuOtd.cheapest)} (read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). We read eighths, 1g carts and 100mg gummies, so other sizes aren&apos;t in it. Different item on the shelf? Type its price:
+                  <b>Your Puff Price: from {usd(menuOtd.low)}</b>, deal and tax in. That&apos;s the cheapest {menuOtd.cheapest.brand} item we read on {disp}&apos;s own menu: {cheapestLabel(menuOtd.cheapest)} (read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). We read eighths, 1g carts and 100mg gummies, so other sizes aren&apos;t in it. Different item on the shelf? Type its price:
                 </p>
               ) : menuOtd ? (
                 <p className="otd-big">
-                  <b>{menuOtd.high - menuOtd.low < 0.01 ? usd(menuOtd.low) : `${usd(menuOtd.low)} to ${usd(menuOtd.high)}`} out the door</b>, deal and tax in, from the price{menuOtd.items === 1 ? "" : "s"} on {disp}&apos;s own menu ({menuOtd.items} matching item{menuOtd.items === 1 ? "" : "s"}, read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). Different item on the shelf? Type its price:
+                  <b>Your Puff Price: {menuOtd.high - menuOtd.low < 0.01 ? usd(menuOtd.low) : `${usd(menuOtd.low)} to ${usd(menuOtd.high)}`}</b>, deal and tax in, from the price{menuOtd.items === 1 ? "" : "s"} on {disp}&apos;s own menu ({menuOtd.items} matching item{menuOtd.items === 1 ? "" : "s"}, read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). Different item on the shelf? Type its price:
                 </p>
               ) : (
                 <p className="otd-big">

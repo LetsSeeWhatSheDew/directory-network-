@@ -35,12 +35,12 @@ export default async function BudgetPage() {
   return (
     <GuideShell
       spot="coins"
-      crumbs={[{ href: "/cheapest", label: "Cheapest today" }]}
-      eyebrow="Menu prices · tax included"
+      crumbs={[{ href: "/puff-price", label: "Puff Price" }]}
+      eyebrow="Puff Price · shop by budget"
       title="What does your budget buy today?"
       lede={
         <>
-          Type what you&apos;ve got. We work out the most it buys at the cheapest store, out the door, from each store&apos;s own
+          Type what you&apos;ve got. We work out the most it buys at the cheapest store, tax in, from each store&apos;s own
           online menu. For adults 21 and over.
         </>
       }

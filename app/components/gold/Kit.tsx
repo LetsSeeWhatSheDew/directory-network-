@@ -109,7 +109,23 @@ export function OtdTag({ value, note, tone = "cream", size = "sm", className = "
   );
 }
 
-/** A deal's Out-the-Door Price as a tag (lib/otd otdParts). Nothing when we'd have to guess. */
+/** A percent deal with no real total: send the shopper to its deal page's
+ *  calculator (Dec 29, 2026, "Check your Puff Price"). asLink=false inside a
+ *  link that already goes to the deal. */
+export function PuffCheck({ deal, asLink = true, className = "" }: { deal: KitDeal; asLink?: boolean; className?: string }) {
+  if (otdParts({ ...deal, deal_title: deal.deal_title || deal.title })) return null;
+  if (amountOf(deal)?.kind !== "percent") return null;
+  const id = deal.deal_id || deal.id;
+  if (!id) return null;
+  const text = <>Check your {brand.otd.name} →</>;
+  return asLink ? (
+    <Link className={`g-pcheck ${className}`} href={`/deal/${id}#out-the-door`} data-track="puff_check" data-track-deal={String(id)}>{text}</Link>
+  ) : (
+    <span className={`g-pcheck ${className}`}>{text}</span>
+  );
+}
+
+/** A deal's Puff Price as a tag (lib/otd otdParts). Nothing when we'd have to guess. */
 export function OtdNote({ deal, className = "", tone = "cream" }: { deal: KitDeal; className?: string; tone?: "cream" | "forest" }) {
   const p = otdParts({ ...deal, deal_title: deal.deal_title || deal.title });
   if (!p) return null;
@@ -166,6 +182,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
           </div>
           {a && <p className="g-product">{productOf(deal)}</p>}
           <OtdNote deal={deal} className="g-otd-hero" />
+          <PuffCheck deal={deal} className="g-pcheck-hero" />
         </div>
         <div className="g-tear" aria-hidden="true" />
         <div className="g-ticket-bot">
@@ -312,10 +329,14 @@ export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: str
       <span className="g-line-text">{deal.is_new && <span className="g-line-new">New</span>}{text || title}</span>
       {tag ? <span className="g-pill">{tag}</span> : <span aria-hidden="true" />}
       <OtdNote deal={{ ...deal, deal_title: title }} className="g-otd-line" />
+      <PuffCheck deal={{ ...deal, deal_title: title }} asLink={!href} className="g-pcheck-line" />
     </>
   );
-  return href ? (
-    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={href} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="deal_line">{inner}</Link>
+  // A percent deal with no total opens straight on its calculator.
+  const priced = !!otdParts({ ...deal, deal_title: title });
+  const to = href && !priced && amountOf(deal)?.kind === "percent" && href.startsWith("/deal/") ? `${href}#out-the-door` : href;
+  return to ? (
+    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={to} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="deal_line">{inner}</Link>
   ) : (
     <div className={`g-line${art ? "" : " g-line-noart"}`}>{inner}</div>
   );
