@@ -154,7 +154,7 @@ export default async function BestDayPage() {
 
       <h2 className="gp-h2">Deals live by weekday</h2>
       <p className="gp-p">
-        Every morning we count the deals live across Central Illinois. Here is the average by weekday since {fmtDay(DAILY_LOG_START)} ({loggedDays.length} day{loggedDays.length === 1 ? "" : "s"} logged).
+        Every day we count the deals live across Central Illinois. Here is the average by weekday since {fmtDay(DAILY_LOG_START)} ({loggedDays.length} day{loggedDays.length === 1 ? "" : "s"} logged).
         {!comparable && ` We only compare weekdays once each one has at least ${MIN_DAYS_PER_WEEKDAY} logged days, around ${fmtDay(readyDate)}.`}
       </p>
       <div className="gp-table-wrap">

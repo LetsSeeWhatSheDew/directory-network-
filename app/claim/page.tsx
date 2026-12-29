@@ -66,11 +66,11 @@ export default function ClaimLandingPage() {
         <div className="benefits" aria-label="Claim benefits">
           <div className="benefit">
             <span className="benefit-check">✓</span>
-            <span>Update your address, phone, hours, and menu URL instantly</span>
+            <span>Send fixes to your address, phone, hours and menu link</span>
           </div>
           <div className="benefit">
             <span className="benefit-check">✓</span>
-            <span>Post daily deals directly to your listing — shoppers see them in real time</span>
+            <span>Send us a deal your site doesn&apos;t show: we check it and post it, marked &ldquo;Posted by the store&rdquo;. It never changes your rank.</span>
           </div>
           <div className="benefit">
             <span className="benefit-check">✓</span>

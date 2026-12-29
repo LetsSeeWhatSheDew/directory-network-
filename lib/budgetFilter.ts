@@ -13,6 +13,8 @@ export type BudgetItem = {
   type: BudgetType;
   href: string;
   checkedAt: string | null;
+  /** A plain caveat for the row, e.g. "THC not listed: taxed as over 35%". */
+  note?: string | null;
 };
 
 /** What fits: at or under the budget, optional town and type, cheapest first. */

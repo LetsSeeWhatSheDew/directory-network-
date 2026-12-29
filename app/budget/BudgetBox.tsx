@@ -39,6 +39,7 @@ function Row({ i, budget, miles }: { i: BudgetItem; budget: number; miles: numbe
             {i.size} · {i.store}, {i.city}
             {miles != null && miles > 0 ? ` · ${Math.round(miles)} mi` : ""}
           </span>
+          {i.note ? <span className="bs-note">{i.note}</span> : null}
         </span>
         <span className="bs-price">
           <b>{money(i.otd)}</b>
@@ -182,6 +183,7 @@ export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[
               <li key={m.t}><b>{m.words}</b><span>{m.at}</span><em>{m.left}</em></li>
             ))}
           </ul>
+          <p className="bs-most-note">What your budget covers at the listed price. We can&apos;t see how many the store has.</p>
         </div>
       )}
 

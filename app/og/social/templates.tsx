@@ -155,7 +155,7 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
       </div>
     );
   } else {
-    inner = <span style={{ fontFamily: "Serif", fontSize: 72, color: t.accent }}>Checked every morning</span>;
+    inner = <span style={{ fontFamily: "Serif", fontSize: 72, color: t.accent }}>Checked daily</span>;
   }
   return (
     <Frame size={size} night={night} template="saving" asOf={d.asOf} sample={d.sample}>

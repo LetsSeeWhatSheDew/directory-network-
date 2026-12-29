@@ -231,7 +231,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             </div>
             <div className="g-trust-item">
               <Spot name="clipboard" size={52} />
-              <div><b>Checked every morning</b><span>Last check {ctDay(data.lastSeen) || "today"}{ctTime(data.lastSeen) ? ` at ${ctTime(data.lastSeen)}` : ""}. Old deals drop off on their own.</span></div>
+              <div><b>Checked daily</b><span>Last check {ctDay(data.lastSeen) || "today"}{ctTime(data.lastSeen) ? ` at ${ctTime(data.lastSeen)}` : ""}. Old deals drop off on their own.</span></div>
             </div>
             <div className="g-trust-item">
               <Spot name="shield" size={52} />

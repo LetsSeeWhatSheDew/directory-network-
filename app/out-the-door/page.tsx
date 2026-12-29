@@ -136,7 +136,7 @@ export default async function OutTheDoorPage() {
         <ol className="otp-steps">
           <li>
             <b>We read the deal where the store posts it.</b>
-            <span>Its own website or menu, every morning. Never a guess at a price it didn&apos;t post.</span>
+            <span>Its own website or menu, daily. Never a guess at a price it didn&apos;t post.</span>
           </li>
           <li>
             <b>We add the tax for that product, in that town.</b>
@@ -219,7 +219,7 @@ export default async function OutTheDoorPage() {
         the shelf price for your real total.
       </p>
       <p className="gp-note">
-        With a medical card, at a store licensed for medical: no cannabis taxes, only the 1% state rate on medicine. Infused pre-rolls and flower above 35% THC are taxed at 25%. The counter always has the final word.{" "}
+        Medical card holders buying their medical supply at a store licensed for medical pay no cannabis taxes, only the lower sales tax on medicine (1% state, plus any local share). Infused pre-rolls and flower above 35% THC are taxed at 25%. The counter always has the final word.{" "}
         <Link href="/illinois-cannabis-tax-calculator">Try any price in the calculator →</Link>
       </p>
       {faq.map((f) => (

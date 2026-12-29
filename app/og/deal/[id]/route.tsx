@@ -133,7 +133,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       )}
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flex: 1, padding: "30px 34px 18px", textAlign: "center" }}>
         <span style={{ fontSize: 17, letterSpacing: "0.24em", textTransform: "uppercase", color: GOLD_INK, fontWeight: 700 }}>
-          {got ? (amount ? `You're saving${amount.upTo ? " up to" : ""}` : "Deal at the store") : "Central Illinois"}
+          {got ? (amount ? `Advertised${amount.upTo ? " up to" : ""}` : "Deal at the store") : "Central Illinois"}
         </span>
         {got && amount ? (
           <div style={{ display: "flex", alignItems: "baseline", marginTop: 10 }}>
@@ -142,7 +142,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           </div>
         ) : (
           <span style={{ fontFamily: "Serif", fontSize: got ? 52 : 60, lineHeight: 1.05, marginTop: 14 }}>
-            {got ? clip(title || product, 44) : "Deals checked every morning"}
+            {got ? clip(title || product, 44) : "Deals checked daily"}
           </span>
         )}
       </div>

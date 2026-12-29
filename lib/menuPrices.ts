@@ -147,7 +147,15 @@ export type CheapestItem = {
   milesFrom?: number;        // set when scoped to a city or an origin point
   lat?: number | null;       // the store's own point, when the listing has one
   lng?: number | null;
+  /** The menu's THC % (carts/flower). null = the menu lists none; undefined = not read. */
+  thcPct?: number | null;
 };
+
+/** Dec 29, 2026: a cart whose menu lists no THC is taxed as over 35% (25%); say so on the row. */
+export function thcAssumed(it: Pick<CheapestItem, "ref" | "thcPct">): boolean {
+  return it.ref === "cart_1g" && it.thcPct === null;
+}
+export const THC_ASSUMED_LABEL = "THC not listed: taxed as over 35%";
 
 export type CheapestBoard = {
   byRef: Record<RefUnit, CheapestItem[]>; // one row per store, cheapest first
@@ -361,6 +369,7 @@ async function computeStoreBests(strict = false, until?: Date): Promise<StoreBes
       onSale: !!r.is_on_sale && pretax < regular,
       checkedAt: r.scraped_at,
       sourceUrl: r.raw_payload?.source_url || null,
+      thcPct: r.thc_pct === undefined ? undefined : r.thc_pct == null ? null : Number(r.thc_pct),
       lat: l.lat != null && Number.isFinite(Number(l.lat)) ? Number(l.lat) : null,
       lng: l.lng != null && Number.isFinite(Number(l.lng)) ? Number(l.lng) : null,
     };

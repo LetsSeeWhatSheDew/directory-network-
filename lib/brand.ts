@@ -29,7 +29,7 @@ export const brand = {
   otd: {
     name: "Puff Price",
     tag: "Your Puff Price",
-    promise: "What you'll actually pay at the register, tax in.",
+    promise: "Your total with tax, before you go.",
     href: "/out-the-door",
     hub: "/puff-price",
   },

@@ -18,7 +18,7 @@ export const revalidate = 900;
 const URL_ = `${brand.url}/deal-of-the-day`;
 
 function describe(r: DotdResult): string {
-  if (r.status !== "ok") return "The biggest real saving at a Central Illinois dispensary today, checked on the store's own site every morning. No store pays to be picked.";
+  if (r.status !== "ok") return "The biggest real saving at a Central Illinois dispensary today, checked on the store's own site daily. No store pays to be picked.";
   const c = dotdCopy(r.pick);
   return `${c.saving} ${c.product} at ${c.store}: the biggest everyday saving among ${r.live} live Central Illinois dispensary deals today. Checked on the store's own site. No store pays to be picked.`;
 }

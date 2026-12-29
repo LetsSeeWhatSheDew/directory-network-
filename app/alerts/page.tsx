@@ -73,8 +73,8 @@ export const metadata = {
 };
 
 const FREE_FEATURES = [
-  "Best deal near you right now — always",
-  "Browse every Central Illinois dispensary we track — checked every morning",
+  "The best deals we can see near you, from the stores' own sites",
+  "Browse every Central Illinois dispensary we track — checked daily",
   "Map view with deal pins",
   "Search by city or dispensary name",
   "Weekly Monday digest (just email + city, no account)",

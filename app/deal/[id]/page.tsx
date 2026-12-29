@@ -569,7 +569,7 @@ export default async function DealPage({
           )}
           {exhaleBig ? (
             <div className="sv-exhale">
-              <div className="sv-label">You&rsquo;re saving{exhaleUpTo ? " up to" : ""}</div>
+              <div className="sv-label">Advertised{exhaleUpTo ? " up to" : ""}</div>
               <div className="sv-amt" id="pp-arrive">
                 <b>{exhaleBig}</b>
               </div>
@@ -632,7 +632,7 @@ export default async function DealPage({
               )}
               <OtdCalc rates={dealRates} pct={payShare.pct} tier={payShare.tier} />
               <p className="otd-note">
-                With a medical card, buying at a store licensed for medical: no cannabis taxes, only the 1% state rate on medicine (Illinois Revenue, Sept 10, 2026). <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
+                Medical card holders buying their medical supply at a store licensed for medical pay no cannabis taxes, only the lower sales tax on medicine (1% state, plus any local share; Illinois Revenue, since Sept 10, 2026). <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
               </p>
             </div>
           )}

@@ -13,7 +13,7 @@ test("storeIntel: a nearby store that drops below you is an undercut, listed fir
   assert.equal(m.length, 1, "Springfield is outside 15 miles");
   assert.equal(m[0].undercut, true);
   assert.equal(m[0].before, 32);
-  assert.match(moveLine(m[0]), /cut their cheapest eighth from \$32\.00 to \$27\.00.*\$3\.00 under your \$30\.00/);
+  assert.match(moveLine(m[0]), /lowest listed eighth went from \$32\.00 to \$27\.00 with tax.*\$3\.00 under your \$30\.00/);
 });
 
 test("storeIntel: small wiggles and unchanged prices are not news", () => {

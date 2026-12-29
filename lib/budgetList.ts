@@ -5,6 +5,7 @@
 //     and 100mg gummies, tax in for that store's town;
 //   - deals that state a price ("$25 eighths", "2 for $60"), via otdFor.
 // Percent-off deals have no price, so they can't say what fits a budget; they stay out.
+import { thcAssumed, THC_ASSUMED_LABEL } from "./menuPrices";
 import type { CheapestBoard, RefUnit } from "./menuPrices";
 import type { BudgetItem, BudgetType } from "./budgetFilter";
 import { otdFor, KIND_LABEL } from "./otd";
@@ -37,6 +38,7 @@ export function budgetList(board: CheapestBoard | null, deals: (ExDeal & { deal_
           type: REF_SIZE[ref].type,
           href: `/dispensary/${it.listingSlug}`,
           checkedAt: it.checkedAt,
+          note: thcAssumed(it) ? THC_ASSUMED_LABEL : null,
         });
       }
     }

@@ -74,7 +74,7 @@ export default async function BudgetPage() {
         <p className="bs-fine">
           {RUNG_LABEL}, from each store&apos;s own menu, plus deals that post a price. Percent-off deals don&apos;t post a price, so they
           aren&apos;t here. {totalStores > 0 && board.stores > 0 ? `We can read ${board.stores} of the ${totalStores} Central Illinois stores' menus right now; a store we can't read isn't included. ` : "A store we can't read isn't included. "}
-          Dabs, wax and pre-rolls aren&apos;t here yet: we only compare sizes every store lists the same way (an eighth, a 1g cart, 100mg of gummies). Miles are between town centers. Compare every store on{" "}
+          From menus we only read sizes every store lists the same way (an eighth, a 1g cart, 100mg of gummies), so dabs, wax and pre-rolls from menus aren&apos;t here; a posted deal with its own price, like a pre-roll deal, still shows. Miles are between town centers. Compare every store on{" "}
           <Link href="/cheapest">Compare Puff Prices</Link>.
         </p>
       </section>
@@ -105,6 +105,7 @@ const BB_CSS = `
 .bs-most li{display:flex;flex-direction:column}
 .bs-most b{font-size:1.15rem;color:#F6DC8F}
 .bs-most span{font-size:.82rem;color:rgba(244,234,213,.8)}
+.bs-most-note{margin:8px 0 0;font-size:.76rem;color:rgba(244,234,213,.7)}
 .bs-most em{font-style:normal;font-size:.82rem;font-weight:700;color:#F6DC8F}
 .bs-sort{flex-wrap:wrap}
 .bs-opthead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:26px 0 8px}
@@ -124,6 +125,7 @@ const BB_CSS = `
 .bs-kind{align-self:flex-start;font-size:.66rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#efe6cf;color:#5f5a50}
 .bs-kind.deal{background:#10291c;color:#F6DC8F}
 .bs-prod{font-weight:700;font-size:1.02rem;color:var(--g-ink);overflow-wrap:anywhere}
+.bs-note{font-size:.76rem;color:#7A5214}
 .bs-sub{font-size:.84rem;color:var(--pp-muted)}
 .bs-price{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums;line-height:1.15}
 .bs-price b{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;color:var(--g-ink)}

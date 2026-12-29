@@ -526,7 +526,7 @@ export default async function DispensaryProfilePage({
               <div className="g-answer g-empty">
                 <CastPortrait who="pops" size={88} />
                 <div>
-                {name} doesn&apos;t have a deal on its own site today. We check every morning; watch this store below and we&apos;ll
+                {name} doesn&apos;t have a deal on its own site today. We check daily; watch this store below and we&apos;ll
                 email you when one posts.
                 <div className="g-near" style={{ marginTop: 12 }}>
                   {citySlugStr && <Link href={`/city/${citySlugStr}`}>See deals in {city}</Link>}

@@ -96,7 +96,7 @@ export default async function EventHub({ ev, extraFaqs = [] }: { ev: SaleEvent; 
         <>
           {past ? <>{ev.name} was <b>{ev.dateLabel}</b>. The next one is <b>{nextLabel}</b>.</> : <>{ev.name} is <b>{ev.dateLabel}</b>. {ev.what}</>}{" "}
           {isDay
-            ? "Here's every live deal from the stores' own sites, biggest saving first. We re-check them every morning."
+            ? "Here's every live deal from the stores' own sites, biggest saving first. We re-check them daily."
             : past
             ? "Until then, here are today's best deals from the stores' own sites."
             : "This page is ready and waiting. That morning it fills with every deal we find, so you won't have to open twenty tabs."}

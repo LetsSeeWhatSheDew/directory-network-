@@ -65,7 +65,9 @@ export type CityMonth = { daysWithDeals: number; avgDiscountPct: number | null; 
 /** Last-30-day rollup for one city from daily_market_stats. */
 export async function getCityMonth(city: string): Promise<CityMonth | null> {
   try {
-    const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    // Dec 29, 2026: 30 days including today (was 31: 30 back plus today), counted
+    // as distinct days, so "deals on 31 days" in a 30-day window can't happen.
+    const since = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/daily_market_stats?city=eq.${encodeURIComponent(city)}&observed_day=gte.${since}&select=observed_day,deals_live,avg_discount_pct`,
       { headers: HEADERS, next: { revalidate: 1800, tags: ["deal-history"] } }
@@ -77,9 +79,9 @@ export async function getCityMonth(city: string): Promise<CityMonth | null> {
     const withDeals = rows.filter((r) => Number(r.deals_live) > 0);
     const pcts = withDeals.map((r) => r.avg_discount_pct).filter((x): x is number => x != null);
     return {
-      daysWithDeals: withDeals.length,
+      daysWithDeals: Math.min(30, new Set(withDeals.map((r) => r.observed_day)).size),
       avgDiscountPct: pcts.length ? Math.round(pcts.reduce((a, b) => a + Number(b), 0) / pcts.length) : null,
-      trackedDays: rows.length,
+      trackedDays: Math.min(30, new Set(rows.map((r) => r.observed_day)).size),
     };
   } catch {
     return null;

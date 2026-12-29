@@ -324,7 +324,7 @@ export async function generateMetadata({
   const description = city
     ? `Browse today's best dispensary deals in ${city}, Illinois. Save money on cannabis with live offers.`
     : category === "all"
-      ? "Every active dispensary deal in Central Illinois, biggest everyday savings first. Checked on each store's own site every morning."
+      ? "Every active dispensary deal in Central Illinois, biggest everyday savings first. Checked on each store's own site daily."
       : `Find the cheapest ${label.toLowerCase()} deals at Central Illinois dispensaries right now. Real prices, real savings.`;
   // Canonical never carries ?city= (Search Console, Oct 29-Nov 25, 2026:
   // /deals/all?city=Peoria, /deals/flower?city=Peoria etc. were indexed as
@@ -611,7 +611,7 @@ export default async function DealsPage({
               <p className="g-answer">
                 {noLocalMatches
                   ? `No ${categoryLabel.toLowerCase()} deals within 15 miles of ${city} right now. A wider look usually turns one up.`
-                  : `No ${categoryLabel.toLowerCase()} deals posted on a store's own site right now. Stores post overnight; we check every morning.`}
+                  : `No ${categoryLabel.toLowerCase()} deals posted on a store's own site right now. Stores post overnight; we check daily.`}
               </p>
               <div className="g-near" style={{ marginTop: 12 }}>
                 {noLocalMatches && <Link href={`/deals/${category}`}>See all Central IL deals</Link>}

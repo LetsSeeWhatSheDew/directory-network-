@@ -38,7 +38,7 @@ export default function PrivacyPage() {
 
           <h2 style={h2}>What we collect</h2>
           <p>
-            <strong>Nothing identifiable</strong> if you just browse. Anonymous page-view analytics only.
+            <strong>No name or email</strong> if you just browse. We count visits and taps (store and deal views, directions, calls, searches) with Google Analytics and our own counts, using a random browser ID, not your identity. A store can see totals for its own page, never who you are. Details under &ldquo;Cookies and analytics&rdquo; below.
           </p>
           <p>
             <strong>Email</strong> — if you sign up for alerts. We use it to send you the alerts you asked for.

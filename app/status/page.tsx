@@ -135,7 +135,7 @@ export default async function StatusPage() {
       crumbs={[{ href: "/how-we-rank", label: "How we rank" }]}
       eyebrow="Status · how fresh is this"
       title="Is PuffPrice up to date?"
-      lede={<>Every morning we check each Central Illinois store&apos;s own website for deals. Here&apos;s when we last saw one at each store, how we read its site, and what&apos;s live right now. If a check didn&apos;t run, this page says so.</>}
+      lede={<>Every day we check each Central Illinois store&apos;s own website for deals. Here&apos;s when we last saw one at each store, how we read its site, and what&apos;s live right now. If a check didn&apos;t run, this page says so.</>}
     >
       <style>{`
         .st-banner{display:flex;align-items:center;gap:14px;margin:22px 0 8px;padding:16px 18px;border-radius:20px;background:var(--pp-haze);border:1px solid var(--pp-haze-border)}
@@ -284,7 +284,7 @@ export default async function StatusPage() {
 
       <h2 className="gp-h2">How the check works</h2>
       <p className="gp-p">
-        Every morning our checker visits each store&apos;s own website, never an aggregator. Stores whose menus load with JavaScript are read with a
+        Every day our checker visits each store&apos;s own website, never an aggregator. Stores whose menus load with JavaScript are read with a
         real browser. A deal that disappears from the store&apos;s site comes off PuffPrice at the next check. Nobody pays to be checked, listed or ranked.
       </p>
       <p className="gp-note">

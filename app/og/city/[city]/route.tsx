@@ -28,8 +28,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ city: s
             </div>
             <div style={{ fontSize: 26, color: C.body, marginTop: 24, lineHeight: 1.35 }}>
               {!unknown && n.deals > 0
-                ? `${n.deals} deal${n.deals === 1 ? "" : "s"} at ${n.stores} ${city} store${n.stores === 1 ? "" : "s"}, checked on their own sites every morning.`
-                : `Every ${city} store, checked on its own site every morning.`}
+                ? `${n.deals} deal${n.deals === 1 ? "" : "s"} at ${n.stores} ${city} store${n.stores === 1 ? "" : "s"}, checked on their own sites daily.`
+                : `Every ${city} store, checked on its own site daily.`}
             </div>
           </div>
           <div style={{ fontFamily: "Mono", fontSize: 22, color: C.muted }}>{`puffprice.com/city/${slug}`}</div>

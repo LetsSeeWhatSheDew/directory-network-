@@ -73,6 +73,7 @@ export default function AlertsCalculator() {
             That&apos;s <strong>${result.annual}/year</strong>
             {result.eighths > 0 && <> — enough for <strong>{result.eighths} free eighth{result.eighths === 1 ? "" : "s"}</strong></>}.
           </div>
+          <div style={{ ...resultSmall, opacity: 0.75, fontSize: 12 }}>A rough estimate from your answers, not your real savings.</div>
           <button
             type="button"
             onClick={() => {

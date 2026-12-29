@@ -107,9 +107,14 @@ export function competitorMoves(slug: string, storeCity: string, nowBests: Best[
 /** One plain line per move, for the report and the Monday email. */
 export function moveLine(m: Move): string {
   const what = REF_DEF[m.ref].short;
-  const change = m.before != null && m.before - m.now >= MIN_DROP ? `cut their cheapest ${what} from ${money(m.before)} to ${money(m.now)}` : `now sells a ${what} for ${money(m.now)}`;
+  // Dec 29, 2026: the cheapest listed item at a size, a week apart; not always
+  // the same product, so say "lowest listed", never "cut their price".
+  const change =
+    m.before != null && m.before - m.now >= MIN_DROP
+      ? `lowest listed ${what} went from ${money(m.before)} to ${money(m.now)} with tax`
+      : `lowest listed ${what} is now ${money(m.now)} with tax`;
   const vs = m.mine != null ? (m.now < m.mine ? `, ${money(m.mine - m.now)} under your ${money(m.mine)}` : `; yours is ${money(m.mine)}`) : "";
-  return `${m.store} (${m.city}) ${change} out the door (${m.product})${vs}.`;
+  return `${m.store} (${m.city}): ${change} (${m.product})${vs}.`;
 }
 
 export async function getCompetitorMoves(slug: string, storeCity: string, now = new Date()): Promise<Move[] | null> {

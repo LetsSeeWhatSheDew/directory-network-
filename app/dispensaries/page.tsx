@@ -129,9 +129,9 @@ export default async function DispensariesIndexPage() {
     <div style={{ fontFamily: "var(--font-body)", minHeight: "100vh", color: "var(--pp-ink)" }}>
       <Band spot="binoculars"
         eyebrow="Central Illinois directory"
-        title="Every licensed dispensary"
-        italic="in Central IL"
-        sub={`${listings.length} dispensaries across ${cities.length} cities. Pick a city for deals and hours, or jump to a store.`}
+        title={`${listings.length} dispensaries`}
+        italic="we track in Central IL"
+        sub={`Licensed dispensaries across ${cities.length} cities. Pick a city for deals and hours, or jump to a store.`}
       />
 
       <section style={{ maxWidth: 1100, margin: "0 auto", padding: "44px 28px" }}>

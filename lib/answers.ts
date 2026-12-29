@@ -427,7 +427,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
   if (top) {
     const a = amountOf(top)!;
     answer.push(
-      `As of ${asOf}, the biggest everyday discount ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
+      `As of ${asOf}, the biggest discount ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
       { text: storeName(top), href: `/dispensary/${top.slug || top.listing_slug}` },
       `${scope === "near" ? ` in ${top.city}` : ""}${verified(top)}. `,
       `${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today; first-time, veteran and buy-several deals are listed below but don't lead.`
@@ -453,8 +453,8 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       );
       summary = `No deals posted ${where} today. The nearest city with live deals is ${name}, ${milesLabel(n.miles)} away.`;
     } else {
-      answer.push("None of the Central Illinois stores we track has one right now either; deals are re-checked every morning.");
-      summary = `No deals posted ${where} today. Re-checked every morning on each store's own site.`;
+      answer.push("None of the Central Illinois stores we track has one right now either; deals are re-checked daily.");
+      summary = `No deals posted ${where} today. Re-checked daily on each store's own site.`;
     }
   }
 
@@ -478,7 +478,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
     metaTitle: `Best Dispensary Deals in ${city.name}, IL Today`,
     metaDescription: summary,
     eyebrow: `Quick answer · ${city.name} · deals`,
-    lede: `Every deal ${where} that a dispensary has posted on its own website, biggest everyday discount first. Nobody pays to rank. 21+.`,
+    lede: `Every deal ${where} that a dispensary has posted on its own website, biggest discount first. Nobody pays to rank. 21+.`,
     answer,
     updated: asOf,
     listHeading: `Live deals ${where}`,
@@ -488,14 +488,14 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       [
         inScope.length > rows.length ? `Showing ${rows.length} of ${inScope.length}. ` : "",
         ...(isPublicCity(city.slug) ? [{ text: `Every ${city.name} store, deals and hours`, href: `/city/${city.slug}` }, ". "] : []),
-        "Deals are re-checked every morning on each store's own site.",
+        "Deals are re-checked daily on each store's own site.",
       ],
     ],
     faqs: [
       {
         q: `What are the best weed deals in ${city.name} today?`,
         a: top
-          ? `The biggest everyday discount is ${amountOf(top)!.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}.`
+          ? `The biggest discount is ${amountOf(top)!.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}.`
           : inScope.length
             ? `${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}, all bundles, set prices or conditional offers.`
             : `No store ${where} has a deal posted on its own site right now.`,
@@ -506,7 +506,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       },
       {
         q: "Where do these deals come from?",
-        a: "Each dispensary's own website and official social accounts, checked every morning. Never Leafly, Weedmaps or other aggregators. A deal we can't re-find within a week comes down.",
+        a: "Each dispensary's own website and official social accounts, checked daily. Never Leafly, Weedmaps or other aggregators. A deal we can't re-find within a week comes down.",
       },
     ],
     crumbs: isPublicCity(city.slug) ? [{ href: `/city/${city.slug}`, label: city.name }] : [{ href: "/deals/all", label: "Deals" }],

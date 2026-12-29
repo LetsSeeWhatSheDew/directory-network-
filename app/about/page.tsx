@@ -2,7 +2,7 @@ import { Band } from "../components/gold/Kit";
 
 import { brand } from "@/lib/brand";
 const OG_DESC =
-  "Cannabis deal finder for Central Illinois, checked on the stores' own sites every morning. Independent: nobody pays us to rank.";
+  "Cannabis deal finder for Central Illinois, checked on the stores' own sites daily. Independent: nobody pays us to rank.";
 const OG_IMAGE = "https://www.puffprice.com/og-image.png";
 
 export const metadata = {

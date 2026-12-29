@@ -49,7 +49,7 @@ export default function NotifyPage({
           </div>
           <p className="np-fact">{fact}</p>
           <p className="np-from">
-            From <Link href="/">PuffPrice</Link>: Central Illinois dispensary deals, checked on the stores&apos; own sites every morning. One email when it happens near you, nothing else. <Link href="/privacy">Privacy</Link>
+            From <Link href="/">PuffPrice</Link>: Central Illinois dispensary deals, checked on the stores&apos; own sites daily. One email when it happens near you, nothing else. <Link href="/privacy">Privacy</Link>
           </p>
         </div>
       </main>

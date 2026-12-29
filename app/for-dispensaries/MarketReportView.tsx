@@ -109,26 +109,36 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   const alias = storeAliases(slug, rows.map((r) => r.store.slug));
   const label = (s: string, real: string) => (sample ? alias(s) : real);
   const nm = (st: RegionStore) => label(st.slug, nice(st));
-  const rank = rows.indexOf(me) + 1;
+  // Dec 29, 2026: ranks count ties (six stores with deals 30 of 30 days are all #1).
+  const rank = 1 + rows.filter((r) => r.days > me.days).length;
+  const rankTies = rows.filter((r) => r.days === me.days).length;
   const others = rows.filter((r) => r !== me);
   const peerDays = median(others.map((r) => r.days));
   const deepestNear = others.filter((r) => r.deepest != null).sort((a, b) => b.deepest! - a.deepest!)[0];
   const withTypical = rows.filter((r) => r.typical != null).sort((a, b) => b.typical! - a.typical!);
-  const typicalRank = me.typical != null ? withTypical.indexOf(me) + 1 : null;
+  const typicalRank = me.typical != null ? 1 + withTypical.filter((r) => r.typical! > me.typical!).length : null;
 
   // Shelf prices: this store's lowest out-the-door price per reference item,
   // against every store within NEAR_MILES the menu reader read in the last 36h.
   const prices = REF_UNITS.map((ref) => {
     const list: CheapestItem[] = board.byRef[ref];
     const mine = list.find((x) => x.listingSlug === slug) || null;
-    return { ref, list, mine, rank: mine ? list.indexOf(mine) + 1 : null, low: list[0] || null };
+    const low = list[0] || null;
+    return {
+      ref,
+      list,
+      mine,
+      rank: mine ? 1 + list.filter((x) => x.otd < mine.otd).length : null,
+      ties: mine ? list.filter((x) => x !== mine && x.otd === mine.otd).length : 0,
+      low,
+    };
   });
   const pricedHere = prices.some((p) => p.mine);
   const impressions = CITY_IMPRESSIONS[citySlugOf(store.city)] ?? null;
   const CITY_WORDS = ["peoria", "springfield", "champaign", "urbana", "bloomington", "normal", "pekin"];
   const searches = TOP_SEARCHES.filter(([q]) => !CITY_WORDS.some((c) => q.includes(c)) || q.includes(store.city.toLowerCase())).slice(0, 6);
   const checks: Array<[string, boolean, string]> = [
-    ["Deals on your PuffPrice page today", me.liveNow > 0, me.liveNow > 0 ? `${me.liveNow} live, re-checked every morning` : "none found on your site right now"],
+    ["Deals on your PuffPrice page today", me.liveNow > 0, me.liveNow > 0 ? `${me.liveNow} live, re-checked daily` : "none found on your site right now"],
     ["Shelf prices in the price comparison", pricedHere, pricedHere ? "read from your online menu" : "we can't read your menu yet; send us its link"],
     ["Phone number", !!store.phone, store.phone ? (sample ? "on your page" : store.phone) : "missing"],
     ["Link to your website", !!store.website, store.website ? "linked from your page" : "missing"],
@@ -159,8 +169,10 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
     if (p.mine && p.rank && p.low)
       findings.push(
         p.rank === 1
-          ? `You have the lowest ${REF_DEF[p.ref].short} out the door within ${RADIUS} miles: ${money(p.mine.otd)}.`
-          : `Your lowest ${REF_DEF[p.ref].short} is ${money(p.mine.otd)} out the door: #${p.rank} of ${p.list.length}. Lowest nearby: ${money(p.low.otd)} at ${label(p.low.listingSlug, p.low.storeName)}.`
+          ? p.ties
+            ? `You're tied for the lowest listed ${REF_DEF[p.ref].short} within ${RADIUS} miles, with ${p.ties} other store${p.ties === 1 ? "" : "s"}: ${money(p.mine.otd)} with tax.`
+            : `You have the lowest listed ${REF_DEF[p.ref].short} within ${RADIUS} miles: ${money(p.mine.otd)} with tax.`
+          : `Your lowest listed ${REF_DEF[p.ref].short} is ${money(p.mine.otd)} with tax: #${p.rank} of ${p.list.length}${p.ties ? ` (tied with ${p.ties})` : ""}. Lowest nearby: ${money(p.low.otd)} at ${label(p.low.listingSlug, p.low.storeName)}.`
       );
   }
   if (!pricedHere) findings.push(board.stores ? `We can't read your menu prices yet, so shoppers comparing an eighth, a cart or gummies don't see you. ${board.stores} store${board.stores === 1 ? " is" : "s are"} near you already in that comparison.` : `No store within ${RADIUS} miles is in our shelf-price comparison yet. Send us your menu link and you're the first one shoppers see.`);
@@ -204,7 +216,11 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           {name}
         </h1>
         <p className="mr-lede">
-          How your deals and prices compare with the {others.length} other stores within {RADIUS} miles of {store.city}, from our daily read of every store&apos;s own website and menu.
+          How your deals and prices compare with the {others.length} other stores within {RADIUS} miles of {store.city} (miles between town centers). We watch the deals on all {rows.length} stores&apos; own sites daily.
+        </p>
+        <p className="mr-cover">
+          <b>{rows.filter((r) => pricedSlugs.has(r.store.slug)).length} of {rows.length}</b>
+          <span>nearby store menus we could read for prices in the latest run. Deals are watched at all {rows.length}; prices only where the menu can be read.</span>
         </p>
 
         <div className="mr-stats">
@@ -225,8 +241,8 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           </div>
           <div>
             <span>Deal frequency rank</span>
-            <b>#{rank}<small>/{rows.length}</small></b>
-            <em>within {RADIUS} miles</em>
+            <b>{rankTies > 1 ? "Tied #" : "#"}{rank}<small>/{rows.length}</small></b>
+            <em>{rankTies > 1 ? `${rankTies} stores tied` : `within ${RADIUS} miles`}</em>
           </div>
         </div>
 
@@ -287,7 +303,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <span>{name}</span>
         </header>
 
-        <h2 className="mr-h2 first" data-keep-font="">Shelf prices near you, out the door</h2>
+        <h2 className="mr-h2 first" data-keep-font="">Shelf prices near you, with tax</h2>
         {board.stores ? (
           <div className="mr-prices">
             {prices.map((p) => (
@@ -315,11 +331,11 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <p className="mr-p">The menu reader hasn&apos;t read a store within {RADIUS} miles of {store.city} in the last 36 hours. This section fills in on the next daily read.</p>
         )}
         <p className="mr-note">
-          Lowest price per store for the same size, any brand, from each store&apos;s own online menu, with {store.city}-area sales tax added. Flower over 35% THC and infused flower are left out (they&apos;re taxed at a higher rate).
+          Lowest price per store for the same size, any brand, from each store&apos;s own online menu, with {store.city}-area sales tax added. Flower over 35% THC and infused flower are left out (they&apos;re taxed at a higher rate), and so are carts the menu lists at 35% THC or under; a cart with no THC listed is taxed as over 35%.
           {!pricedHere ? " Your menu isn't in this read yet." : ""}
         </p>
 
-        <h2 className="mr-h2" data-keep-font="">Shoppers are searching</h2>
+        <h2 className="mr-h2" data-keep-font="">What PuffPrice showed up for on Google</h2>
         <div className="mr-search">
           <div>
             <b>{impressions != null ? impressions.toLocaleString("en-US") : "—"}</b>
@@ -411,7 +427,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
         </header>
 
         <h2 className="mr-h2 first" data-keep-font="">How this report was made</h2>
-        <p className="mr-p">Everything here comes from what stores post on their own websites and menus, read by PuffPrice every morning. Nothing is estimated. Where we have no reading, the report says so.</p>
+        <p className="mr-p">Deals and shelf prices come from what stores post on their own websites and menus, read by PuffPrice daily. Prices with tax are worked out by PuffPrice: the posted price plus the store&apos;s city-area tax at Illinois Department of Revenue rates; the store&apos;s register has the final word. Where we have no reading, the report says so.</p>
 
         <ul className="mr-trust">
           <li>
@@ -439,11 +455,11 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           </li>
           <li>
             <b>Same size, not same product</b>
-            <span>Shelf prices compare each store&apos;s cheapest item at the same size (an eighth, a 1g cart, 100mg of gummies), any brand. Price moves compare that same cheapest item a week apart. They are not the same product at every store.</span>
+            <span>Shelf prices compare each store&apos;s cheapest item at the same size (an eighth, a 1g cart, 100mg of gummies), any brand. Price moves compare each store&apos;s lowest listed price at that size a week apart, which may be a different product. They are not the same product at every store. Miles are between town centers, not storefronts.</span>
           </li>
           <li>
             <b>Tax</b>
-            <span>Out-the-door prices add the store&apos;s city-area sales tax to the shelf price. Flower over 35% THC and infused flower are left out (higher tax).</span>
+            <span>Prices with tax add the store&apos;s city-area taxes to the shelf price. Flower over 35% THC and infused flower are left out (higher tax).</span>
           </li>
           <li>
             <b>Shopper counts</b>
@@ -571,4 +587,8 @@ const CSS = `
   .mr-checks em{grid-column:2}
   .mr-trust li{grid-template-columns:1fr;gap:2px}
 }
+
+.mr-cover{display:flex;align-items:baseline;gap:10px;margin:8px 0 12px;padding:8px 12px;border:1px solid #D9AC4F;border-radius:10px;background:#FFFAF0}
+.mr-cover b{font-size:22px;white-space:nowrap}
+.mr-cover span{font-size:12.5px;line-height:1.4}
 `;

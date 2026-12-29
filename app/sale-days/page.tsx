@@ -67,7 +67,7 @@ export default function SaleDaysPage() {
       </div>
       <h2 className="gp-h2">Every other day</h2>
       <p className="gp-p">
-        Stores post deals all year. <Link href="/deals/all">Today&apos;s deals</Link> are re-checked every morning, and the{" "}
+        Stores post deals all year. <Link href="/deals/all">Today&apos;s deals</Link> are re-checked daily, and the{" "}
         <Link href="/price-check">monthly Price Check</Link> shows what an eighth, a cart and gummies cost in each town.
       </p>
       <p className="gp-note">Independent. Nobody pays us to rank. 21+.</p>

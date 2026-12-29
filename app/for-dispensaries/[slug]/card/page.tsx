@@ -43,7 +43,7 @@ export default async function StoreCounterCard({
       url={url}
       store={name}
       headline={`Compare today's deals in ${store.city}`}
-      smallPrint="PuffPrice is independent and isn't run by this store. We read each store's deals every morning from its own website; confirm prices at the register. For adults 21 and over."
+      smallPrint="PuffPrice is independent and isn't run by this store. We read each store's deals daily from its own website; confirm prices at the register. For adults 21 and over."
       screenTitle={`Counter card for ${name}`}
       screenText={<>Set it by the register or on the counter. The code opens your PuffPrice page, where your deals sit next to the rest of {store.city}&apos;s. Free to print as many as you like.</>}
       backHref={back}

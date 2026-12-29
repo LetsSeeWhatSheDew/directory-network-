@@ -16,6 +16,8 @@ import {
   type CheapestBoard,
   type CheapestItem,
   type RefUnit,
+  thcAssumed,
+  THC_ASSUMED_LABEL,
 } from "../../lib/menuPrices";
 import { QuickAnswer, FaqBlock, GUIDE_EXTRA_CSS, type Faq } from "../guides/GuideParts";
 import { townTable } from "../../lib/priceCheck";
@@ -40,6 +42,7 @@ const CSS = `
 .cp-n{font-family:var(--font-mono);font-size:.8rem;color:var(--pp-muted);padding-top:2px}
 .cp-store{font-weight:600;color:inherit;text-decoration:none}
 .cp-store:hover{text-decoration:underline}
+.cp-thc{display:block;font-size:.75rem;color:#7A5214;margin-top:2px}
 .cp-prod{font-size:.9rem;color:var(--pp-body);overflow-wrap:anywhere}
 .cp-meta{font-size:.78rem;color:var(--pp-muted);overflow-wrap:anywhere}
 .cp-meta a{color:var(--pp-muted)}
@@ -239,6 +242,7 @@ export default function CheapestView({
                         <span className="cp-meta"> · {it.city}{it.milesFrom != null && it.milesFrom >= 1 ? ` · ${Math.round(it.milesFrom)} mi` : ""}</span>
                         <br />
                         <span className="cp-prod">{itemLine(it)}</span>
+                        {thcAssumed(it) ? <span className="cp-thc">{THC_ASSUMED_LABEL}</span> : null}
                         <br />
                         {it.sourceUrl && (
                           <a className="cp-meta" href={it.sourceUrl} rel="nofollow noopener" target="_blank" title={`Checked ${checkedLabel(it.checkedAt)}`}>
@@ -267,6 +271,7 @@ export default function CheapestView({
                           <span className="cp-meta"> · {it.city}</span>
                           <br />
                           <span className="cp-prod">{itemLine(it)}</span>
+                        {thcAssumed(it) ? <span className="cp-thc">{THC_ASSUMED_LABEL}</span> : null}
                         </span>
                         <span className="cp-r">
                           <b>{money(it.otd)}</b>
@@ -290,9 +295,9 @@ export default function CheapestView({
           c ? <>{money(c.typical)}<small>{c.stores} store{c.stores === 1 ? "" : "s"}</small></> : <span aria-label="no price read">—</span>;
         return (
           <>
-            <h2 className="gp-h2" id="by-town">Middle store&apos;s price, by town</h2>
+            <h2 className="gp-h2" id="by-town">Median store price, by town</h2>
             <p className="gp-p">
-              The middle store&apos;s cheapest price in each town for an eighth, a 1g cart and 100mg of gummies, tax in, from the same menus as the lists above. Towns with one store
+              The median of the stores&apos; cheapest prices in each town (with an even number of stores, halfway between the middle two) for an eighth, a 1g cart and 100mg of gummies, tax in, from the same menus as the lists above. Towns with one store
               read are that store&apos;s price.
             </p>
             <div className="cp-towns">

@@ -87,7 +87,7 @@ export function GoldFooter() {
             <img src="/brand/mascot/icons/wink.webp" alt="" aria-hidden="true" width={22} height={22} loading="lazy" decoding="async" />
             Independent. Nobody pays us to rank. 21+.
           </span>
-          <span>Central Illinois · checked every morning</span>
+          <span>Central Illinois · checked daily</span>
         </div>
       </div>
       <Leaf tone="ghost" className="g-alert-leaf" />

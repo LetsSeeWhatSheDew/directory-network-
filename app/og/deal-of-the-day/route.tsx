@@ -41,7 +41,7 @@ export async function GET(req: Request) {
   ) : (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
       <span style={{ fontFamily: "Serif", fontSize: og ? 50 : 70, color: accent, lineHeight: 1.05 }}>
-        {r.status === "unknown" ? "Checked every morning" : "No clear winner today"}
+        {r.status === "unknown" ? "Checked daily" : "No clear winner today"}
       </span>
       <span style={{ fontSize: og ? 20 : 28, color: body, marginTop: 12 }}>
         {r.status === "none" ? `${r.live} deals live; none cleared the bar today` : "on the stores' own sites"}
@@ -95,7 +95,7 @@ export async function GET(req: Request) {
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", marginTop: 14 }}>
             <span style={{ fontFamily: "Serif", fontSize: 58, lineHeight: 1.05, color: ink }}>{pick ? pick.store : "Central Illinois"}</span>
             <span style={{ fontSize: 24, color: body, marginTop: 10 }}>
-              {pick ? (checked ? `Checked on the store's own site, ${checked} CT` : "Checked on the store's own site") : "Every deal checked on the stores' own sites every morning"}
+              {pick ? (checked ? `Checked on the store's own site, ${checked} CT` : "Checked on the store's own site") : "Every deal checked on the stores' own sites daily"}
             </span>
             {pick?.otdEstimate && <span style={{ fontSize: 22, color: muted, marginTop: 6 }}>{pick.otdEstimate}</span>}
           </div>

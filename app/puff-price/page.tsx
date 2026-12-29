@@ -17,7 +17,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Puff Price: what you'll actually pay for cannabis in Central Illinois, tax in",
   description:
-    "Your Puff Price is what you pay at the register, Illinois and local cannabis tax in. Shop by budget, check a shelf price, or compare Peoria, Springfield, Bloomington-Normal and Champaign stores.",
+    "Your Puff Price is your total with Illinois and local cannabis tax, before you go. Shop by budget, check a shelf price, or compare Peoria, Springfield, Bloomington-Normal and Champaign stores.",
   alternates: { canonical: `${brand.url}/puff-price` },
 };
 
@@ -112,7 +112,7 @@ export default async function PuffPricePage() {
         A {brand.otd.name} is the shelf price plus Illinois cannabis tax (10%, 20% or 25%, by what it is), state and local sales
         tax, and the town&apos;s own cannabis tax. When a deal posts a price, we use it. When a deal is only &ldquo;% off&rdquo;, we
         show a total only if the store&apos;s own menu prices what it covers; otherwise you type the shelf price and we do the rest.
-        We never guess. With a medical card, buying at a store licensed for medical: no cannabis taxes, only the 1% state rate on medicine (Illinois Revenue, Sept 10, 2026). <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
+        We never guess. Medical card holders buying their medical supply at a store licensed for medical pay no cannabis taxes, only the lower sales tax on medicine (1% state, plus any local share; Illinois Revenue, since Sept 10, 2026). <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
       </p>
       <style>{PP_CSS}</style>
     </GuideShell>

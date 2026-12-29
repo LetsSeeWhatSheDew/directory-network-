@@ -530,7 +530,7 @@ export default async function CityPage({
             <p className="g-answer">
               <b>Quick answer ({asOf} CT):</b>{" "}
               {topPct
-                ? <>the biggest everyday discount in {city} right now is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}. </>
+                ? <>the biggest discount in {city} right now is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}. </>
                 : deals.length > 0
                   ? <>{city} deals right now are bundles and set prices, not straight discounts. </>
                   : <>no {city} store has a deal posted on its own site right now. </>}
@@ -541,7 +541,7 @@ export default async function CityPage({
               Checked daily on each dispensary&apos;s own site
               {month && dayCountsReliable() && (
                 <>
-                  {" "}· last 30 days: deals on {month.daysWithDeals} day{month.daysWithDeals === 1 ? "" : "s"}
+                  {" "}· last 30 days: deals on {month.daysWithDeals} of 30 days
                   {month.avgDiscountPct != null ? `, avg ${month.avgDiscountPct}% off` : ""}
                 </>
               )}

@@ -21,6 +21,8 @@ export type PriceHero = {
   city: string;
   /** No saved town yet, so this is the Peoria default. */
   guessed?: boolean;
+  /** No town picked: the board is all of Central Illinois. */
+  region?: boolean;
 };
 
 const unitWord = (u: RefUnit) => (REF_DEF[u].short === "cart" ? "vape cart" : REF_DEF[u].short === "gummies" ? "gummies" : "eighth");
@@ -57,7 +59,7 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
           <div>
             <div className="g-eyebrow">Price check</div>
             <h2 id="g-prices-h" className="g-display">
-              Cheapest {unitWord(hero.unit)} <span className="g-italic">near {hero.city}</span>
+              Cheapest {unitWord(hero.unit)} <span className="g-italic">{hero.region ? "across Central Illinois" : `near ${hero.city}`}</span>
             </h2>
           </div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
@@ -67,7 +69,7 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
         </div>
         {hero.guessed && (
           <p className="g-note">
-            Showing {hero.city} until you pick a town. <a href="#g-h1">Pick yours at the top</a> for prices near you.
+            Showing all of Central Illinois until you pick a town. <a href="#g-h1">Pick yours at the top</a> for prices near you.
           </p>
         )}
         <UnitSwitch unit={hero.unit} />
