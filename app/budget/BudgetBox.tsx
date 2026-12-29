@@ -69,7 +69,7 @@ export default function BudgetBox({ items, cities, defaultCity }: { items: Budge
       <p id="bb-count" className="bb-count" aria-live="polite">
         {budget > 0
           ? fits.length
-            ? `${fits.length} thing${fits.length === 1 ? "" : "s"} fit ${money(budget)}, tax in${city ? ` in ${city}` : ""}, cheapest first.`
+            ? `${fits.length} thing${fits.length === 1 ? "" : "s"} fit ${money(budget)}${city ? ` in ${city}` : ""} with tax, cheapest first.`
             : `Nothing we can price fits ${money(budget)}${city ? ` in ${city}` : ""} yet. Try a bit more, or all of Central IL.`
           : "Type an amount."}
       </p>
