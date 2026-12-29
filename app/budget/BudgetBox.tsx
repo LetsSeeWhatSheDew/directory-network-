@@ -23,7 +23,7 @@ const FIRST = 6;
 const money = (n: number) => `$${n.toFixed(2)}`;
 const MOST: [BudgetType, string, string][] = [
   ["flower", "eighth", "eighths"],
-  ["vape", "1g vape cart", "1g vape carts"],
+  ["vape", "vape cart (1g)", "vape carts (1g)"],
   ["edible", "pack of 100mg gummies", "packs of 100mg gummies"],
 ];
 
