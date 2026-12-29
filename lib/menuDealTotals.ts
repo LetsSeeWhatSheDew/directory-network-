@@ -33,6 +33,7 @@ export type MenuItem = {
   raw_price: number | null;
   price_pretax: number | null;
   price_out_the_door: number | null;
+  thc_pct?: number | null;
   is_on_sale: boolean | null;
   scraped_at: string;
   canonical_category?: string | null; // "flower" | "vape" | "edible" (lib/menuPrices REF_DEF)
@@ -85,6 +86,8 @@ export function brandIn(title: string, brands: string[]): string | null {
 export function itemTotal(it: MenuItem, pct: number): number | null {
   const reg = Number(it.raw_price), pre = Number(it.price_pretax), otd = Number(it.price_out_the_door);
   if (!(reg > 0 && pre > 0 && otd > pre)) return null;
+  // Dec 29, 2026: a vape listed at 35% THC or under is taxed at 10%, not the 25% in its total.
+  if (it.canonical_category === "vape" && it.thc_pct != null && Number(it.thc_pct) <= 35) return null;
   const mult = otd / pre;
   if (mult < 1.05 || mult > 1.6) return null;
   const want = reg * (1 - pct / 100);
@@ -174,7 +177,7 @@ async function readStoreMenu(slug: string): Promise<MenuItem[]> {
   const out: MenuItem[] = [];
   for (let off = 0; off < 5000; off += 1000) {
     const rows = await get<MenuItem[]>(
-      `menu_items?select=raw_name,raw_brand,raw_weight,raw_price,price_pretax,price_out_the_door,is_on_sale,scraped_at,canonical_category&dispensary_id=eq.${id}&snapshot_id=eq.${snap}&price_out_the_door=not.is.null&limit=1000&offset=${off}`
+      `menu_items?select=raw_name,raw_brand,raw_weight,raw_price,price_pretax,price_out_the_door,is_on_sale,scraped_at,canonical_category,thc_pct&dispensary_id=eq.${id}&snapshot_id=eq.${snap}&price_out_the_door=not.is.null&limit=1000&offset=${off}`
     );
     if (!rows) return [];
     out.push(...rows);

@@ -255,6 +255,10 @@ export function rejectReason(c: MenuCandidate): string | null {
     if (c.thcPct != null && c.thcPct > 35) return "THC above 35% (taxed at the 25% tier)";
   }
   if (c.ref === "cart_1g" && NOT_CART.test(`${c.name} ${c.category}`)) return "disposable / pod, not a cartridge";
+  // Dec 29, 2026: a cart the menu lists at 35% THC or under is taxed at the
+  // 10% tier, not the 25% we use for carts (IDOR: vapes are taxed by the THC
+  // in the solution). Leave it out rather than show a wrong total.
+  if (c.ref === "cart_1g" && c.thcPct != null && c.thcPct <= 35) return "THC 35% or under (taxed at the 10% tier)";
   if (c.ref === "gummies_100mg" && RATIO.test(c.name)) return "CBD/ratio product";
   return null;
 }

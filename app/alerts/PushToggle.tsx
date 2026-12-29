@@ -3,6 +3,7 @@
 // only when today's best deal near the picked town is a new one. No account,
 // no email, no phone number: the browser's own push address. Off in one tap.
 import { useEffect, useState } from "react";
+import { savedTownIn } from "../../lib/savedTown";
 import { VAPID_PUBLIC_KEY } from "../../lib/pushKeys";
 import { CENTRAL_IL_CITIES } from "../../lib/constants/regions";
 
@@ -17,6 +18,13 @@ function keyBytes(b64: string): Uint8Array {
 export default function PushToggle({ defaultCity }: { defaultCity?: string | null }) {
   const [state, setState] = useState<State>("checking");
   const [city, setCity] = useState(defaultCity || "Peoria");
+  // Dec 29, 2026: with no town from the page, use the town this phone picked.
+  useEffect(() => {
+    if (defaultCity) return;
+    const t = savedTownIn(CENTRAL_IL_CITIES.map((c) => c.name));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the saved town
+    if (t) setCity(t);
+  }, [defaultCity]);
 
   useEffect(() => {
     (async () => {

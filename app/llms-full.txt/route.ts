@@ -90,7 +90,7 @@ export async function GET() {
     }
     // Central Illinois Price Check: typical (median store) price by town.
     const t = townTable(menu);
-    lines.push("", `### Typical price by town (${u}/cheapest#by-town)`, "Median of each store's cheapest out-the-door price in the town; store count in brackets.");
+    lines.push("", `### Middle store's price, by town (${u}/cheapest#by-town)`, "Median of each store's cheapest out-the-door price in the town; store count in brackets.");
     for (const row of [t.region, ...t.towns]) {
       lines.push(`- ${row.city}: ${REF_UNITS.map((r) => `${REF_DEF[r].label} ${row.cells[r] ? `${money(row.cells[r]!.typical)} [${row.cells[r]!.stores}]` : "n/a"}`).join("; ")}`);
     }

@@ -56,6 +56,7 @@ type MenuItem = {
   canonical_product_id: string | null;
   dispensary_id: string | null;
   price_out_the_door: number | null;
+  thc_pct?: number | null;
   price_pretax: number | null;
   raw_name: string | null;
   raw_brand: string | null;
@@ -121,7 +122,7 @@ async function readLatestItems(): Promise<MenuItem[] | null> {
     [...newest.entries()].map(async ([disp, snap]) => {
       try {
         const ir = await fetch(
-          `${SUPABASE_URL}/rest/v1/menu_items?select=canonical_product_id,dispensary_id,price_out_the_door,price_pretax,raw_name,raw_brand,canonical_category,canonical_unit,scraped_at` +
+          `${SUPABASE_URL}/rest/v1/menu_items?select=canonical_product_id,dispensary_id,price_out_the_door,price_pretax,raw_name,raw_brand,canonical_category,canonical_unit,scraped_at,thc_pct` +
             `&dispensary_id=eq.${disp}&snapshot_id=eq.${snap}` +
             `&price_out_the_door=not.is.null&canonical_product_id=not.is.null&limit=1000`,
           { headers: SERVICE_HEADERS, next: { revalidate: 900, tags: ["price-board"] } }
@@ -186,6 +187,8 @@ export async function getLivePriceBoard(
     const byProduct = new Map<string, MenuItem[]>();
     for (const r of rows) {
       if (!r.canonical_product_id || !r.dispensary_id || r.price_out_the_door == null) continue;
+      // Dec 29, 2026: a vape listed at 35% THC or under is taxed at 10%, not the 25% in its total.
+      if (r.canonical_category === "vape" && r.thc_pct != null && Number(r.thc_pct) <= 35) continue;
       const list = byProduct.get(r.canonical_product_id) || [];
       list.push(r);
       byProduct.set(r.canonical_product_id, list);

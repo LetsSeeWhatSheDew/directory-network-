@@ -161,11 +161,11 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
     <div>
       <div className="g-ticket-wrap">
       {checkedToday(deal) && <DealGuySeal />}
-      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Best deal: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Best deal: ${words} at ${storeName(deal)}`}>
+      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}
           <div className="g-ticket-label">
-            <span>{label || (scope === "region" ? "Best everyday deal · Central IL" : scope === "widened" ? "Closest big one" : "Best everyday deal near you")}</span>
+            <span>{label || (scope === "region" ? "Today's top pick · Central IL" : scope === "widened" ? "Closest big one" : "Today's top pick near you")}</span>
             <span>{deal.city}</span>
           </div>
           {a ? (

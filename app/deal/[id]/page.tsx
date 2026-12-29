@@ -632,7 +632,7 @@ export default async function DealPage({
               )}
               <OtdCalc rates={dealRates} pct={payShare.pct} tier={payShare.tier} />
               <p className="otd-note">
-                Medical patients pay 1% state tax instead. <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
+                With a medical card, buying at a store licensed for medical: no cannabis taxes, only the 1% state rate on medicine (Illinois Revenue, Sept 10, 2026). <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
               </p>
             </div>
           )}

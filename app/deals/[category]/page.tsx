@@ -554,7 +554,7 @@ export default async function DealsPage({
               miles={topPick && topPick.deal === topDeal ? topPick.miles : null}
               scope={topScope as "near" | "widened" | "region"}
               status={openBySlug[(topDeal.slug || topDeal.listing_slug) as string] || null}
-              label={topScope === "region" ? `Best everyday ${category === "all" ? "deal" : categoryLabel.toLowerCase() + " deal"} · Central IL` : `Best everyday ${category === "all" ? "deal" : categoryLabel.toLowerCase() + " deal"} near ${city}`}
+              label={topScope === "region" ? `Today's top ${category === "all" ? "pick" : categoryLabel.toLowerCase() + " pick"} · Central IL` : `Today's top ${category === "all" ? "pick" : categoryLabel.toLowerCase() + " pick"} near ${city}`}
             />
           ) : undefined
         }

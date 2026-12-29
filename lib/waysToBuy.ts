@@ -85,6 +85,20 @@ export async function getRegionStores(): Promise<RegionStore[]> {
   }
 }
 
+/** How many Central Illinois dispensaries we list (Dec 29, 2026: "we read X of Y menus"). */
+export async function getRegionStoreCount(): Promise<number> {
+  const inList = `(${REGION_CITIES.map((c) => `"${c}"`).join(",")})`;
+  try {
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/master_listings?select=slug&project_tag=eq.green&is_active=eq.true&state=eq.IL&type=eq.dispensary&city=in.${encodeURIComponent(inList)}&limit=200`,
+      { headers: H(), next: { revalidate: 3600 } }
+    );
+    return r.ok ? ((await r.json()) as unknown[]).length : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export type TonightRow = {
   store: RegionStore;
   closesAt: string | null; // "HH:MM:SS"

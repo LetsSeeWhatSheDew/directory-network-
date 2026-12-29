@@ -15,6 +15,7 @@ import Link from "next/link";
 import { brand } from "../../lib/brand";
 import { withinBudget, type BudgetItem, type BudgetType } from "../../lib/budgetFilter";
 import { track } from "../../lib/track";
+import { savedTownIn } from "../../lib/savedTown";
 
 const PRESETS = [20, 40, 60, 100];
 const TYPES: [BudgetType | "all", string][] = [["all", "Anything"], ["flower", "Flower"], ["vape", "Vapes"], ["edible", "Edibles"]];
@@ -55,7 +56,7 @@ export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[
   const [type, setType] = useState<BudgetType | "all">("all");
   const [all, setAll] = useState(false);
   const [anywhere, setAnywhere] = useState(false); // chose "Anywhere in Central Illinois"
-  const [sort, setSort] = useState<"price" | "near">("price");
+  const [sort, setSort] = useState<"price" | "budget" | "near">("price");
   // The homepage and /puff-price link here as ?b=40&town=Peoria. With no town
   // in the link, the town this phone picked before (the pp_loc cookie) is used.
   useEffect(() => {
@@ -64,14 +65,9 @@ export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[
     const t = q.get("town");
     /* eslint-disable react-hooks/set-state-in-effect -- read once from the link that opened the page */
     if (b > 0 && b <= 1000) setRaw(String(b));
-    let saved: string | null = null;
-    try {
-      const m = document.cookie.match(/(?:^|;\s*)pp_loc=([^;]+)/);
-      const v = m ? JSON.parse(decodeURIComponent(m[1])) : null;
-      saved = typeof v?.city === "string" ? v.city : null;
-    } catch {}
+    const saved = savedTownIn(cities);
     if (t && cities.includes(t)) setTown(t);
-    else if (saved && cities.includes(saved)) setTown(saved);
+    else if (saved) setTown(saved);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [cities]);
 
@@ -80,7 +76,13 @@ export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[
   const fits = useMemo(() => withinBudget(items, budget, { type }), [items, budget, type]);
   const inReach = town ? fits.filter((i) => (milesTo(i.city) ?? Infinity) <= NEAR) : fits;
   // "Closest to Peoria": by town-center miles, then price.
-  const near = town && sort === "near" ? [...inReach].sort((a, b) => (milesTo(a.city) ?? 999) - (milesTo(b.city) ?? 999) || a.otd - b.otd) : inReach;
+  // "Closest to my budget": the most of the money used first.
+  const near =
+    town && sort === "near"
+      ? [...inReach].sort((a, b) => (milesTo(a.city) ?? 999) - (milesTo(b.city) ?? 999) || a.otd - b.otd)
+      : sort === "budget"
+        ? [...inReach].sort((a, b) => b.otd - a.otd)
+        : inReach;
   const far = town
     ? fits.filter((i) => (milesTo(i.city) ?? Infinity) > NEAR).sort((a, b) => (milesTo(a.city) ?? 999) - (milesTo(b.city) ?? 999) || a.otd - b.otd)
     : [];
@@ -92,9 +94,16 @@ export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[
     if (type !== "all" && type !== t) return null;
     const best = near.filter((i) => i.source === "menu" && i.type === t).sort((a, b) => a.otd - b.otd)[0];
     if (!best) return null;
+    // Affordable at the listed price; the store's stock isn't something we can see.
     const qty = Math.floor(budget / best.otd);
-    return { t, words: `${qty} ${qty === 1 ? one : many}`, at: `${money(best.otd)} each at ${best.store}` };
-  }).filter(Boolean) as { t: string; words: string; at: string }[];
+    const spent = Math.round(qty * best.otd * 100) / 100;
+    return {
+      t,
+      words: `${qty > 1 ? "Up to " : ""}${qty} ${qty === 1 ? one : many}`,
+      at: `${money(best.otd)} each at ${best.store}${qty > 1 ? ` · ${money(spent)} total` : ""}`,
+      left: `${money(Math.max(0, budget - spent))} left`,
+    };
+  }).filter(Boolean) as { t: string; words: string; at: string; left: string }[];
 
   return (
     <div className="bs">
@@ -120,7 +129,7 @@ export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[
         </div>
       </div>
       <div className="bs-filters">
-        <select aria-label="Town" value={town} onChange={(e) => { setTown(e.target.value); setAnywhere(!e.target.value); setAll(false); }}>
+        <select aria-label="Town" value={town} onChange={(e) => { setTown(e.target.value); setAnywhere(!e.target.value); setAll(false); if (!e.target.value && sort === "near") setSort("price"); }}>
           <option value="">All of Central IL</option>
           {cities.map((c) => (
             <option key={c} value={c}>{c}</option>
@@ -167,10 +176,10 @@ export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[
 
       {budget > 0 && most.length > 0 && (
         <div className="bs-most">
-          <span className="bs-most-k">Best fit for your budget</span>
+          <span className="bs-most-k">Best fit for your budget, by kind</span>
           <ul>
             {most.map((m) => (
-              <li key={m.t}><b>{m.words}</b><span>{m.at}</span></li>
+              <li key={m.t}><b>{m.words}</b><span>{m.at}</span><em>{m.left}</em></li>
             ))}
           </ul>
         </div>
@@ -180,14 +189,11 @@ export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[
         <>
           <div className="bs-opthead">
             <h3 className="bs-h3">Your options</h3>
-            {town ? (
-              <div className="bs-sort" role="group" aria-label="Sort">
-                <button type="button" className={sort === "price" ? "on" : ""} aria-pressed={sort === "price"} onClick={() => setSort("price")}>Lowest {brand.otd.name}</button>
-                <button type="button" className={sort === "near" ? "on" : ""} aria-pressed={sort === "near"} onClick={() => setSort("near")}>Closest to {town}</button>
-              </div>
-            ) : (
-              <span className="bs-sortnote">Lowest {brand.otd.name} first</span>
-            )}
+            <div className="bs-sort" role="group" aria-label="Sort">
+              <button type="button" className={sort === "price" ? "on" : ""} aria-pressed={sort === "price"} onClick={() => setSort("price")}>Lowest {brand.otd.name}</button>
+              <button type="button" className={sort === "budget" ? "on" : ""} aria-pressed={sort === "budget"} onClick={() => setSort("budget")}>Closest to my budget</button>
+              {town ? <button type="button" className={sort === "near" ? "on" : ""} aria-pressed={sort === "near"} onClick={() => setSort("near")}>Closest to {town}</button> : null}
+            </div>
           </div>
           <ol className="bs-list">
             {shown.map((i) => <Row key={i.id} i={i} budget={budget} miles={milesTo(i.city)} />)}

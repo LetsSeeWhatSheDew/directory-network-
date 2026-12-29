@@ -1,12 +1,19 @@
 "use client";
 // Email + city → weekly Monday report. Posts JSON to /api/alerts/signup.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { savedTownIn } from "../../lib/savedTown";
 
 const CITIES = ["Peoria", "East Peoria", "Peoria Heights", "Pekin", "Bloomington", "Normal", "Champaign", "Urbana", "Springfield"];
 
 export default function WeeklySignup({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("Peoria");
+  // Dec 29, 2026: start on the town this phone picked, when there is one.
+  useEffect(() => {
+    const t = savedTownIn(CITIES);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the saved town
+    if (t) setCity(t);
+  }, []);
   const [hp, setHp] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "pending" | "err">("idle");
   const [delayed, setDelayed] = useState(false);

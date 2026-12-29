@@ -6,6 +6,7 @@ import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_UNITS, RUNG_LABEL } from "../../lib/menuPrices";
 import Link from "next/link";
 import { cityCenter, milesBetween } from "../../lib/cityProfiles";
+import { getRegionStoreCount } from "../../lib/waysToBuy";
 import BudgetBox from "./BudgetBox";
 import { getAllActiveDeals } from "../../lib/home/goldData";
 import { budgetList } from "../../lib/budgetList";
@@ -25,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BudgetPage() {
-  const [board, deals] = await Promise.all([getCheapestBoard(), getAllActiveDeals()]);
+  const [board, deals, totalStores] = await Promise.all([getCheapestBoard(), getAllActiveDeals(), getRegionStoreCount()]);
   // Dec 27, 2026: "Everything that fits" — every eighth, cart and gummy from the
   // menus plus deals that post a price, tax in, cheapest first.
   // Dec 29: one tool (BudgetBox) instead of two stacked answers; the older
@@ -72,7 +73,8 @@ export default async function BudgetPage() {
         )}
         <p className="bs-fine">
           {RUNG_LABEL}, from each store&apos;s own menu, plus deals that post a price. Percent-off deals don&apos;t post a price, so they
-          aren&apos;t here. A store we can&apos;t read isn&apos;t included. Miles are between town centers. Compare every store on{" "}
+          aren&apos;t here. {totalStores > 0 && board.stores > 0 ? `We can read ${board.stores} of the ${totalStores} Central Illinois stores' menus right now; a store we can't read isn't included. ` : "A store we can't read isn't included. "}
+          Dabs, wax and pre-rolls aren&apos;t here yet: we only compare sizes every store lists the same way (an eighth, a 1g cart, 100mg of gummies). Miles are between town centers. Compare every store on{" "}
           <Link href="/cheapest">Compare Puff Prices</Link>.
         </p>
       </section>
@@ -103,12 +105,13 @@ const BB_CSS = `
 .bs-most li{display:flex;flex-direction:column}
 .bs-most b{font-size:1.15rem;color:#F6DC8F}
 .bs-most span{font-size:.82rem;color:rgba(244,234,213,.8)}
+.bs-most em{font-style:normal;font-size:.82rem;font-weight:700;color:#F6DC8F}
+.bs-sort{flex-wrap:wrap}
 .bs-opthead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:26px 0 8px}
 .bs-h3{margin:0;font-size:1rem;font-weight:700;color:var(--g-ink)}
-.bs-sort{display:inline-flex;border:1px solid var(--g-line-ink,#c9bfa8);border-radius:999px;overflow:hidden}
-.bs-sort button{min-height:36px;padding:0 12px;border:0;background:#fffaf0;color:var(--g-ink);font-weight:600;font-size:.85rem;cursor:pointer}
+.bs-sort{display:flex;gap:6px}
+.bs-sort button{min-height:36px;padding:0 12px;border:1px solid var(--g-line-ink,#c9bfa8);border-radius:999px;background:#fffaf0;color:var(--g-ink);font-weight:600;font-size:.85rem;cursor:pointer}
 .bs-sort button.on{background:#10291c;color:#f4ead5}
-.bs-sortnote{font-size:.85rem;color:var(--pp-muted)}
 .bs-where{margin-top:22px;padding:16px;border-radius:14px;border:1px solid #D9AC4F;background:#fff8e6;display:flex;flex-direction:column;gap:10px}
 .bs-where b{font-size:1.1rem;color:var(--g-ink)}
 .bs-where span{font-size:.85rem;color:var(--pp-muted)}

@@ -24,6 +24,7 @@ import "leaflet/dist/leaflet.css";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { readSavedTown } from "../../lib/savedTown";
 
 type Point = {
   slug: string;
@@ -44,6 +45,15 @@ export default function MapClient({ points }: { points: Point[] }) {
   const [leafletReady, setLeafletReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [dealsOnly, setDealsOnly] = useState(false);
+  // Dec 29, 2026 ("one town everywhere"): open on the town this phone picked
+  // (the pp_loc cookie: GPS point, else the town), stores within 15 miles in
+  // frame. "All of Central IL" zooms out. No saved town = the whole region.
+  const [focus, setFocus] = useState<{ city: string; lat: number | null; lng: number | null } | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => {
+    const t = readSavedTown();
+    if (t) setFocus(t);
+  }, []);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Leaflet is imported dynamically on the client
   const mapInstance = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Leaflet is imported dynamically on the client
@@ -140,12 +150,26 @@ export default function MapClient({ points }: { points: Point[] }) {
       visible.push(p);
     }
 
-    // Center the view so all visible markers are in frame on first paint.
-    if (visible.length > 0) {
-      const bounds = L.latLngBounds(visible.map((p) => [p.lat, p.lng] as [number, number]));
-      mapInstance.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 11 });
+    // Frame the saved town's stores (within 15 miles), else every visible marker.
+    let frame = visible;
+    if (focus && !showAll) {
+      const inTown = points.filter((p) => p.city.toLowerCase() === focus.city.toLowerCase());
+      const c =
+        focus.lat != null && focus.lng != null
+          ? { lat: focus.lat, lng: focus.lng }
+          : inTown.length
+            ? { lat: inTown.reduce((t, p) => t + p.lat, 0) / inTown.length, lng: inTown.reduce((t, p) => t + p.lng, 0) / inTown.length }
+            : null;
+      if (c) {
+        const near = visible.filter((p) => miles(c, p) <= 15);
+        if (near.length) frame = near;
+      }
     }
-  }, [leafletReady, points, dealsOnly]);
+    if (frame.length > 0) {
+      const bounds = L.latLngBounds(frame.map((p) => [p.lat, p.lng] as [number, number]));
+      mapInstance.current.fitBounds(bounds, { padding: [40, 40], maxZoom: frame === visible ? 11 : 12 });
+    }
+  }, [leafletReady, points, dealsOnly, focus, showAll]);
 
   const withDeals = points.filter((p) => p.deal).length;
 
@@ -208,6 +232,11 @@ export default function MapClient({ points }: { points: Point[] }) {
           zIndex: 500,
         }}
       >
+        {focus && (
+          <button type="button" onClick={() => setShowAll((v) => !v)} style={pillStyle(false)}>
+            {showAll ? `Near ${focus.city}` : "All of Central IL"}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setDealsOnly(false)}
@@ -225,6 +254,13 @@ export default function MapClient({ points }: { points: Point[] }) {
       </div>
     </>
   );
+}
+
+function miles(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
 }
 
 function pillStyle(active: boolean): React.CSSProperties {

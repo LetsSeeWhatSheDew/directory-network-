@@ -3,12 +3,14 @@
 // type the price on the tag; it takes the deal's percent off, then adds this
 // store's Illinois + local tax (lib/taxRates, IL DOR stacking). When we can't
 // tell the product type from the deal, the shopper picks it (excise differs).
+// Dec 29, 2026: the shopper says whether the tag already shows the deal, so a
+// discount is never taken twice, and the math is shown line by line.
 import { useId, useState } from "react";
 import { calculateOutTheDoor, type CityTaxRates, type ThcTier } from "../../lib/taxRates";
 
 const TIERS: { t: ThcTier; label: string }[] = [
-  { t: "flower", label: "Flower / pre-roll" },
-  { t: "concentrate", label: "Vape / dab" },
+  { t: "flower", label: "Flower / pre-roll, 35% THC or under" },
+  { t: "concentrate", label: "Vape / dab / flower over 35% THC" },
   { t: "edible", label: "Edible" },
 ];
 
@@ -18,16 +20,24 @@ export default function OtdCalc({ rates, pct, tier }: { rates: CityTaxRates; pct
   const id = useId();
   const [tag, setTag] = useState("");
   const [pick, setPick] = useState<ThcTier>(tier || "flower");
+  const [onTag, setOnTag] = useState(false); // the tag already shows the deal
   const t = tier || pick;
   const price = Number(tag.replace(/[^\d.]/g, ""));
   const ok = Number.isFinite(price) && price > 0 && price < 5000;
-  const afterDeal = ok ? price * (1 - (pct || 0) / 100) : 0;
+  const takeOff = pct && !onTag ? pct : 0;
+  const afterDeal = ok ? Math.round(price * (1 - takeOff / 100) * 100) / 100 : 0;
   const r = ok ? calculateOutTheDoor(afterDeal, t, rates) : null;
   return (
     <div className="otd-calc">
       <label htmlFor={`${id}-tag`} className="otd-calc-label">
-        Price on the tag
+        {pct ? (onTag ? "Sale price on the tag" : "Regular price, before the deal") : "Price on the tag"}
       </label>
+      {pct ? (
+        <div className="otd-calc-tiers" role="radiogroup" aria-label="Does the tag already show the deal?">
+          <button type="button" role="radio" aria-checked={!onTag} className={!onTag ? "on" : ""} onClick={() => setOnTag(false)}>Tag shows the regular price</button>
+          <button type="button" role="radio" aria-checked={onTag} className={onTag ? "on" : ""} onClick={() => setOnTag(true)}>Tag already shows the deal</button>
+        </div>
+      ) : null}
       <div className="otd-calc-row">
         <span aria-hidden="true">$</span>
         <input
@@ -51,10 +61,17 @@ export default function OtdCalc({ rates, pct, tier }: { rates: CityTaxRates; pct
       )}
       <p id={`${id}-out`} className="otd-calc-out" aria-live="polite">
         {r ? (
-          <>
-            {pct ? <>{money(price)} − {pct}% = {money(afterDeal)}, then {money(r.totalTax)} tax. </> : <>{money(price)} + {money(r.totalTax)} tax. </>}
-            Your Puff Price: <b>{money(r.outTheDoor)}</b> in {rates.city}.
-          </>
+          <span className="otd-calc-math">
+            {takeOff ? (
+              <>
+                <span><i>Regular price</i><b>{money(price)}</b></span>
+                <span><i>Deal, {takeOff}% off</i><b>−{money(price - afterDeal)}</b></span>
+              </>
+            ) : null}
+            <span><i>{takeOff ? "Price after the deal" : "Price"}</i><b>{money(afterDeal)}</b></span>
+            <span><i>Illinois and {rates.city} tax</i><b>+{money(r.totalTax)}</b></span>
+            <span className="tot"><i>Your Puff Price</i><b>{money(r.outTheDoor)}</b></span>
+          </span>
         ) : (
           <>Type the tag price to see what you&rsquo;ll pay at the register.</>
         )}

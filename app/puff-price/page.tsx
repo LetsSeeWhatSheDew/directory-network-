@@ -10,6 +10,7 @@ import GuideShell from "../components/GuideShell";
 import { OtdTag } from "../components/gold/Kit";
 import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_DEF, REF_UNITS, money, checkedLabel } from "../../lib/menuPrices";
+import { getRegionStoreCount } from "../../lib/waysToBuy";
 
 export const revalidate = 3600;
 
@@ -27,7 +28,7 @@ const WAYS: { n: string; id: string; h: string; ask: string; body: string; href:
 ];
 
 export default async function PuffPricePage() {
-  const [board, peoria] = await Promise.all([getCheapestBoard(), getCheapestBoard({ nearCity: "peoria" })]);
+  const [board, peoria, totalStores] = await Promise.all([getCheapestBoard(), getCheapestBoard({ nearCity: "peoria" }), getRegionStoreCount()]);
   const lows = REF_UNITS.map((r) => ({ r, top: board.byRef[r][0] || null }));
   // "Puff Price in action" (Dec 29, 2026): one real item from today's menus,
   // shelf price and tax shown apart. Peoria's cheapest eighth, else the region's.
@@ -75,7 +76,10 @@ export default async function PuffPricePage() {
             <div><dt>Illinois and {ex.city} tax</dt><dd>+{money(Math.round((ex.otd - ex.pretax) * 100) / 100)}</dd></div>
             <div className="tot"><dt>Your {brand.otd.name}</dt><dd>{money(ex.otd)}</dd></div>
           </dl>
-          <p className="pp-demo-note">From {ex.storeName}&apos;s own menu, read {checkedLabel(ex.checkedAt)} Central. Prices change; the counter has the final word.</p>
+          <p className="pp-demo-note">
+            From {ex.storeName}&apos;s own menu, read {checkedLabel(ex.checkedAt)} Central. Prices change; the counter has the final word.
+            {totalStores > 0 && board.stores > 0 ? ` We can read ${board.stores} of the ${totalStores} Central Illinois stores' menus right now.` : ""}
+          </p>
         </section>
       )}
 
@@ -108,7 +112,7 @@ export default async function PuffPricePage() {
         A {brand.otd.name} is the shelf price plus Illinois cannabis tax (10%, 20% or 25%, by what it is), state and local sales
         tax, and the town&apos;s own cannabis tax. When a deal posts a price, we use it. When a deal is only &ldquo;% off&rdquo;, we
         show a total only if the store&apos;s own menu prices what it covers; otherwise you type the shelf price and we do the rest.
-        We never guess. Medical patients pay 1% state tax instead. <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
+        We never guess. With a medical card, buying at a store licensed for medical: no cannabis taxes, only the 1% state rate on medicine (Illinois Revenue, Sept 10, 2026). <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
       </p>
       <style>{PP_CSS}</style>
     </GuideShell>

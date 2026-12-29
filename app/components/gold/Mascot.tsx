@@ -66,16 +66,16 @@ export function Spot({ name, size = 56, className, alt = "", eager = false }: { 
  *  Central Illinois date, so it changes daily and stays the same all day. */
 export const CAST = {
   dealguy: { src: "/brand/mascot/deal-guy.webp", w: 481, h: 417, alt: "The PuffPrice Deal Guy giving a thumbs up",
-    found: (c: string) => `Pal, I found you the best deal in ${c} today.`,
+    found: (c: string) => `Pal, here's my top pick in ${c} today.`,
     none: "Nothing worth the drive yet. I'll look again in the morning." },
   dot: { src: "/brand/mascot/dot.webp", w: 480, h: 392, alt: "Dot from PuffPrice, winking and pointing",
-    found: (c: string) => `Psst. Over here: the best deal in ${c} today.`,
+    found: (c: string) => `Psst. Over here: today's top pick in ${c}.`,
     none: "Nothing worth pointing at yet. Check back tomorrow, hon." },
   emcee: { src: "/brand/mascot/emcee.webp", w: 480, h: 382, alt: "The PuffPrice Emcee presenting today's deal",
-    found: (c: string) => `Presenting: the best deal in ${c} today.`,
+    found: (c: string) => `Presenting: today's top pick in ${c}.`,
     none: "The show starts tomorrow morning. Nothing worth the drive yet." },
   pops: { src: "/brand/mascot/pops.webp", w: 480, h: 383, alt: "Pops from PuffPrice giving two thumbs up",
-    found: (c: string) => `Checked it myself. Best deal in ${c} today.`,
+    found: (c: string) => `Checked it myself. Top pick in ${c} today.`,
     none: "Nothing I'd send you out for yet, kid. Tomorrow." },
 } as const;
 export type CastName = keyof typeof CAST;

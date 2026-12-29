@@ -520,7 +520,7 @@ export default async function CityPage({
           <span className="g-stat"><b>{stores.length}</b> store{stores.length === 1 ? "" : "s"}</span>
           {hasHours && <span className="g-stat"><b>{openCount}</b> open now</span>}
         </div>
-        {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label={`Best everyday deal in ${city}`} status={openBySlug.get((heroPick.deal.listing_slug || heroPick.deal.slug) as string) || null} />}
+        {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label={`Today's top pick in ${city}`} status={openBySlug.get((heroPick.deal.listing_slug || heroPick.deal.slug) as string) || null} />}
       </Band>
 
       <main className="g-page">

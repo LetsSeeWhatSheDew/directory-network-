@@ -471,7 +471,7 @@ export default async function DispensaryProfilePage({
         )}
         {heroPick && (
           <NewTag isNew={isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)}>
-            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Best everyday deal here" status={{ isOpen: status.open, label: status.label }} />
+            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Today's top pick here" status={{ isOpen: status.open, label: status.label }} />
           </NewTag>
         )}
         {newCount > 0 && <NewTodayStyles />}

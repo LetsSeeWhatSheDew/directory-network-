@@ -31,6 +31,7 @@ const CSS = `
 .cp-best-s{font-weight:700}
 .cp-best-p{font-size:.85rem;color:rgba(244,234,213,.8);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
+.cp-rule{margin:10px 0 4px;font-size:.95rem;line-height:1.5;color:var(--pp-ink);max-width:70ch}
 .cp-rung{display:inline-flex;align-items:center;gap:8px;margin:14px 0 2px;padding:6px 12px;border-radius:999px;background:var(--pp-paper);border:1px solid var(--pp-border);font-size:.8rem;font-weight:600;color:var(--pp-ink)}
 .cp-rung span{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--pp-muted);font-weight:500}
 .cp-sec{margin-top:30px}
@@ -129,6 +130,7 @@ export default function CheapestView({
   jsonLd,
   eyebrow,
   usual = {},
+  totalStores = 0,
 }: {
   board: CheapestBoard;
   title: string;
@@ -139,6 +141,8 @@ export default function CheapestView({
   eyebrow: string;
   /** Today vs the store's usual price, keyed `${ref}|${slug}` (lib/menuHistory). */
   usual?: Record<string, UsualComparison>;
+  /** Central Illinois stores we list, for "we read X of Y menus" (region page only). */
+  totalStores?: number;
 }) {
   const cmpOf = (ref: RefUnit, it: CheapestItem): UsualComparison | undefined => usual[`${ref}|${it.listingSlug}`];
   const honesty = saleHonesty(REF_UNITS.flatMap((r) => board.byRef[r].map((it) => cmpOf(r, it)).filter(Boolean) as UsualComparison[]));
@@ -168,6 +172,11 @@ export default function CheapestView({
         <span>Comparison</span>
         {RUNG_LABEL}
       </div>
+      {/* Dec 29, 2026 review: say what's compared and what's covered, up top. */}
+      <p className="cp-rule">
+        <b>Same size, any brand:</b> the cheapest listed at each store, tax in. Not always the same product.
+        {totalStores > 0 && board.stores > 0 ? ` We can read ${board.stores} of the ${totalStores} Central Illinois stores' menus right now; a store we can't read isn't here.` : ""}
+      </p>
 
       {hasData && (
         <div className="cp-best" aria-label="Lowest prices today">
@@ -281,7 +290,7 @@ export default function CheapestView({
           c ? <>{money(c.typical)}<small>{c.stores} store{c.stores === 1 ? "" : "s"}</small></> : <span aria-label="no price read">—</span>;
         return (
           <>
-            <h2 className="gp-h2" id="by-town">Typical price by town</h2>
+            <h2 className="gp-h2" id="by-town">Middle store&apos;s price, by town</h2>
             <p className="gp-p">
               The middle store&apos;s cheapest price in each town for an eighth, a 1g cart and 100mg of gummies, tax in, from the same menus as the lists above. Towns with one store
               read are that store&apos;s price.
@@ -318,7 +327,7 @@ export default function CheapestView({
       </p>
       <h2 className="gp-h2" id="usual">Is it actually a deal?</h2>
       <p className="gp-p">
-        &ldquo;Usually&rdquo; is the store&apos;s own usual price for the same thing: the middle of its cheapest price at that size on each day we read its menu
+        &ldquo;Usually&rdquo; is the store&apos;s own usual cheapest price at that size (not always the same product): the middle of its cheapest price at that size on each day we read its menu
         in the last {USUAL_WINDOW_DAYS} days, with tax added the same way. &ldquo;Usual price&rdquo; means today is within 50 cents (or 3%) of it. A store we&apos;ve
         read on fewer than {USUAL_MIN_DAYS} days gets no comparison; we don&apos;t guess.
         {honesty.notLower > 0 && (

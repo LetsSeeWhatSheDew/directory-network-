@@ -62,7 +62,7 @@ export const REF_DEF: Record<
     thcTier: "non_infused_gt_35",
     taxTier: "concentrate",
     band: [10, 80],
-    taxNote: "taxed as a concentrate (25% state excise); disposables and pods are left out",
+    taxNote: "taxed at the 25% state excise tier for over 35% THC; carts the menu lists at 35% or under are left out, and a cart with no THC listed is assumed over 35%; disposables and pods are left out",
   },
   gummies_100mg: {
     label: "100mg of gummies",
@@ -123,6 +123,7 @@ type MenuRow = {
   is_on_sale: boolean | null;
   price_pretax: number | null;
   price_out_the_door: number | null;
+  thc_pct?: number | null;
   raw_payload: { puffprice_ref?: string; listing_slug?: string; source_url?: string } | null;
 };
 
@@ -179,10 +180,12 @@ type SlimRow = Omit<MenuRow, "raw_payload" | "dispensary_id" | "raw_sale_price">
 };
 
 const ROW_SELECT =
-  `select=snapshot_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,is_on_sale,price_pretax,price_out_the_door,` +
+  `select=snapshot_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,is_on_sale,price_pretax,price_out_the_door,thc_pct,` +
   `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url` +
   `&raw_payload->>puffprice_ref=in.(${REF_UNITS.join(",")})` +
   `&price_out_the_door=not.is.null`;
+// The slow fallback view may not carry thc_pct: read it without.
+const VIEW_SELECT = ROW_SELECT.replace("price_out_the_door,thc_pct,", "price_out_the_door,");
 const ROW_ORDER = `&order=snapshot_id.asc,raw_name.asc,raw_weight.asc,price_out_the_door.asc`;
 
 function freshSince(): string {
@@ -230,7 +233,7 @@ async function readRowsBySnapshot(key: string, strict = false, until?: Date): Pr
 /** The view path: anon can read it, but it times out at today's table size. */
 async function readRows(key: string, strict = false): Promise<MenuRow[] | null> {
   const base =
-    `${SUPABASE_URL}/rest/v1/latest_menu_items?${ROW_SELECT}` +
+    `${SUPABASE_URL}/rest/v1/latest_menu_items?${VIEW_SELECT}` +
     `&scraped_at=gte.${encodeURIComponent(freshSince())}` +
     ROW_ORDER;
   return readPaged(base, key, strict);
@@ -336,6 +339,8 @@ async function computeStoreBests(strict = false, until?: Date): Promise<StoreBes
     if (newestSnap.get(slug)?.id !== r.snapshot_id) continue;
     const l = listingBySlug.get(slug);
     if (!l || !l.name || !l.city) continue; // not a live PuffPrice store
+    // Dec 29, 2026: a cart listed at 35% THC or under is taxed at 10%, not 25%.
+    if (ref === "cart_1g" && r.thc_pct != null && Number(r.thc_pct) <= 35) continue;
     const pretax = Number(r.price_pretax);
     const otd = Number(r.price_out_the_door);
     const regular = Number(r.raw_price);

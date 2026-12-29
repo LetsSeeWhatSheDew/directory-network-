@@ -219,7 +219,7 @@ export default async function OutTheDoorPage() {
         the shelf price for your real total.
       </p>
       <p className="gp-note">
-        Medical card holders pay 1% instead. Infused pre-rolls and flower above 35% THC are taxed at 25%. The counter always has the final word.{" "}
+        With a medical card, at a store licensed for medical: no cannabis taxes, only the 1% state rate on medicine. Infused pre-rolls and flower above 35% THC are taxed at 25%. The counter always has the final word.{" "}
         <Link href="/illinois-cannabis-tax-calculator">Try any price in the calculator →</Link>
       </p>
       {faq.map((f) => (

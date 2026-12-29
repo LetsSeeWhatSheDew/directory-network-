@@ -652,6 +652,10 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .otd-calc-tiers button.on{background:#10291c;color:#f4ead5;border-color:#10291c}
 .otd-calc-out{font-size:.9rem;line-height:1.45;color:var(--g-ink-2);margin:10px 0 0}
 .otd-calc-out b{color:var(--g-ink)}
+.otd-calc-math{display:grid;gap:4px;max-width:340px;font-variant-numeric:tabular-nums}
+.otd-calc-math span{display:flex;justify-content:space-between;gap:12px;padding-bottom:4px;border-bottom:1px dashed var(--g-line-ink,#c9bfa8)}
+.otd-calc-math i{font-style:normal}
+.otd-calc-math .tot{border-bottom:0;font-size:1.05rem}
 .otd-citycalc { border: 1px solid var(--g-line-ink); border-radius: var(--g-r-tile); background: #fffaf0; padding: 16px; }
 .otd-citycalc .otd-calc { border-top: 0; margin-top: 12px; padding-top: 0; }
 .otd-citycalc-row { display: flex; flex-wrap: wrap; gap: 12px; }

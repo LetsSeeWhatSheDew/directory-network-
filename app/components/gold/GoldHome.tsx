@@ -136,7 +136,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <div className="g-sec-head">
               <div>
                 <div className="g-eyebrow">{nearest ? "Nearest stores, best deal at each" : "Also worth the trip"}</div>
-                <h2 id="g-more" className="g-display">{nearest ? "Closest to you" : `More near ${city || "you"}`}</h2>
+                <h2 id="g-more" className="g-display">{nearest ? "Closest to you" : city ? `More near ${city}` : "More across Central Illinois"}</h2>
               </div>
               <Link className="g-more" href="/deals">All {data.total}</Link>
             </div>

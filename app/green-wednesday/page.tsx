@@ -186,7 +186,7 @@ export default async function GreenWednesdayPage() {
         <Link href="/out-the-door"><b>Know the real price</b><span>Tax adds about a quarter to almost half of the shelf price. See deals with tax already added.</span></Link>
         <Link href="/ways-to-buy#compare"><b>Order ahead, skip the line</b><span>Which stores take online orders and curbside, side by side.</span></Link>
         <Link href="/open-late"><b>Who&apos;s open latest</b><span>Every store sorted by tonight&apos;s closing time.</span></Link>
-        <Link href="/medical"><b>Medical card?</b><span>Patients pay 1% state tax instead of the full rate. Stores that serve patients.</span></Link>
+        <Link href="/medical"><b>Medical card?</b><span>No cannabis taxes with a card at a store licensed for medical, only the 1% state rate. Stores that serve patients.</span></Link>
       </div>
 
       <h2 className="gp-h2">Deals by town</h2>
