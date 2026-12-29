@@ -13,7 +13,7 @@ export function budgetHref(amount: number, town: string | null): string {
   return `/budget?${q.toString()}#bb-h`;
 }
 
-export default function PuffPriceBox({ town, heading = "h2" }: { town: string | null; heading?: "h2" | "h3" }) {
+export default function PuffPriceBox({ town, heading = "h2", from = "home" }: { town: string | null; heading?: "h2" | "h3"; from?: string }) {
   const H = heading;
   return (
     <section className="g-sec g-pp" aria-labelledby="g-pp-h">
@@ -28,13 +28,13 @@ export default function PuffPriceBox({ town, heading = "h2" }: { town: string | 
             <span className="g-pp-k">I&apos;ve got</span>
             <div className="g-pp-chips" role="group" aria-label="Pick a budget">
               {BUDGETS.map((b) => (
-                <Link key={b} href={budgetHref(b, town)} data-track="puff_budget" data-track-from="home">${b}</Link>
+                <Link key={b} href={budgetHref(b, town)} data-track="puff_budget" data-track-from={from}>${b}</Link>
               ))}
             </div>
             <div className="g-pp-more">
-              <Link href="/illinois-cannabis-tax-calculator">Saw a shelf price? Check it →</Link>
-              <Link href="/cheapest">Compare {brand.otd.name}s →</Link>
-              <Link href={brand.otd.hub}>How it works →</Link>
+              <Link href="/illinois-cannabis-tax-calculator" data-track="puff_way" data-track-from={`${from}-shelf`}>Saw a shelf price? Check it →</Link>
+              <Link href="/cheapest" data-track="puff_way" data-track-from={`${from}-compare`}>Compare {brand.otd.name}s →</Link>
+              <Link href={brand.otd.hub} data-track="puff_way" data-track-from={`${from}-hub`}>How it works →</Link>
             </div>
           </div>
         </div>

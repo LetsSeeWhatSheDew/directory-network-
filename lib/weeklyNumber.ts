@@ -2,7 +2,8 @@
 // Visitors (distinct browsers in the first-party events table), email alert
 // subscribers and phone-alert subscribers: this week vs last week. Server only
 // (service key); counts only, no addresses. Any read problem shows as null.
-type Week = { visitors: number | null; emailNew: number | null; pushNew: number | null };
+// Puff Price taps (Dec 29, 2026): budget buttons, hub links, "Check your Puff Price".
+type Week = { visitors: number | null; emailNew: number | null; pushNew: number | null; puffBudget: number | null; puffWay: number | null; puffCheck: number | null };
 export type WeeklyNumber = { thisWeek: Week; lastWeek: Week; emailActive: number | null; pushActive: number | null };
 
 function service() {
@@ -43,6 +44,13 @@ async function visitors(from: string, to: string): Promise<number | null> {
 
 export async function getWeeklyNumber(now = new Date()): Promise<WeeklyNumber> {
   const d = (days: number) => new Date(now.getTime() - days * 864e5).toISOString();
+  const taps = (type: string, from: string, to: string) => count(`events?select=event_type&project_tag=eq.green&event_type=eq.${type}&created_at=gte.${from}&created_at=lt.${to}`);
+  const nowIso = now.toISOString();
+  const [b1, b0, w1, w0, c1, c0] = await Promise.all([
+    taps("puff_budget", d(7), nowIso), taps("puff_budget", d(14), d(7)),
+    taps("puff_way", d(7), nowIso), taps("puff_way", d(14), d(7)),
+    taps("puff_check", d(7), nowIso), taps("puff_check", d(14), d(7)),
+  ]);
   const [v1, v0, e1, e0, p1, p0, emailActive, pushActive] = await Promise.all([
     visitors(d(7), now.toISOString()),
     visitors(d(14), d(7)),
@@ -53,5 +61,10 @@ export async function getWeeklyNumber(now = new Date()): Promise<WeeklyNumber> {
     count("deal_alerts?select=id&is_active=eq.true"),
     count("push_subscriptions?select=id&is_active=eq.true"),
   ]);
-  return { thisWeek: { visitors: v1, emailNew: e1, pushNew: p1 }, lastWeek: { visitors: v0, emailNew: e0, pushNew: p0 }, emailActive, pushActive };
+  return {
+    thisWeek: { visitors: v1, emailNew: e1, pushNew: p1, puffBudget: b1, puffWay: w1, puffCheck: c1 },
+    lastWeek: { visitors: v0, emailNew: e0, pushNew: p0, puffBudget: b0, puffWay: w0, puffCheck: c0 },
+    emailActive,
+    pushActive,
+  };
 }

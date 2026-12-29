@@ -24,6 +24,11 @@ export const TRACK_TYPES = [
   "search",
   "star_add",
   "star_remove",
+  // Puff Price (Dec 29, 2026): homepage/hub budget buttons, hub "three ways"
+  // cards and links, "Check your Puff Price" on % deals.
+  "puff_budget",
+  "puff_way",
+  "puff_check",
 ] as const;
 
 export type TrackType = (typeof TRACK_TYPES)[number];

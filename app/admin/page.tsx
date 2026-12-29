@@ -275,6 +275,21 @@ export default async function AdminDashboard() {
               </div>
             ))}
           </div>
+          <h3 className="mt-5 text-sm font-semibold">Puff Price taps</h3>
+          <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[
+              ["Budget buttons ($20-$100)", weekly.thisWeek.puffBudget, weekly.lastWeek.puffBudget],
+              ["Hub and box links", weekly.thisWeek.puffWay, weekly.lastWeek.puffWay],
+              ["\u201cCheck your Puff Price\u201d on deals", weekly.thisWeek.puffCheck, weekly.lastWeek.puffCheck],
+            ].map(([label, now, before]) => (
+              <div key={String(label)}>
+                <div className="text-xs text-(--pp-muted)">{label}</div>
+                <div className="text-2xl font-semibold">{now ?? "?"}</div>
+                <div className="text-xs text-(--pp-muted)">last week {before ?? "?"}</div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-(--pp-muted)">Taps since Dec 29, 2026, counted from the first-party events table; browsers with Do Not Track aren&apos;t counted.</p>
           <p className="mt-3 text-xs text-(--pp-muted)">Mid-January test: keep going if any one holds: 25+ subscribers, ~60 search clicks a month, or one store or brand pays.</p>
         </section>
         {/* ── 1. Stat cards ── */}

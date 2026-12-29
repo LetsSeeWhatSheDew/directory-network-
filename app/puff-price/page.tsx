@@ -21,10 +21,10 @@ export const metadata: Metadata = {
   alternates: { canonical: `${brand.url}/puff-price` },
 };
 
-const WAYS: { n: string; h: string; ask: string; body: string; href: string; cta: string }[] = [
-  { n: "1", h: "Shop by budget", ask: "I've got $40. What can I get?", body: "Every eighth, 1g cart and 100mg gummy we read on the stores' own menus, plus deals that post a price, that fit your number with tax in. Cheapest first.", href: "/budget#bb-h", cta: "Shop by budget" },
-  { n: "2", h: "Check a shelf price", ask: "The tag says $25. What will I pay?", body: "Type the price on the shelf, pick what it is, and see your total in your town, tax in.", href: "/illinois-cannabis-tax-calculator", cta: "Check a shelf price" },
-  { n: "3", h: `Compare ${brand.otd.name}s`, ask: "Which store is really cheaper?", body: "The cheapest eighth, cart and gummies at every store near you, side by side, ordered by what you pay, not what the shelf says.", href: "/cheapest", cta: `Compare ${brand.otd.name}s` },
+const WAYS: { n: string; id: string; h: string; ask: string; body: string; href: string; cta: string }[] = [
+  { n: "1", id: "budget", h: "Shop by budget", ask: "I've got $40. What can I get?", body: "Every eighth, 1g cart and 100mg gummy we read on the stores' own menus, plus deals that post a price, that fit your number with tax in. Cheapest first.", href: "/budget#bb-h", cta: "Shop by budget" },
+  { n: "2", id: "shelf", h: "Check a shelf price", ask: "The tag says $25. What will I pay?", body: "Type the price on the shelf, pick what it is, and see your total in your town, tax in.", href: "/illinois-cannabis-tax-calculator", cta: "Check a shelf price" },
+  { n: "3", id: "compare", h: `Compare ${brand.otd.name}s`, ask: "Which store is really cheaper?", body: "The cheapest eighth, cart and gummies at every store near you, side by side, ordered by what you pay, not what the shelf says.", href: "/cheapest", cta: `Compare ${brand.otd.name}s` },
 ];
 
 export default async function PuffPricePage() {
@@ -48,7 +48,7 @@ export default async function PuffPricePage() {
       <h2 className="gp-h2">Three ways to find your number</h2>
       <div className="pp-ways">
         {WAYS.map((w) => (
-          <Link key={w.n} href={w.href} className="pp-way" data-track="puff_way" data-track-from={w.h}>
+          <Link key={w.n} href={w.href} className="pp-way" data-track="puff_way" data-track-from={`hub-${w.id}`}>
             <span className="pp-n">{w.n}</span>
             <b>{w.h}</b>
             <em>&ldquo;{w.ask}&rdquo;</em>
@@ -58,7 +58,7 @@ export default async function PuffPricePage() {
         ))}
       </div>
 
-      <PuffPriceBox town={null} heading="h3" />
+      <PuffPriceBox town={null} heading="h3" from="hub" />
 
       <h2 className="gp-h2">Today&apos;s lowest {brand.otd.name}s</h2>
       {board.stores ? (
