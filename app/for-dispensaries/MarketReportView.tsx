@@ -137,7 +137,8 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   const name = sample ? `A ${store.city}-area store` : nice(store);
   // Dec 28, 2026: the store's own shoppers on PuffPrice + price moves near it this week.
   const [activity, rawMoves] = await Promise.all([getStoreActivity(slug), getCompetitorMoves(slug, store.city)]);
-  const moves = rawMoves?.map((m) => ({ ...m, store: label(m.slug, m.store) })) ?? null;
+  // Sample: no town either (a town with one store would name it).
+  const moves = rawMoves?.map((m) => (sample ? { ...m, store: label(m.slug, m.store), city: `${rows.find((r) => r.store.slug === m.slug)?.mi ?? "?"} mi` } : m)) ?? null;
   const act = activity?.last30;
   const actPrior = activity?.prior30;
 
