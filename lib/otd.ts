@@ -82,7 +82,7 @@ export type Otd = {
   excise: number;
 };
 
-type MenuOtdLike = { low: number; high: number; items: number; checkedAt: string };
+type MenuOtdLike = { low: number; high: number; items: number; checkedAt: string; cheapest?: { name: string; weight: string | null; brand: string } };
 type DealLike = { menu_otd?: MenuOtdLike | null; deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; discount_unit?: string | null; discount_type?: string | null; slug?: string | null; listing_slug?: string | null };
 
 /** Out-the-door price for a deal with a stated price, in the store's city. */
@@ -183,11 +183,17 @@ export function payShareText(ps: PayShare): string {
  *  Priced deal: "$17.18" (note "$8.59 each" for multi-buys, else "tax in").
  *  Percent deal: null (no price posted, so no total; Dec 27, 2026).
  *  null when we'd have to guess. */
-export type OtdParts = { value: string; note: string; kind: "total" | "menu"; city: string };
+export type OtdParts = { value: string; note: string; kind: "total" | "menu"; city: string; item?: string };
+
+/** "Ogeez! Peg's Pink Lemonade Gummies 100mg" for the item a brand-wide total is for. */
+export function cheapestLabel(c: { name: string; weight: string | null; brand: string }): string {
+  const name = c.name.toLowerCase().includes(c.brand.toLowerCase()) ? c.name : `${c.brand} ${c.name}`;
+  return c.weight && !name.toLowerCase().includes(c.weight.toLowerCase()) ? `${name} ${c.weight}` : name;
+}
 
 /** A percent deal priced from the store's own menu (lib/menuDealTotals.ts). */
 function menuValue(m: MenuOtdLike): string {
-  return m.high - m.low < 0.01 ? usd(m.low) : `from ${usd(m.low)}`;
+  return m.cheapest || m.high - m.low >= 0.01 ? `from ${usd(m.low)}` : usd(m.low);
 }
 
 export function otdParts(d: PctDealLike, cityOverride?: string | null): OtdParts | null {
@@ -195,7 +201,7 @@ export function otdParts(d: PctDealLike, cityOverride?: string | null): OtdParts
   if (o) return { value: usd(o.total), note: o.each ? `${usd(o.each)} each` : "tax in", kind: "total", city: o.city };
   // Percent deals post no price: a tag only when the store's own menu prices
   // the named product (Dec 28); otherwise none (Matthew Dec 27: "Real Totals please").
-  if (d?.menu_otd) return { value: menuValue(d.menu_otd), note: "tax in · store's menu", kind: "menu", city: ratesFor(cityOverride || d.city, d.listing_slug || d.slug)?.city || cityOverride || d.city || "Illinois" };
+  if (d?.menu_otd) return { value: menuValue(d.menu_otd), note: d.menu_otd.cheapest ? "cheapest item · tax in" : "tax in · store's menu", kind: "menu", item: d.menu_otd.cheapest ? cheapestLabel(d.menu_otd.cheapest) : undefined, city: ratesFor(cityOverride || d.city, d.listing_slug || d.slug)?.city || cityOverride || d.city || "Illinois" };
   return null;
 }
 
@@ -239,7 +245,7 @@ export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string |
 export function otdShort(d: PctDealLike, cityOverride?: string | null): string | null {
   const o = otdFor(d, cityOverride);
   if (o) return o.each ? `${usd(o.total)} out the door · ${usd(o.each)} each` : `${usd(o.total)} out the door`;
-  if (d?.menu_otd) return `${menuValue(d.menu_otd)} out the door (store's menu)`;
+  if (d?.menu_otd) return d.menu_otd.cheapest ? `${menuValue(d.menu_otd)} out the door (${cheapestLabel(d.menu_otd.cheapest)}, store's menu)` : `${menuValue(d.menu_otd)} out the door (store's menu)`;
   return null;
 }
 

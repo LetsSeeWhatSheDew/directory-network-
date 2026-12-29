@@ -11,6 +11,14 @@
 //   * if the menu already shows a sale price that doesn't equal the deal,
 //     that item is skipped (we can't tell which price the counter uses);
 //   * tax is the menu reader's own out-the-door ratio for that item.
+//
+// Brand-wide deals (Dec 29, Matthew picked "Show cheapest item"): "35% off
+// ALL Ogeez! edibles" names no one product, so the total shown is the
+// cheapest item of that brand (and that type, when the title names one) on
+// the store's menu read, with its name. The menu reader only saves eighths,
+// 1g carts and 100mg gummies, so it is the cheapest one WE READ, and the
+// words on the page say so. A deal naming a type we don't read (pre-rolls,
+// concentrates, drinks...) gets no total.
 import { unstable_cache } from "next/cache";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -27,8 +35,10 @@ export type MenuItem = {
   price_out_the_door: number | null;
   is_on_sale: boolean | null;
   scraped_at: string;
+  canonical_category?: string | null; // "flower" | "vape" | "edible" (lib/menuPrices REF_DEF)
 };
-export type MenuOtd = { low: number; high: number; items: number; checkedAt: string };
+/** cheapest: set for brand-wide deals; the one item the total is for. */
+export type MenuOtd = { low: number; high: number; items: number; checkedAt: string; cheapest?: { name: string; weight: string | null; brand: string } };
 
 const STOP = new Set(
   "off the and all any select our for with sale deal deals percent get buy now today only plus from each per new item items product products special specials discount discounts your this that live day days week every".split(" ")
@@ -38,6 +48,12 @@ const SYN: Record<string, string> = {
   prerolls: "preroll", "pre-roll": "preroll", "pre-rolls": "preroll", joints: "preroll", joint: "preroll",
   edibles: "edible", concentrates: "concentrate", flowers: "flower", disposables: "disposable", chews: "chew",
 };
+// Type words in a title -> the menu reader's category. Types it doesn't read
+// mean no total at all.
+const CAT: Record<string, string> = { edible: "edible", gummies: "edible", chew: "edible", vape: "vape", cart: "vape", disposable: "vape", flower: "flower" };
+const NOT_READ = new Set("preroll concentrate concentrates wax badder shatter sauce diamonds tincture tinctures topical topicals beverage beverages drink drinks capsule capsules".split(" "));
+// Words that just mean "the whole brand".
+const WHOLE = new Set(["brand", "brands", "line", "lineup", "collection", "everything", "menu", "store", "entire", "whole"]);
 const norm = (s: string | null | undefined) => String(s || "").toLowerCase().replace(/pre-rolls?/g, "preroll").replace(/[^a-z0-9./]+/g, " ").trim();
 const words = (s: string) => norm(s).split(" ").filter(Boolean).map((w) => SYN[w] || w);
 
@@ -88,7 +104,9 @@ export function matchDeal(title: string, pct: number, items: MenuItem[]): MenuOt
   const bset = new Set(brandWords(brand));
   const sizes = sizesIn(title);
   const tokens = [...new Set(words(title).filter((w) => w.length >= 3 && !STOP.has(w) && !bset.has(w) && !/\d/.test(w)))];
-  if (!tokens.length) return null; // brand-wide: too many prices to call it one total
+  if (tokens.some((t) => NOT_READ.has(t))) return null; // a type the menu reader doesn't save
+  const named = tokens.filter((t) => !CAT[t] && !WHOLE.has(t));
+  if (!named.length) return cheapestOf(brand, sizes, tokens.filter((t) => CAT[t]).map((t) => CAT[t]), pct, items);
   const need = Math.min(2, tokens.length);
   const matched = items.filter((it) => {
     if (norm(it.raw_brand) !== norm(brand)) return false;
@@ -103,6 +121,32 @@ export function matchDeal(title: string, pct: number, items: MenuItem[]): MenuOt
   const totals = matched.map((it) => itemTotal(it, pct)).filter((n): n is number => n != null);
   if (totals.length !== matched.length) return null; // one unclear item = no total
   return { low: Math.min(...totals), high: Math.max(...totals), items: matched.length, checkedAt: matched[0].scraped_at };
+}
+
+/** Brand-wide deal: the cheapest item of `brand` (of `cats`, if any) with a real total. */
+function cheapestOf(brand: string, sizes: Set<string>, cats: string[], pct: number, items: MenuItem[]): MenuOtd | null {
+  const pool = items.filter((it) => {
+    if (norm(it.raw_brand) !== norm(brand)) return false;
+    if (cats.length && !cats.includes(String(it.canonical_category || ""))) return false;
+    if (sizes.size) {
+      const own = sizesIn(`${it.raw_weight || ""} ${it.raw_name || ""}`);
+      if (![...own].some((s) => sizes.has(s))) return false;
+    }
+    return !!it.raw_name;
+  });
+  let best: { it: MenuItem; total: number } | null = null;
+  for (const it of pool) {
+    const t = itemTotal(it, pct); // an item whose menu shows a different sale is skipped
+    if (t != null && (!best || t < best.total)) best = { it, total: t };
+  }
+  if (!best) return null;
+  return {
+    low: best.total,
+    high: best.total,
+    items: pool.length,
+    checkedAt: best.it.scraped_at,
+    cheapest: { name: String(best.it.raw_name).trim(), weight: best.it.raw_weight ? String(best.it.raw_weight).trim() : null, brand },
+  };
 }
 
 // ------------------------------------------------------------------ reads
@@ -130,7 +174,7 @@ async function readStoreMenu(slug: string): Promise<MenuItem[]> {
   const out: MenuItem[] = [];
   for (let off = 0; off < 5000; off += 1000) {
     const rows = await get<MenuItem[]>(
-      `menu_items?select=raw_name,raw_brand,raw_weight,raw_price,price_pretax,price_out_the_door,is_on_sale,scraped_at&dispensary_id=eq.${id}&snapshot_id=eq.${snap}&price_out_the_door=not.is.null&limit=1000&offset=${off}`
+      `menu_items?select=raw_name,raw_brand,raw_weight,raw_price,price_pretax,price_out_the_door,is_on_sale,scraped_at,canonical_category&dispensary_id=eq.${id}&snapshot_id=eq.${snap}&price_out_the_door=not.is.null&limit=1000&offset=${off}`
     );
     if (!rows) return [];
     out.push(...rows);
@@ -139,7 +183,7 @@ async function readStoreMenu(slug: string): Promise<MenuItem[]> {
   return out;
 }
 
-const cachedMenu = unstable_cache(async (slug: string) => readStoreMenu(slug), ["store-menu-v1"], { revalidate: 3600, tags: ["menu-prices"] });
+const cachedMenu = unstable_cache(async (slug: string) => readStoreMenu(slug), ["store-menu-v2"], { revalidate: 3600, tags: ["menu-prices"] });
 
 type PctDeal = { deal_title?: string | null; title?: string | null; discount_value?: number | string | null; discount_unit?: string | null; discount_type?: string | null; listing_slug?: string | null; slug?: string | null };
 

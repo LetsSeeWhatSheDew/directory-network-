@@ -97,6 +97,9 @@ export default async function ForDispensariesPage() {
         shelf prices compare with every store within 15 miles. Your first one is free. Find your store below and claim it;
         we&apos;ll send your private report link.
       </p>
+      <p className="gp-p">
+        <Link href="/for-dispensaries/sample-report">See a real sample report →</Link> One store&apos;s actual report, with every store name hidden.
+      </p>
 
       <h2 className="gp-h2">Three free things that help</h2>
       <div className="gp-grid">

@@ -25,7 +25,7 @@ import { getFeedbackToday } from "../../../lib/confirmations";
 import { isInCentralIL } from "../../../lib/visibility";
 import { isDealActiveNow, describeActiveDays } from "../../../lib/dealActiveFilter";
 import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/exhale";
-import { otdFor, usd, payShareFor, ratesFor } from "../../../lib/otd";
+import { otdFor, usd, payShareFor, ratesFor, cheapestLabel } from "../../../lib/otd";
 import OtdCalc from "../../components/OtdCalc";
 import { ctDay as ctDayLabel } from "../../../lib/home/goldData";
 import TrackPage from "../../components/TrackPage";
@@ -617,7 +617,11 @@ export default async function DealPage({
           {payShare && dealRates && (
             <div className="otd-box" id="out-the-door">
               <div className="otd-head">{brand.otd.name} · {payShare.city}</div>
-              {menuOtd ? (
+              {menuOtd?.cheapest ? (
+                <p className="otd-big">
+                  <b>From {usd(menuOtd.low)} out the door</b>, deal and tax in. That&apos;s the cheapest {menuOtd.cheapest.brand} item we read on {disp}&apos;s own menu: {cheapestLabel(menuOtd.cheapest)} (read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). We read eighths, 1g carts and 100mg gummies, so other sizes aren&apos;t in it. Different item on the shelf? Type its price:
+                </p>
+              ) : menuOtd ? (
                 <p className="otd-big">
                   <b>{menuOtd.high - menuOtd.low < 0.01 ? usd(menuOtd.low) : `${usd(menuOtd.low)} to ${usd(menuOtd.high)}`} out the door</b>, deal and tax in, from the price{menuOtd.items === 1 ? "" : "s"} on {disp}&apos;s own menu ({menuOtd.items} matching item{menuOtd.items === 1 ? "" : "s"}, read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). Different item on the shelf? Type its price:
                 </p>
