@@ -22,7 +22,7 @@ export default function PuffPriceBox({ town, heading = "h2", from = "home" }: { 
     <section className="g-pp" aria-labelledby={`g-pp-h-${from}`}>
       <div className="g-wrap g-pp-in">
         <div className="g-pp-copy">
-          <div className="g-eyebrow">{brand.otd.name} · only on PuffPrice</div>
+          <div className="g-eyebrow">{brand.otd.name}</div>
           <H id={`g-pp-h-${from}`} className="g-pp-h">Know what you&apos;ll actually pay.</H>
           <p>Set a budget. We&apos;ll show what fits{town ? ` in ${town}` : ""}, tax in.</p>
         </div>

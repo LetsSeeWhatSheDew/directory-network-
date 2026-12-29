@@ -269,7 +269,7 @@ export default function CheapestView({
                   </div>
                 </details>
               )}
-              <p className="gp-note">Out-the-door price in the store&apos;s city, {def.taxNote}.</p>
+              <p className="gp-note">Puff Price, tax in, in the store&apos;s city, {def.taxNote}.</p>
             </section>
           );
         })

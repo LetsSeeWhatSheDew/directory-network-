@@ -7,7 +7,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import GuideShell from "../components/GuideShell";
-import PuffPriceBox from "../components/gold/PuffPriceBox";
 import { OtdTag } from "../components/gold/Kit";
 import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_DEF, REF_UNITS, money, checkedLabel } from "../../lib/menuPrices";
@@ -28,8 +27,11 @@ const WAYS: { n: string; id: string; h: string; ask: string; body: string; href:
 ];
 
 export default async function PuffPricePage() {
-  const board = await getCheapestBoard();
+  const [board, peoria] = await Promise.all([getCheapestBoard(), getCheapestBoard({ nearCity: "peoria" })]);
   const lows = REF_UNITS.map((r) => ({ r, top: board.byRef[r][0] || null }));
+  // "Puff Price in action" (Dec 29, 2026): one real item from today's menus,
+  // shelf price and tax shown apart. Peoria's cheapest eighth, else the region's.
+  const ex = peoria.byRef.eighth[0] || board.byRef.eighth[0] || REF_UNITS.map((r) => board.byRef[r][0]).find(Boolean) || null;
   return (
     <GuideShell
       spot="coins"
@@ -58,7 +60,24 @@ export default async function PuffPricePage() {
         ))}
       </div>
 
-      <PuffPriceBox town={null} heading="h3" from="hub" />
+      {ex && (
+        <section className="pp-demo" aria-labelledby="pp-demo-h">
+          <div className="pp-demo-l">
+            <div className="pp-demo-k">{brand.otd.name} in action</div>
+            <div id="pp-demo-h" className="pp-demo-big">{money(ex.otd)}</div>
+            <div className="pp-demo-what">A {brand.otd.name} in {ex.city}</div>
+            <div className="pp-demo-item">
+              {[ex.brand, ex.product].filter(Boolean).join(" ")} · {REF_DEF[ex.ref].label.toLowerCase()} · <Link href={`/dispensary/${ex.listingSlug}`}>{ex.storeName}</Link>
+            </div>
+          </div>
+          <dl className="pp-demo-r">
+            <div><dt>Shelf price</dt><dd>{money(ex.pretax)}</dd></div>
+            <div><dt>Illinois and {ex.city} tax</dt><dd>+{money(Math.round((ex.otd - ex.pretax) * 100) / 100)}</dd></div>
+            <div className="tot"><dt>Your {brand.otd.name}</dt><dd>{money(ex.otd)}</dd></div>
+          </dl>
+          <p className="pp-demo-note">From {ex.storeName}&apos;s own menu, read {checkedLabel(ex.checkedAt)} Central. Prices change; the counter has the final word.</p>
+        </section>
+      )}
 
       <h2 className="gp-h2">Today&apos;s lowest {brand.otd.name}s</h2>
       {board.stores ? (
@@ -105,6 +124,19 @@ const PP_CSS = `
 .pp-way em{font-style:normal;font-weight:600;color:var(--g-ink-2)}
 .pp-way span{font-size:14.5px;line-height:1.45;color:var(--g-ink-2)}
 .pp-way .pp-cta{margin-top:auto;padding-top:6px;font-weight:700;color:var(--g-forest)}
+.pp-demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:14px 28px;align-items:center;margin-top:28px;padding:20px 22px;border-radius:18px;background:var(--g-forest);color:var(--g-cream)}
+.pp-demo-k{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--g-gold-hi)}
+.pp-demo-big{font-size:clamp(44px,7vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}
+.pp-demo-what{font-weight:700;margin-top:4px}
+.pp-demo-item{font-size:14px;color:rgba(244,234,213,.82);margin-top:4px}
+.pp-demo-item a{color:inherit}
+.pp-demo-r{margin:0;display:grid;gap:6px}
+.pp-demo-r div{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;font-size:15px;padding-bottom:6px;border-bottom:1px dashed rgba(217,172,79,.45)}
+.pp-demo-r dt{color:rgba(244,234,213,.85)}
+.pp-demo-r dd{margin:0;font-weight:700}
+.pp-demo-r .tot{border-bottom:0;font-size:17px;color:var(--g-gold-hi)}
+.pp-demo-note{grid-column:1/-1;margin:0;font-size:12.5px;color:rgba(244,234,213,.7)}
+@media (max-width:760px){.pp-demo{grid-template-columns:1fr}}
 .pp-lows{list-style:none;margin:12px 0 0;padding:0}
 .pp-lows li{display:grid;grid-template-columns:150px auto minmax(0,1fr);gap:8px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--g-line-ink)}
 .pp-low-k{font-weight:700}

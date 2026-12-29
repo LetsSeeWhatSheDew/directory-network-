@@ -103,7 +103,17 @@ const BB_CSS = `
 .bs-most li{display:flex;flex-direction:column}
 .bs-most b{font-size:1.15rem;color:#F6DC8F}
 .bs-most span{font-size:.82rem;color:rgba(244,234,213,.8)}
-.bs-h3{margin:26px 0 8px;font-size:1rem;font-weight:700;color:var(--g-ink)}
+.bs-opthead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:26px 0 8px}
+.bs-h3{margin:0;font-size:1rem;font-weight:700;color:var(--g-ink)}
+.bs-sort{display:inline-flex;border:1px solid var(--g-line-ink,#c9bfa8);border-radius:999px;overflow:hidden}
+.bs-sort button{min-height:36px;padding:0 12px;border:0;background:#fffaf0;color:var(--g-ink);font-weight:600;font-size:.85rem;cursor:pointer}
+.bs-sort button.on{background:#10291c;color:#f4ead5}
+.bs-sortnote{font-size:.85rem;color:var(--pp-muted)}
+.bs-where{margin-top:22px;padding:16px;border-radius:14px;border:1px solid #D9AC4F;background:#fff8e6;display:flex;flex-direction:column;gap:10px}
+.bs-where b{font-size:1.1rem;color:var(--g-ink)}
+.bs-where span{font-size:.85rem;color:var(--pp-muted)}
+.bs-where .bs-chips button{min-height:40px}
+.bs-where .bs-any{background:transparent;border-style:dashed}
 .bs-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .bs-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px 16px;border:1px solid var(--pp-border);border-radius:16px;background:#fffdf6;color:inherit;text-decoration:none}
 .bs-row:hover{border-color:#D9AC4F}
