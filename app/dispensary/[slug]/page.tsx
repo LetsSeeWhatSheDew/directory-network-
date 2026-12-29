@@ -48,6 +48,9 @@ import { getBoardComparisons } from "../../../lib/menuHistory";
 import { usualLine, usualTag, usualBasis, type UsualComparison } from "../../../lib/usualPrice";
 import { isStoreVerified } from "../../../lib/claims";
 
+
+/** Unsourced store descriptions stay hidden until each claim has a source (Dec 29, 2026). */
+const SHOW_STORE_PROSE = false;
 export const revalidate = 900;
 
 // Build each page on its first visit, then serve the cached copy until
@@ -626,7 +629,10 @@ export default async function DispensaryProfilePage({
             </section>
           )}
 
-          {(listing.long_description || listing.short_description) && (
+          {/* Dec 29, 2026 (Matthew: "Hide them"): the written store descriptions
+              (parking, payment, pre-order...) aren't sourced or re-checked, so
+              they're off the page; the text stays in master_listings. */}
+          {SHOW_STORE_PROSE && (listing.long_description || listing.short_description) && (
             <section className="g-block" aria-label={`About ${name}`}>
               <div className="g-eyebrow">The store</div>
               <h2 className="g-display">About {name}</h2>

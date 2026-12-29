@@ -1,4 +1,3 @@
-import { stripRatingClaims } from "@/lib/ratingClaims";
 import Link from "next/link";
 import { Spot } from "../components/gold/Mascot";
 
@@ -269,7 +268,7 @@ export default async function SearchPage({
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="cname">{l.name}</div>
                     <div className="ccity">{[l.city, "IL"].filter(Boolean).join(", ")}</div>
-                    {stripRatingClaims(l.short_description) && <div className="cdesc">{stripRatingClaims(l.short_description)}</div>}
+                    {/* Dec 29, 2026: unsourced store descriptions hidden (see /dispensary/[slug]). */}
                     {ds.length > 0 && (
                       <div className="cdeals">
                         {ds.slice(0, 3).map((d) => (
