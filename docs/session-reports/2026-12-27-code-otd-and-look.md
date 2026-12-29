@@ -76,3 +76,11 @@ Checks: unit 305/305, lint ratchet OK, tsc clean, build OK, e2e 432 passed / 6 s
 - **Store's own numbers:** the private market report (`/for-dispensaries/[slug]/market-report`) now has "Your shoppers on PuffPrice, last 30 days" (shoppers, views of the store page and its deals, direction taps, calls + website taps, vs the 30 days before), from the `events` table (`lib/storeIntel.ts` `getStoreActivity`).
 - **Competitor price moves:** "Price moves near you this week": stores within 15 miles that cut their cheapest eighth / cart / gummies by $1+ since a week ago, undercuts first (`competitorMoves`, `getStoreBestsAt` in `lib/menuPrices.ts` reads the menu as of 7 days ago). Both also go into the Monday store email draft (`scripts/store-monday.ts`). Delivery stays Matthew's Monday email; there's no automatic send to stores (no store has opted in).
 - **Google access (C):** Windsor reads were paused: 4 Search Console properties on the free plan (1 allowed). Recommended keeping `sc-domain:puffprice.com` only; Matthew picks in the Windsor card.
+
+
+## Dec 29
+- f48c6d5: hero "Out the door · Tax in" badge removed (Matthew: "doesn't seem real/logical").
+- 9342de1 / 666de32: menu totals for percent deals; matched 0 of 284 live (stores post brand-wide deals).
+- 0ab5d78: brand-wide deals show the cheapest item we read, named; public sample market report + "How this report was made" page.
+- da9e63d: sample report hides towns in price moves.
+- Checks each push: unit 322, lint, build, e2e 436 passed. Seen live: /for-dispensaries/sample-report (3 pages, all sections filled), 14 cheapest-item tags on /deals/all, the Grassroots deal page ("From $43.16 ... Grassroots Titan Express 3.5g").
