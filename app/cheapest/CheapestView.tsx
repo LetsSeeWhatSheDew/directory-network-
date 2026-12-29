@@ -174,7 +174,7 @@ export default function CheapestView({
       </div>
       {/* Dec 29, 2026 review: say what's compared and what's covered, up top. */}
       <p className="cp-rule">
-        <b>Same size, any brand:</b> the cheapest listed at each store, tax in. Not always the same product.
+        The cheapest listed at each store, tax in. Not always the same product.
         {totalStores > 0 && board.stores > 0 ? ` We can read ${board.stores} of the ${totalStores} Central Illinois stores' menus right now; a store we can't read isn't here.` : ""}
       </p>
 
