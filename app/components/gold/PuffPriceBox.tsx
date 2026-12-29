@@ -13,29 +13,30 @@ export function budgetHref(amount: number, town: string | null): string {
   return `/budget?${q.toString()}#bb-h`;
 }
 
+// Dec 29, 2026 (Matthew: the box felt "abrasive" and broke the page's flow):
+// no card, no border, one main button. The name sits in the small label; the
+// headline says the benefit.
 export default function PuffPriceBox({ town, heading = "h2", from = "home" }: { town: string | null; heading?: "h2" | "h3"; from?: string }) {
   const H = heading;
   return (
-    <section className="g-sec g-pp" aria-labelledby="g-pp-h">
-      <div className="g-wrap">
-        <div className="g-pp-card">
-          <div className="g-pp-copy">
-            <div className="g-eyebrow">Only on PuffPrice</div>
-            <H id="g-pp-h" className="g-display">What&apos;s your {brand.otd.name}?</H>
-            <p>{brand.otd.promise} Got a budget? We&apos;ll find what fits{town ? ` in ${town}` : ""}.</p>
-          </div>
-          <div className="g-pp-ask">
+    <section className="g-pp" aria-labelledby={`g-pp-h-${from}`}>
+      <div className="g-wrap g-pp-in">
+        <div className="g-pp-copy">
+          <div className="g-eyebrow">{brand.otd.name} · only on PuffPrice</div>
+          <H id={`g-pp-h-${from}`} className="g-pp-h">Know what you&apos;ll actually pay.</H>
+          <p>Set a budget. We&apos;ll show what fits{town ? ` in ${town}` : ""}, tax in.</p>
+        </div>
+        <div className="g-pp-ask">
+          <div className="g-pp-row">
             <span className="g-pp-k">I&apos;ve got</span>
-            <div className="g-pp-chips" role="group" aria-label="Pick a budget">
-              {BUDGETS.map((b) => (
-                <Link key={b} href={budgetHref(b, town)} data-track="puff_budget" data-track-from={from}>${b}</Link>
-              ))}
-            </div>
-            <div className="g-pp-more">
-              <Link href="/illinois-cannabis-tax-calculator" data-track="puff_way" data-track-from={`${from}-shelf`}>Saw a shelf price? Check it →</Link>
-              <Link href="/cheapest" data-track="puff_way" data-track-from={`${from}-compare`}>Compare {brand.otd.name}s →</Link>
-              <Link href={brand.otd.hub} data-track="puff_way" data-track-from={`${from}-hub`}>How it works →</Link>
-            </div>
+            {BUDGETS.map((b) => (
+              <Link key={b} href={budgetHref(b, town)} className={b === 40 ? "g-pp-amt on" : "g-pp-amt"} data-track="puff_budget" data-track-from={from}>${b}</Link>
+            ))}
+          </div>
+          <Link className="g-pp-go" href={budgetHref(40, town)} data-track="puff_budget" data-track-from={`${from}-go`}>Show me what $40 gets →</Link>
+          <div className="g-pp-more">
+            <Link href="/illinois-cannabis-tax-calculator" data-track="puff_way" data-track-from={`${from}-shelf`}>Check a shelf price</Link>
+            <Link href="/cheapest" data-track="puff_way" data-track-from={`${from}-compare`}>Compare {brand.otd.name}s</Link>
           </div>
         </div>
       </div>

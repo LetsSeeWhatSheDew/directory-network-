@@ -1,97 +1,176 @@
 "use client";
-// The Budget box (Dec 27, 2026): "I've got $40." Everything we can price out
-// the door, tax in, cheapest first. Data comes from the server (lib/budget.ts);
-// this only filters. Nothing guessed: percent-off deals have no price, so they
-// aren't here.
+// The budget page's one tool (Dec 29, 2026 rebuild; Matthew: "it feels like a
+// data dump once you choose your price"). One "I've got" control drives
+// everything:
+//   * "Your $40 in Peoria": how many options fit, tax in;
+//   * "The most it buys": eighths / carts / gummy packs at the cheapest store;
+//   * your options, each with its Puff Price, the money left from your budget,
+//     and whether it's a posted deal or the store's menu price;
+//   * with a town picked, its own and nearby stores (15 mi) first; farther
+//     ones fold away with their miles.
+// Data comes from the server (lib/budgetList.ts); this only filters.
+// Nothing guessed: percent-off deals post no price, so they aren't here.
 import { useEffect, useMemo, useState } from "react";
-import { brand } from "../../lib/brand";
 import Link from "next/link";
+import { brand } from "../../lib/brand";
 import { withinBudget, type BudgetItem, type BudgetType } from "../../lib/budgetFilter";
+import { track } from "../../lib/track";
 
 const PRESETS = [20, 40, 60, 100];
 const TYPES: [BudgetType | "all", string][] = [["all", "Anything"], ["flower", "Flower"], ["vape", "Vapes"], ["edible", "Edibles"]];
+const NEAR = 15; // miles, town center to town center
+const FIRST = 6;
 const money = (n: number) => `$${n.toFixed(2)}`;
+const MOST: [BudgetType, string, string][] = [
+  ["flower", "eighth", "eighths"],
+  ["vape", "1g vape cart", "1g vape carts"],
+  ["edible", "pack of 100mg gummies", "packs of 100mg gummies"],
+];
 
-export default function BudgetBox({ items, cities, defaultCity }: { items: BudgetItem[]; cities: string[]; defaultCity: string | null }) {
-  const [budget, setBudget] = useState(40);
-  const [city, setCity] = useState<string>(defaultCity && cities.includes(defaultCity) ? defaultCity : "");
+function Row({ i, budget, miles }: { i: BudgetItem; budget: number; miles: number | null }) {
+  return (
+    <li>
+      <Link href={i.href} className="bs-row">
+        <span className="bs-main">
+          <span className={`bs-kind ${i.source}`}>{i.source === "menu" ? "Menu price" : "Posted deal"}</span>
+          <span className="bs-prod">{i.product}</span>
+          <span className="bs-sub">
+            {i.size} · {i.store}, {i.city}
+            {miles != null && miles > 0 ? ` · ${Math.round(miles)} mi` : ""}
+          </span>
+        </span>
+        <span className="bs-price">
+          <b>{money(i.otd)}</b>
+          <span>{i.each ? `${money(i.each)} each, tax in` : "tax in"}</span>
+          <em>{money(Math.max(0, budget - i.otd))} left</em>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+export default function BudgetBox({ items, cities, miles }: { items: BudgetItem[]; cities: string[]; miles: Record<string, Record<string, number>> }) {
+  const [raw, setRaw] = useState("40");
+  const [town, setTown] = useState<string>("");
   const [type, setType] = useState<BudgetType | "all">("all");
-  // The homepage Puff Price box links here as ?b=40&town=Peoria (Dec 29, 2026).
+  const [all, setAll] = useState(false);
+  // The homepage and /puff-price link here as ?b=40&town=Peoria.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const b = Number(q.get("b"));
     const t = q.get("town");
     /* eslint-disable react-hooks/set-state-in-effect -- read once from the link that opened the page */
-    if (b > 0 && b <= 1000) setBudget(b);
-    if (t && cities.includes(t)) setCity(t);
+    if (b > 0 && b <= 1000) setRaw(String(b));
+    if (t && cities.includes(t)) setTown(t);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [cities]);
-  const fits = useMemo(() => withinBudget(items, budget, { city: city || null, type }), [items, budget, city, type]);
-  const shown = fits.slice(0, 40);
+
+  const budget = Number(raw.replace(/[^0-9.]/g, "")) || 0;
+  const milesTo = (city: string): number | null => (town ? (city === town ? 0 : miles[town]?.[city] ?? null) : null);
+  const fits = useMemo(() => withinBudget(items, budget, { type }), [items, budget, type]);
+  const near = town ? fits.filter((i) => (milesTo(i.city) ?? Infinity) <= NEAR) : fits;
+  const far = town
+    ? fits.filter((i) => (milesTo(i.city) ?? Infinity) > NEAR).sort((a, b) => (milesTo(a.city) ?? 999) - (milesTo(b.city) ?? 999) || a.otd - b.otd)
+    : [];
+  const shown = all ? near : near.slice(0, FIRST);
+  const where = town ? `in ${town}` : "across Central Illinois";
+
+  // "The most it buys": the cheapest menu price per size among the stores in scope.
+  const most = MOST.map(([t, one, many]) => {
+    if (type !== "all" && type !== t) return null;
+    const best = near.filter((i) => i.source === "menu" && i.type === t).sort((a, b) => a.otd - b.otd)[0];
+    if (!best) return null;
+    const qty = Math.floor(budget / best.otd);
+    return { t, words: `${qty} ${qty === 1 ? one : many}`, at: `${money(best.otd)} each at ${best.store}` };
+  }).filter(Boolean) as { t: string; words: string; at: string }[];
 
   return (
-    <div className="bb">
-      <div className="bb-ask">
-        <label className="bb-label" htmlFor="bb-amt">I&apos;ve got</label>
-        <div className="bb-amt">
+    <div className="bs">
+      <div className="bs-ask">
+        <label className="bs-label" htmlFor="bs-amt">I&apos;ve got</label>
+        <div className="bs-amt">
           <span aria-hidden="true">$</span>
           <input
-            id="bb-amt"
+            id="bs-amt"
             inputMode="decimal"
-            value={Number.isFinite(budget) && budget > 0 ? String(budget) : ""}
-            onChange={(e) => setBudget(Number(e.target.value.replace(/[^0-9.]/g, "")) || 0)}
-            aria-describedby="bb-count"
+            value={raw}
+            onChange={(e) => { setRaw(e.target.value); setAll(false); }}
+            onBlur={() => budget > 0 && track("search", { meta: { q: `budget:${budget}` } })}
+            aria-describedby="bs-head"
           />
         </div>
-        <div className="bb-presets" role="group" aria-label="Quick amounts">
+        <div className="bs-chips" role="group" aria-label="Quick amounts">
           {PRESETS.map((p) => (
-            <button key={p} type="button" className={p === budget ? "on" : ""} aria-pressed={p === budget} onClick={() => setBudget(p)}>
+            <button key={p} type="button" className={p === budget ? "on" : ""} aria-pressed={p === budget} onClick={() => { setRaw(String(p)); setAll(false); }}>
               ${p}
             </button>
           ))}
         </div>
       </div>
-      <div className="bb-filters">
-        <select aria-label="Town" value={city} onChange={(e) => setCity(e.target.value)}>
+      <div className="bs-filters">
+        <select aria-label="Town" value={town} onChange={(e) => { setTown(e.target.value); setAll(false); }}>
           <option value="">All of Central IL</option>
           {cities.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
-        <div className="bb-types" role="group" aria-label="What kind">
+        <div className="bs-chips" role="group" aria-label="What kind">
           {TYPES.map(([k, label]) => (
-            <button key={k} type="button" className={k === type ? "on" : ""} aria-pressed={k === type} onClick={() => setType(k)}>
+            <button key={k} type="button" className={k === type ? "on" : ""} aria-pressed={k === type} onClick={() => { setType(k); setAll(false); }}>
               {label}
             </button>
           ))}
         </div>
       </div>
-      <p id="bb-count" className="bb-count" aria-live="polite">
-        {budget > 0
-          ? fits.length
-            ? `${fits.length} thing${fits.length === 1 ? "" : "s"} fit ${money(budget)}${city ? ` in ${city}` : ""} with tax, cheapest first.`
-            : `Nothing we can price fits ${money(budget)}${city ? ` in ${city}` : ""} yet. Try a bit more, or all of Central IL.`
-          : "Type an amount."}
-      </p>
-      {shown.length > 0 && (
-        <ol className="bb-list">
-          {shown.map((i) => (
-            <li key={i.id}>
-              <Link href={i.href} className="bb-row">
-                <span className="bb-main">
-                  <span className="bb-prod">{i.product}</span>
-                  <span className="bb-sub">{i.size} · {i.store}, {i.city}{i.source === "menu" ? " · their menu" : " · posted deal"}</span>
-                </span>
-                <span className="g-otdtag g-otdtag-cream g-otdtag-sm bb-tag">
-                  <span className="g-otdtag-k">{brand.otd.tag}</span>
-                  <span className="g-otdtag-v"><b>{money(i.otd)}</b>{i.each ? <small>{money(i.each)} each</small> : <small>tax in</small>}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+
+      <div id="bs-head" className="bs-head" aria-live="polite">
+        <div className="g-eyebrow">{brand.otd.name}{town ? ` · ${town}` : ""}</div>
+        {budget > 0 ? (
+          <>
+            <h2 className="g-display">Your {money(budget).replace(".00", "")} {where}</h2>
+            <p>
+              {near.length
+                ? `${near.length} option${near.length === 1 ? "" : "s"} fit, tax in${town ? `, at stores within ${NEAR} miles` : ""}.`
+                : `Nothing we can price fits ${money(budget)} ${where} yet.`}
+              {far.length ? ` ${far.length} more farther out.` : ""}
+            </p>
+          </>
+        ) : (
+          <h2 className="g-display">Type what you&apos;ve got</h2>
+        )}
+      </div>
+
+      {budget > 0 && most.length > 0 && (
+        <div className="bs-most">
+          <span className="bs-most-k">The most it buys</span>
+          <ul>
+            {most.map((m) => (
+              <li key={m.t}><b>{m.words}</b><span>{m.at}</span></li>
+            ))}
+          </ul>
+        </div>
       )}
-      {fits.length > shown.length && <p className="bb-more">Showing the {shown.length} cheapest. Pick a town or a kind to narrow it.</p>}
+
+      {shown.length > 0 && (
+        <>
+          <h3 className="bs-h3">Your options, lowest {brand.otd.name} first</h3>
+          <ol className="bs-list">
+            {shown.map((i) => <Row key={i.id} i={i} budget={budget} miles={milesTo(i.city)} />)}
+          </ol>
+          {near.length > shown.length && (
+            <button type="button" className="bs-all" onClick={() => setAll(true)}>See all {near.length} that fit</button>
+          )}
+        </>
+      )}
+
+      {far.length > 0 && (
+        <details className="bs-far">
+          <summary>{far.length} more that fit, farther than {NEAR} miles from {town}</summary>
+          <ol className="bs-list">
+            {far.slice(0, 30).map((i) => <Row key={i.id} i={i} budget={budget} miles={milesTo(i.city)} />)}
+          </ol>
+        </details>
+      )}
     </div>
   );
 }
