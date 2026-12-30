@@ -19,7 +19,7 @@ don't demo that number.
 
 **The questions you'll most likely get:**
 - *Will it bring me customers?* "I can't promise visits or sales. We count taps on your links."
-- *You only read 20 of 26 menus?* "Today we read 20 of the 26. Your report shows which nearby menus
+- *You only read 21 of 26 menus?* "Today we read 21 of the 26: every store whose site lets us. Your report shows which nearby menus
   were included and when each was read." If a price shows an old read time, say it straight: "Every price shows
   when we read it; the next good read updates it." (For you: the menu fix went live at 10:04 AM; see the brief.)
 - *What do I get, and what's it cost?* "The free report shows your listed prices where we can read your menu, how they
