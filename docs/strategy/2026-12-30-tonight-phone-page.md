@@ -7,7 +7,7 @@ Price wherever we can read the store's menu."
 
 **The count:** read the homepage right before you walk in and say only that: "[X] deals at [Y] stores with deals today."
 
-**Tax:** an $18 Peoria eighth = **$22.50** with tax (25%). If the live site still says $22.77, the fix isn't live:
+**Tax:** an $18 Peoria eighth = **$22.50** with tax (25%). Live since 11:09 AM Dec 30. If a page ever says $22.77, it's an old copy:
 don't demo that number.
 
 **Never:** boast about traffic; call taps visits or sales; say "every store". The counter always has the final word.
@@ -19,7 +19,7 @@ don't demo that number.
 
 **The questions you'll most likely get:**
 - *Will it bring me customers?* "I can't promise visits or sales. We count taps on your links."
-- *You only read 17 of 26 menus?* "This morning we read 17 of the 26. Your report shows which nearby menus
+- *You only read 20 of 26 menus?* "Today we read 20 of the 26. Your report shows which nearby menus
   were included and when each was read." If a price shows an old read time, say it straight: "Every price shows
   when we read it; the next good read updates it." (For you: the menu fix went live at 10:04 AM; see the brief.)
 - *What do I get, and what's it cost?* "The free report shows your listed prices where we can read your menu, how they
