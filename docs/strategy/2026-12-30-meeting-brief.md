@@ -1,6 +1,6 @@
 # Meeting brief: Wednesday night, Dec 30, 2026
 
-One page for tomorrow night. Built from round 8 (Dec 29 night): both GPTs, both Claudes and a live walk of the site.
+One page for tomorrow night. Built from rounds 8 to 14 (Dec 29 night): both GPTs, both Claudes and live walks of the site. Last updated Dec 29, 11:50 PM CT.
 Full talk prep, objections and follow-up emails: `2026-12-29-store-and-brand-talks.md`.
 Who the meeting is with isn't in the records I can see. This brief assumes a dispensary owner or a partner; the demo path works for both.
 
@@ -44,7 +44,7 @@ For a store: "We list the deals we can check on your own site, link shoppers str
 2. **Pick Peoria (0:35-1:15).** The town page: today's deals, which stores are open, the "Share today's Peoria deals" button. The cheapest-eighth answer now says how many of the town's store menus it covers ("1 of 3 stores, not read: ...").
 3. **The Puff Price (1:15-2:05).** Cheapest eighth near Peoria: **$22.77 with tax** (Graffiti Black Velvet Cookies at Aroma Hill Peoria, $18.00 on the shelf, read Dec 29). "That $4.77 is the tax: the gap between the shelf tag and the total with tax." (GPT-2: don't claim what nobody else shows.) The board also says how far apart the same size is near you, different brands.
    **One stop (new tonight, 30 s):** open puffprice.com/one-stop, tap 1g cart and 100mg gummies too. Near Peoria on Dec 29 the whole list was **$68.94 at Aroma Hill, $11.79 less than the next store**, every line shown, and a "Take me there" button. For a store: "When a shopper picks your store and taps for directions, it shows in your private report. We count the tap, not a visit or a sale." (GPT-1's wording.) Prices change with every read, so say "tonight it was..." and let the page show today's.
-4. **For Dispensaries (2:05-3:00). Free listing, the "Order on their menu" link to the store's own menu, the public sample report, the three plans ($150 / $300 / $550). Close with GPT-1's line:
+4. **For Dispensaries (2:05-3:00).** It now opens with "See how your prices compare locally. First report free." Open the public sample report (real public menu prices near Peoria, names hidden, example activity numbers, a real Monday briefing, the staff-tally section), then the "Order on their menu" link and the three plans ($150 / $300 / $550). Close with GPT-1's line:
    *If they ask what shoppers get:* open puffprice.com/puff-price (it now opens with the tool), type a shelf price from their own store, and show the Puff Price and how many store menus near them list one for less.
    *If they say "tax is higher than that":* they're right for most products. In Peoria an $18 eighth of flower (35% THC or under) is $22.77, 26.5% tax: 10% Illinois cannabis tax, 9% sales tax on the price plus that tax, 3% county and 3% city cannabis tax. The same $18 is $25.88 as a vape cart (43.75%) and $24.84 as gummies (38%). The page shows every line under "How it works". What their register charges is the real test: ask.
    > "We're not asking you to pay for placement. We're showing you what's happening in your local market and measuring when shoppers tap through to your own menu. We'd like to know whether that's useful to your business."
