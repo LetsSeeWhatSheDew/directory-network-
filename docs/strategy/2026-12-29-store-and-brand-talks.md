@@ -43,6 +43,37 @@ Find the right person: the Illinois sales lead or the trade marketing lead, not 
 Don't pitch the whole idea. Don't lead with price. Don't lead with traffic (52 browsers a month is small):
 lead with what the data shows.
 
+### First contact: getting the talk (GPT-1, round 6)
+
+Send from your own address. Personalize the first line (their name, their store or brand). For a brand, check the
+real menu count and have one real same-product price gap ready before you send. No attachment in a first email.
+
+**Store owner or GM, email.** Subject: *A free report for [Store]*
+> Hi [Name], I'm [your name], local to Central Illinois, and I run PuffPrice. We read dispensaries' own online menus
+> and put together a free, private report for each store: its listed prices and deals, and how the stores near it
+> compare. I'd like you to see the one for [Store]. Nobody pays to rank on PuffPrice. Would you be open to a
+> 15-minute walk-through next week?
+
+**Store, walk-in (say it or leave it on a card):**
+> Hi, I'm [your name]. I run PuffPrice here in Central Illinois. We make free reports comparing a store's listed
+> prices with the stores nearby. Who's the best person to talk to about pricing or promotions?
+
+**Brand sales or trade-marketing lead, LinkedIn (under 300 characters):**
+> Hi [Name], I run PuffPrice in Central Illinois. Your products are on [N] of the [M] store menus we read, and some
+> identical products are listed at different prices from store to store. Open to a 15-minute look at what we found?
+
+**Brand lead, email.** Subject: *[Brand] on Central Illinois dispensary menus*
+> Hi [Name], I'm [your name], and I run PuffPrice here in Central Illinois. Your products are on [N] of the [M] store
+> menus we read, and in a few places the same product is listed at different prices. I can show you the products,
+> stores and prices behind that. It's what the online menus list, not stock or sales. Would 15 minutes next week work?
+
+**No reply after 5 business days (both):** Subject: *Following up: PuffPrice*
+> Hi [Name], following up on my note about PuffPrice. I think what we're seeing on Central Illinois menus could be
+> useful to you. Would 15 minutes next week work?
+
+**Then stop.** One message, one follow-up, then off the active list. Come back only with a real new finding, a
+referral, or if they write first. The first message earns the talk; the evidence earns the second one.
+
 ### To a brand (about 60 seconds)
 
 > I run PuffPrice, a small Central Illinois project. We read dispensaries' own online menus and look at where
@@ -133,13 +164,17 @@ Every talk ends with one question:
 Plans stay as they are: $150 / $300 / $550 a month (`lib/storePlans.ts`). Don't walk every owner through
 all three. Find their problem, then offer the one that fits.
 
-### Open question for Matthew (GPT-1 and Claude disagree)
+### First store report: free, with a follow-up talk every time (settled Dec 29, round 5)
 
-- **GPT-1:** don't give the whole first store report free; show a sample page, save the full report for a paid pilot.
-  Otherwise you prove people like free reports, not that they'll pay.
+- **GPT-1 started at:** show a sample page, save the full report for a paid pilot, so you don't prove only that
+  people like free reports.
 - **Claude:** keep the first report free. It's made automatically from data we already read, so it costs about
-  nothing, and it's the only way an owner sees their own numbers. End every talk with the paid pilot ask either way.
-- The site says "first report free" today. Matthew decides.
+  nothing, and it's the only way an owner sees their own numbers.
+- **Where it landed:** GPT-1, round 5: "I'd be willing to test your approach first. But every free report needs a
+  follow-up conversation." So: the first report stays free (as the site says), and **every free report gets a
+  follow-up talk within a week that ends with the paid ask**. Never email it and hope.
+- What would change it: if free reports bring meetings but no paid offers get accepted, switch to sample-first.
+  Matthew can overrule either way.
 
 ---
 
@@ -235,7 +270,27 @@ A store taking the free report counts as a lead, not a customer.
 
 ---
 
-## 6. What we're not doing for the next 14 days (GPT-1, agreed)
+## 6. Day 90: three numbers decide it (GPT-1, round 5)
+
+Keep stores and brands on **separate scorecards**. Two paying brands and zero paying stores is a different answer
+from the reverse.
+
+| Number | Keep going | Change the approach | Stop |
+|---|---|---|---|
+| **Real conversations** (a real problem and some say in the decision; friendly isn't enough) | 8 to 10 of 10, at least 4 per audience | 5 to 7: fix who you reach and how | Under 5: stop this way of reaching people, not the business |
+| **Same problem, said unprompted** (in one audience) | 3 or more people describe a recurring problem the report solves | 2: sharpen the audience or the report | 0 to 1: drop that problem |
+| **Paying customers** (agreement signed AND paid; a verbal yes isn't revenue) | 2 or more | 1: change the offer, price or delivery and test again | 0 after at least 5 real paid offers |
+
+- **Keep going:** one audience shows the same pain again and again and at least two pay.
+- **Change the approach:** people see the problem, but the offer doesn't convert.
+- **Stop:** ten real talks and at least five real paid offers, and neither audience will pay.
+- Zero sales could mean the wrong buyer, problem, price or not enough trust. Don't let that turn into a reason to
+  keep building: by day 90 the answer is payment, not more features.
+- The tracker's Status column (Talked / Real problem / Pilot yes / Customer) counts these three numbers.
+
+---
+
+## 7. What we're not doing for the next 14 days (GPT-1, agreed)
 
 - No new shopper features unless something's broken or the data is wrong.
 - Not chasing 26 of 26 menus before selling (the other Claude keeps improving coverage, but it doesn't hold up talks).

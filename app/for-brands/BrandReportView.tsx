@@ -19,7 +19,17 @@ const sizeTag = (ref: keyof typeof SIZE_SHORT, name: string) => (SIZE_IN_NAME[re
 export default function BrandReportView({ r, totalStores, made, admin }: { r: BrandReport; totalStores: number; made: string; admin?: boolean }) {
   const read = r.storesRead.length;
   const pctSale = r.items ? Math.round((r.onSale / r.items) * 100) : 0;
-  const spreads = r.sameProduct.filter((p) => p.spread >= 1);
+  const spreads = r.sameProduct.filter((p) => p.spread >= 0.01);
+  const widest = spreads[0];
+  const standout: string[] = [];
+  if (widest) {
+    const lo = widest.stores[0];
+    const hi = widest.stores[widest.stores.length - 1];
+    standout.push(`${widest.product}: ${money(widest.spread)} apart across ${widest.stores.length} stores, ${money(lo.pretax)} at ${lo.store} to ${money(hi.pretax)} at ${hi.store}.`);
+  }
+  if (spreads.length > 1) standout.push(`${spreads.length} of its products listed at two or more stores carry different shelf prices.`);
+  if (r.onSale) standout.push(`${r.onSale} of ${r.items} listing${r.items === 1 ? "" : "s"} showed a sale price when read.`);
+  if (r.notListing.length) standout.push(`${r.notListing.length} menu${r.notListing.length === 1 ? "" : "s"} we read ${r.notListing.length === 1 ? "doesn't" : "don't"} list it at these sizes (named below).`);
   return (
     <main className="br-root">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
@@ -35,32 +45,28 @@ export default function BrandReportView({ r, totalStores, made, admin }: { r: Br
         </header>
         <h1 className="br-h1">{r.brand}</h1>
         <p className="br-lede">
-          Listed on <b>{r.listing.length} of the {read}</b> store menus we read, out of {totalStores} licensed stores in our area:
-          {" "}{r.items} listing{r.items === 1 ? "" : "s"} of {r.products} product{r.products === 1 ? "" : "s"}, {r.onSale} on sale.
-          Eighths, 1g carts and 100mg gummies only.
+          <b>{r.listing.length} of the {read}</b> store menus we read list {r.brand}. We read <b>{read} of the {totalStores}</b> licensed
+          stores&apos; menus in our area; the rest aren&apos;t counted either way. {r.items} listing{r.items === 1 ? "" : "s"} of {r.products}{" "}
+          product{r.products === 1 ? "" : "s"}, {r.onSale} on sale. Eighths, 1g carts and 100mg gummies only.
         </p>
         <p className="br-method">
-          From each store&apos;s own online menu, read {when(r.readFrom)} to {when(r.readTo)} Central · {read} of {totalStores} stores&apos; menus
-          included · shelf prices before tax · &ldquo;same product&rdquo; means the same brand, name and size · listed online means listed, not
-          stock or sales, and a store that doesn&apos;t list it online may still carry it.
+          Report made {when(made)} Central · store menus read {when(r.readFrom)} to {when(r.readTo)} Central, each from the store&apos;s own
+          online menu · shelf prices before tax · listed online means listed, not stock or sales. Full method at the end.
         </p>
 
         <div className="br-stats">
           <div><span>Menus listing it</span><b>{r.listing.length}<small> of {read}</small></b><em>{r.notListing.length} menu{r.notListing.length === 1 ? " we read doesn't" : "s we read don't"}</em></div>
           <div><span>Products listed</span><b>{r.products}</b><em>{r.items} listings in all</em></div>
           <div><span>On sale</span><b>{r.onSale}</b><em>{pctSale}% of listings</em></div>
-          <div><span>Same product, price gap</span><b>{spreads.length}</b><em>products $1 or more apart</em></div>
+          <div><span>Same product, different price</span><b>{spreads.length}</b><em>of {r.sameProduct.length} listed at 2+ stores</em></div>
         </div>
 
-        <h2 className="br-h2">Shelf prices by size, before tax</h2>
-        <table className="br-table">
-          <thead><tr><th>Size</th><th className="n">Listings</th><th className="n">Stores</th><th className="n">Lowest</th><th className="n">Middle</th><th className="n">Highest</th></tr></thead>
-          <tbody>
-            {r.sizes.map((s) => (
-              <tr key={s.ref}><td>{SHELF_LABEL[s.ref]}</td><td className="n">{s.items}</td><td className="n">{s.stores}</td><td className="n">{money(s.low)}</td><td className="n">{money(s.median)}</td><td className="n">{money(s.high)}</td></tr>
-            ))}
-          </tbody>
-        </table>
+        {standout.length ? (
+          <div className="br-stand">
+            <span>What stands out</span>
+            <ul>{standout.map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
+        ) : null}
 
         <h2 className="br-h2">Same product, different price</h2>
         {r.sameProduct.length ? (
@@ -69,7 +75,7 @@ export default function BrandReportView({ r, totalStores, made, admin }: { r: Br
             <tbody>
               {r.sameProduct.slice(0, 15).map((p) => (
                 <tr key={p.productId}>
-                  <td className="br-prod">{p.product}{sizeTag(p.ref, p.product)}</td>
+                  <td className="br-prod">{p.product}{sizeTag(p.ref, p.product)}<small className="br-n">{p.stores.length} stores compared</small></td>
                   <td>
                     <ul className="br-each">
                       {p.stores.map((s) => (
@@ -89,6 +95,16 @@ export default function BrandReportView({ r, totalStores, made, admin }: { r: Br
           <p className="br-note">None of its products was listed at two or more of the stores we read.</p>
         )}
         {r.sameProduct.length > 15 ? <p className="br-note">Showing the 15 widest gaps of {r.sameProduct.length} products listed at two or more stores.</p> : null}
+
+        <h2 className="br-h2">Shelf prices by size, before tax</h2>
+        <table className="br-table">
+          <thead><tr><th>Size</th><th className="n">Listings</th><th className="n">Stores</th><th className="n">Lowest</th><th className="n">Median</th><th className="n">Highest</th></tr></thead>
+          <tbody>
+            {r.sizes.map((s) => (
+              <tr key={s.ref}><td>{SHELF_LABEL[s.ref]}</td><td className="n">{s.items}</td><td className="n">{s.stores}</td><td className="n">{money(s.low)}</td><td className="n">{money(s.median)}</td><td className="n">{money(s.high)}</td></tr>
+            ))}
+          </tbody>
+        </table>
 
         <h2 className="br-h2">On sale now</h2>
         {r.promotions.length ? (
@@ -133,12 +149,12 @@ export default function BrandReportView({ r, totalStores, made, admin }: { r: Br
 
         <h2 className="br-h2">How this was made</h2>
         <ul className="br-how">
-          <li>Read from each store&apos;s own online menu: its newest read in the 36 hours before this page was made, between {when(r.readFrom)} and {when(r.readTo)} Central.</li>
+          <li>Report made {when(made)} Central. Each store&apos;s newest menu read in the 36 hours before that is used; those reads ran {when(r.readFrom)} to {when(r.readTo)} Central.</li>
           <li>Only eighths (3.5g), 1g carts and 100mg gummies. Other products aren&apos;t read yet.</li>
           <li>We can read {read} of the {totalStores} licensed stores&apos; menus in our area. Stores we can&apos;t read are left out, so &ldquo;not listed&rdquo; covers only the menus named above.</li>
           <li>Listed on an online menu means listed. It doesn&apos;t show stock on hand, sales or distribution.</li>
           <li>Shelf prices are before tax, as the menu showed them; on sale means the menu showed a sale price.</li>
-          <li>Same product means the same brand, product name and size on both menus. A name spelled differently isn&apos;t matched, and the brand is as each store spells it.</li>
+          <li>Same product means the same brand, product name and size as each menu lists them. We don&apos;t check the maker&apos;s SKU codes, a name spelled differently isn&apos;t matched, and the brand is as each store spells it.</li>
         </ul>
         <footer className="br-foot">PuffPrice · Independent. Nobody pays us to rank. · puffprice.com</footer>
       </article>
@@ -147,6 +163,11 @@ export default function BrandReportView({ r, totalStores, made, admin }: { r: Br
 }
 
 const CSS = `
+.br-stand{border:1px solid var(--rule);border-left:4px solid var(--gold);border-radius:8px;padding:10px 14px;margin:14px 0 4px;background:#fffaf0}
+.br-stand>span{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:4px}
+.br-stand ul{margin:0;padding-left:18px;font-size:10pt;line-height:1.45}.br-stand li{margin:2px 0;color:var(--ink)}
+.br-n{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+
 .br-root{--ink:#16150F;--muted:#6B6759;--rule:#E3DED2;--paper:#FFFDF8;--gold:#B08A3E;--green:#1E3A2B;background:#E9E5DC;padding:24px 12px 48px;min-height:100vh;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
 .br-page{max-width:8.5in;margin:0 auto;background:var(--paper);padding:.55in .6in .5in;box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 40px rgba(0,0,0,.10)}
 .br-mast{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:9pt;color:var(--muted);border-bottom:2px solid var(--green);padding-bottom:8px;text-transform:uppercase;letter-spacing:.08em}

@@ -49,13 +49,14 @@ function median(xs: number[]) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** "Taps: 1 for directions; none to order on your menu, call or visit your site." */
+/** "Taps: 1 for directions. None for ordering, calls or your site." */
 function tapWords(a: { orders: number; directions: number; calls: number; website: number }): string {
-  const parts: [number, string][] = [[a.orders, "to order on your menu"], [a.directions, "for directions"], [a.calls, "to call"], [a.website, "to visit your site"]];
+  const parts: [number, string, string][] = [[a.orders, "to order on your menu", "ordering"], [a.directions, "for directions", "directions"], [a.calls, "to call", "calls"], [a.website, "to visit your site", "your site"]];
+  const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs[0]);
   const some = parts.filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`);
-  const none = parts.filter(([n]) => n === 0).map(([, w]) => w.replace(/^to /, "").replace(/^for /, ""));
-  if (!some.length) return "None tapped to order, get directions, call or visit your site.";
-  return `Taps: ${some.join(", ")}${none.length ? `; none ${none.length > 1 ? `${none.slice(0, -1).join(", ")} or ${none[none.length - 1]}` : none[0]}` : ""}.`;
+  const none = parts.filter(([n]) => n === 0).map(([, , w]) => w);
+  if (!some.length) return `No taps for ${list(none)}.`;
+  return `Taps: ${some.join(", ")}.${none.length ? ` None for ${list(none)}.` : ""}`;
 }
 
 export default async function MarketReportView({ slug, sample = false }: { slug: string; sample?: boolean }) {
@@ -506,7 +507,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
         <section className="mr-brief" aria-labelledby="mr-brief-h">
           <p className="mr-kicker">What {PLANS[1].name} (${PLANS[1].price}) adds</p>
           <h2 className="mr-h2 flat" id="mr-brief-h" data-keep-font="">A Monday briefing, by email</h2>
-          <p className="mr-note">This store&apos;s, from the same menu read as the report above, names hidden. The real one comes every Monday morning; with {PLANS[1].name} you also name up to 5 stores to follow.</p>
+          <p className="mr-note">An example of this store&apos;s Monday email, from the same menu read as the report above, other stores&apos; names hidden. With {PLANS[1].name} it comes every Monday morning, and you also name up to 5 stores to follow.</p>
           <div className="mr-mail">
             <p><b>Subject:</b> Your prices vs. {store.city} this week</p>
             <p>Here&apos;s where your store stood this morning against every store within {RADIUS} miles, out the door with tax:</p>

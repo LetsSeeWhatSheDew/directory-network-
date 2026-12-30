@@ -52,6 +52,7 @@ const CSS = `
 .cp-r span{font-size:.76rem;color:var(--pp-muted);white-space:nowrap}
 .cp-sale{display:inline-block;margin-top:2px;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--pp-note-bg);color:var(--pp-note-fg)}
 .cp-usual{font-size:.74rem;font-weight:600;white-space:nowrap;color:var(--pp-muted)}
+@media (max-width:480px){.cp-usual{white-space:normal;display:inline-block;max-width:8.5rem;line-height:1.25}}
 .cp-usual.below{color:var(--pp-canopy)}
 .cp-usual.above,.cp-usual.fake{color:var(--pp-note-fg)}
 .cp-best-u{font-size:.8rem;color:#D9AC4F;font-weight:600}

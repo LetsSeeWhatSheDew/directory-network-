@@ -122,7 +122,7 @@ export default function Calculator({ defaultCitySlug = "peoria" }: { defaultCity
             ))}
           </div>
           <span className="calc-tier-sub" style={{ display: "block", marginTop: 8 }}>
-            Infused products (edibles, drinks, topicals) are 20% whatever the THC. For everything else, flower, pre-rolls, vapes and concentrates, THC decides: 10% at 35% or under, 25% over. Use the THC on the label (with THCA, it&apos;s THC plus 0.877 × THCA). Not on the label? Pick over 35%.
+            Infused products (like edibles, drinks, tinctures and topicals) are 20% whatever the THC. For everything else, flower, pre-rolls, vapes and concentrates, THC decides: 10% at 35% or under, 25% over. Use the THC on the label (with THCA, it&apos;s THC plus 0.877 × THCA). Not on the label? Pick over 35%.
           </span>
         </fieldset>
 

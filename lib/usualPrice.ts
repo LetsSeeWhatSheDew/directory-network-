@@ -145,10 +145,12 @@ export function usualTag(c: UsualComparison): string {
   return c.verdict === "below" ? "Below its usual price" : c.verdict === "above" ? "Higher than usual" : "Its usual price";
 }
 
-/** Fits under a price on a phone: "usually $36.10" / "usual price" / "“Sale” = usual price". */
+/** Fits under a price on a phone: "down from $36.10 with tax" / "usual price" / "“Sale” = usual price".
+ *  Says "with tax" because it sits beside the before-tax shelf price (Dec 29: "$25.00 + tax, usually $24.45" read as a sale). */
 export function usualShort(c: UsualComparison): string {
-  if (c.saleNotLower) return c.verdict === "above" ? `“Sale”, usually ${usd(c.usualOtd)}` : "“Sale” = usual price";
-  return c.verdict === "same" ? "usual price" : `usually ${usd(c.usualOtd)}`;
+  if (c.saleNotLower) return c.verdict === "above" ? `“Sale”, but up from ${usd(c.usualOtd)} with\u00a0tax` : "“Sale” = usual price";
+  if (c.verdict === "same") return "usual price";
+  return `${c.verdict === "below" ? "down" : "up"} from ${usd(c.usualOtd)} with\u00a0tax`; // "with tax" never splits on a phone
 }
 
 /** How many of today's menu "sales" are no lower than the store's usual price. */

@@ -122,8 +122,8 @@ export default async function AlertsPage() {
 
       <Band
         eyebrow="Free alerts"
-        title="Never overpay for weed"
-        italic="again."
+        title="Know the best deal"
+        italic="before you go."
         sub="Check this before you buy. You might be leaving money on the table."
         aside={<TipGal tip="Psst. The best deals in your town, in your inbox every Monday." small="Free. No account. Unsubscribe in one tap." />}
       >

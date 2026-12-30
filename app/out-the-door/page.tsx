@@ -188,7 +188,7 @@ export default async function OutTheDoorPage() {
       )}
 
       <h2 className="gp-h2" style={{ marginTop: 40 }}>What $40 on the shelf costs, city by city</h2>
-      <p className="gp-note">Cheapest city first. Flower means under 35% THC; vapes and concentrates are taxed at the higher rate.</p>
+      <p className="gp-note">Cheapest city first. Flower at 35% THC or under (10% excise). Over 35% THC is 25%, which is where most vapes and concentrates land; infused products are 20%.</p>
       <div style={{ overflowX: "auto", border: "1px solid var(--pp-border)", borderRadius: 14, background: "var(--pp-surface)" }}>
         <table className="otp-table" style={{ minWidth: 520 }}>
           <thead>
@@ -209,8 +209,8 @@ export default async function OutTheDoorPage() {
 
       <h2 className="gp-h2" style={{ marginTop: 36 }}>How we figure it, and how we keep it right</h2>
       <p className="gp-p">
-        We take the price the store posts, add Illinois&apos; cannabis excise for that kind of product (10% flower and pre-rolls,
-        20% edibles, 25% vapes and concentrates), then state sales tax plus the city and county cannabis and sales taxes on top,
+        We take the price the store posts, add Illinois&apos; cannabis excise (10% at 35% THC or under and 25% over it, for flower,
+        pre-rolls, vapes and concentrates alike; 20% for infused products like edibles, drinks, tinctures and topicals), then state sales tax plus the city and county cannabis and sales taxes on top,
         the way the Illinois Department of Revenue stacks them. Rates last checked {TAX_RATES_LAST_UPDATED} against the
         Department&apos;s own rate-change notices (<a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-06.html" rel="nofollow noopener" target="_blank">cannabis</a>,{" "}
         <a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-14.html" rel="nofollow noopener" target="_blank">sales tax</a>), and
