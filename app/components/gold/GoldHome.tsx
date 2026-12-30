@@ -75,7 +75,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             </h1>
             <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores · all of Central IL</div>
             {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else. */}
-            <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · You buy at the store, not here</p>
+            <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · Orders and payment go straight to the store</p>
             <NewTodayCount deals={data.fresh} />
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">

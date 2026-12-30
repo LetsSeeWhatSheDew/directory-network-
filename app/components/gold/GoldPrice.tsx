@@ -77,7 +77,7 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
         <UnitSwitch unit={hero.unit} />
         {best && ladder.length > 1 && ladder[ladder.length - 1].otd - best.otd >= 1 && (
           <p className="g-note" style={{ marginTop: 10 }}>
-            <b>Same size, up to {money(ladder[ladder.length - 1].otd - best.otd)} apart</b>{hero.region ? " across Central Illinois" : ` near ${hero.city}`}, tax in.
+            <b>Same size, different brands: up to {money(ladder[ladder.length - 1].otd - best.otd)} apart</b>{hero.region ? " across Central Illinois" : ` near ${hero.city}`}, tax in.
           </p>
         )}
         {best ? (

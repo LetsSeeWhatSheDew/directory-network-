@@ -119,11 +119,12 @@ export default async function ForDispensariesPage() {
         <Link href="/for-dispensaries/sample-report">See a real sample report →</Link> One store&apos;s actual report, with every store name hidden.
       </p>
 
-      <h2 className="gp-h2">Three free things that help</h2>
+      <h2 className="gp-h2">Four free things that help</h2>
       <div className="gp-grid">
         <div className="gp-card"><b>1. Keep deals current on your site</b><span>We read your own deals page daily. Fix it there and it&apos;s fixed here by the next read.</span></div>
         <div className="gp-card"><b>2. Tell us the day you add something</b><span>Drive-thru, curbside or medical: <Link href="/claim">send us the page</Link> that says so and we&apos;ll list it the same day.</span></div>
         <div className="gp-card"><b>3. Put a counter card by the register</b><span>A free 4×6 card with a code to your page. Yours is on your private report, or print the <Link href="/for-dispensaries/card">general card</Link>.</span></div>
+        <div className="gp-card"><b>4. Run a two-week tally</b><span>Want proof beyond taps? Your staff ask &ldquo;Did you find us through Puff Price?&rdquo; and tick a <Link href="/for-dispensaries/tally">one-page tally sheet</Link>. We put it next to your taps.</span></div>
       </div>
 
       <h2 className="gp-h2" id="find-your-store">Find your store</h2>

@@ -6,8 +6,9 @@ Who the meeting is with isn't in the records I can see. This brief assumes a dis
 
 ## The one line
 
-**Puff Price shows every dispensary deal in Central Illinois with the real price after tax, free for shoppers, and nobody can pay to rank.**
-For a store: "We show your deals accurately, link shoppers straight to your own menu, and count every tap. Your first market report is free."
+**Puff Price shows the dispensary deals posted across Central Illinois and the price with tax wherever a store's menu or deal gives us one. Free for shoppers, and nobody can pay to rank.**
+(Round 9, both GPTs: don't say "every deal with the real price": only 9 of the 88 deals in the public feed carry a total; the rest are percent-off deals with a calculator.)
+For a store: "We show your deals accurately, link shoppers straight to your own menu, and track taps to your menu, directions and phone. Your first market report is free."
 
 ## The numbers (honest, Dec 29 night)
 
@@ -19,17 +20,19 @@ For a store: "We show your deals accurately, link shoppers straight to your own 
 | Stores whose menus we read (real shelf prices) | 15 of 26 (a second Claude has more waiting) |
 | Traffic, last counted Dec 13 | 52 browsers in 30 days, 24 Google clicks in 27 days, 1 alert subscriber |
 
-**Lead with 276 deals and 21 stores. Don't lead with traffic.** All four of us agree: traffic is the weakest number (GPT-1 graded foot traffic 1/10, GPT-2 2/10). If asked, say it plainly: "It's early. We're proving it in Peoria and Springfield now, and we count every tap to your menu, directions and phone."
+**Lead with 276 deals and 21 stores. Don't lead with traffic.** All four of us agree: traffic is the weakest number (GPT-1 graded foot traffic 1/10, GPT-2 2/10). If asked, say it plainly: "It's early. We're proving it in Peoria and Springfield now, and we track taps to your menu, directions and phone." (GPT-1: don't promise we catch every tap; browsers can block counting.)
 
 ## The 3-minute demo (GPT-1's path, adjusted)
 
-1. **Homepage (0:00-0:35).** "276 deals, 21 stores, read off each store's own site." Point at the line under it: *Free, no account · 21+ · Nobody pays to rank · You buy at the store, not here.*
-2. **Pick Peoria (0:35-1:15).** The town page: today's deals, which stores are open, the "Share today's Peoria deals" button. Read the quick answer out loud; it now says how many of the town's stores it covers.
-3. **The Puff Price (1:15-2:05).** Cheapest eighth near Peoria: **$22.77 with tax** (Graffiti Black Velvet Cookies at Aroma Hill Peoria, $18.00 on the shelf, read Dec 29). "That $4.77 is what nobody else shows you before you drive there." The board also says how far apart the same size is near you.
+**Before the demo (GPT-1, round 9):** ask which three nearby stores they watch most, and use those stores when you show prices and the report. Make it about their market, not a tour of Puff Price. Don't pitch the $150 / $300 / $550 plans in the first few minutes.
+
+1. **Homepage (0:00-0:35).** "276 deals, 21 stores, read off each store's own site." Point at the line under it: *Free, no account · 21+ · Nobody pays to rank · Orders and payment go straight to the store.*
+2. **Pick Peoria (0:35-1:15).** The town page: today's deals, which stores are open, the "Share today's Peoria deals" button. The cheapest-eighth answer now says how many of the town's store menus it covers ("1 of 3 stores, not read: ...").
+3. **The Puff Price (1:15-2:05).** Cheapest eighth near Peoria: **$22.77 with tax** (Graffiti Black Velvet Cookies at Aroma Hill Peoria, $18.00 on the shelf, read Dec 29). "That $4.77 is the difference between the shelf tag and what you'll actually pay." (GPT-2: don't claim what nobody else shows.) The board also says how far apart the same size is near you, different brands.
 4. **For Dispensaries (2:05-3:00).** Free listing, the "Order on their menu" link to the store's own menu, the public sample report, the three plans ($150 / $300 / $550). Close with GPT-1's line:
    > "We're not asking you to pay for placement. We're showing you what's happening in your local market and measuring when shoppers tap through to your own menu. We'd like to know whether that's useful to your business."
 
-## Your five questions, answered honestly
+## For you, not for the meeting: your five questions, answered honestly
 
 | His question | Where it stands | What changed tonight |
 |---|---|---|
@@ -45,11 +48,13 @@ For a store: "We show your deals accurately, link shoppers straight to your own 
 2. **3-5 store field test**: staff ask "Did you find us through Puff Price?" and tally asked vs yes each day. Compare with that store's taps. Imperfect, but far better than assuming every tap became a customer.
 3. **Peoria + Springfield push**: share the town pages, then compare new visitors, return visitors, alert sign-ups and store taps over the two weeks. Two weeks gives a direction, not proof; say so.
 
-**The ask to a store:** "Would you run the tally for two weeks? We'll send you your free report now and a second one at the end, with your taps next to your tally."
+**The ask to a store (GPT-1's words, round 9):** "Would you be willing to have your staff ask customers one quick question at checkout, 'Did you find us through Puff Price?', and tally the answers for two weeks? I'll give you your free store report now, then put your team's answers alongside your Puff Price menu, directions and phone taps so we can see what actually happened."
+Hand them the printed tally sheet: puffprice.com/for-dispensaries/tally (one letter page, 14 days, Asked / Yes). Don't explain attribution unless they ask.
+**What a good night looks like (GPT-1):** not "I like the website" but an owner agreeing to the free report and the two-week tally.
 
 ## Calls that are yours (where we disagreed)
 
-1. **Shopper tools vs proof.** You asked for tool-heavy at $0. GPT-1: "For the next two weeks, don't add five more shopper tools. Build the referral measurement." GPT-2: "Don't try to make Puff Price feel bigger. Make it feel closer." Claude's view: keep tools small and local (share, town-first, coverage honesty, all built tonight), and put the next two weeks into the store field test.
+1. **Shopper tools vs proof.** You asked for tool-heavy at $0. Both GPTs, again in round 9: stop adding features; "the next question isn't whether PuffPrice can do more. It's whether real people use what you've already built" (GPT-2). Claude's view: keep tools small and local (share, town-first, coverage honesty, all built tonight), and put the next two weeks into the store field test.
 2. **"Best Bud For Your Buck$"**: GPT-2 says it reads a bit novelty for a trusted tool. Claude keeps it: it's your brand, and the new trust line now carries the trust job. Your call.
 3. **Menus session**: Aroma Hill shows one 30%-off sale twice on the Peoria page (both GPTs noticed). The fix, three more store menus and the SHARE/Trinity fixes sit in the menus session until you type "urgent" there.
 

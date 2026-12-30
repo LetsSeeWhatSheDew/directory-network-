@@ -476,11 +476,11 @@ export default async function CityPage({
     const scope = stores.length <= 1
       ? ""
       : notRead.length === 0
-        ? `, the cheapest of all ${stores.length} ${city} stores, menus read today`
-        : `, the cheapest of the ${readHere.size} of ${stores.length} ${city} stores whose menus we read today (not read: ${notRead.join(", ")})`;
+        ? ` The lowest price across all ${stores.length} ${city} stores' menus, read today.`
+        : ` The lowest price on the ${city} menus we read today: ${readHere.size} of ${stores.length} stores (not read: ${notRead.join(", ")}).`;
     faqs.push({
       q: `What's the cheapest ${label} in ${city} right now?`,
-      a: `$${top.otd.toFixed(2)} with tax: ${what || "the cheapest one listed"} at ${top.storeName} ($${top.pretax.toFixed(2)} on the shelf)${scope}, read from the store's own menu. Prices change daily; the counter has the final word.`,
+      a: `$${top.otd.toFixed(2)} with tax: ${what || "the cheapest one listed"} at ${top.storeName} ($${top.pretax.toFixed(2)} on the shelf).${scope} Read from each store's own menu. Prices change daily; the counter has the final word.`,
     });
   }
   faqs.push({
