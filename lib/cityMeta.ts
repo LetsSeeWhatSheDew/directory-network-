@@ -50,7 +50,12 @@ export function cityMeta(city: string, deals: ExDeal[], listingCount: number): {
     `${city} Dispensary Deals Today: ${off}`,
     `${city} Dispensary Deals: ${off} Today`,
   ]);
-  const what = productOf(b.d).replace(/[.\s]+$/, "");
+  // The store's own wording can repeat the percent ("iC Collective Live Resin
+  // Vapes 55% Off"): drop it there so the description doesn't say it twice.
+  const what = productOf(b.d)
+    .replace(/[.\s]+$/, "")
+    .replace(new RegExp(`\\s*[-–—:|]?\\s*(up to\\s+)?${b.a.big.replace(/[$%.]/g, (c) => `\\${c}`)}\\s*off\\b\\s*`, "i"), " ")
+    .trim();
   const lead = `${b.a.big} off${what && what.length <= 50 ? ` ${what.charAt(0).toLowerCase() + what.slice(1)}` : ""} at ${storeName(b.d)} today.`;
   const description = `${lead} ${deals.length} deal${deals.length === 1 ? "" : "s"} across ${stores}, checked this morning on each store's own site. Nobody pays to rank.`;
   return { title, description };
