@@ -477,7 +477,7 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
     if (APPLY && SERVICE_KEY) {
       try {
         const w = await persistStoreMenu({ supabaseUrl: SB, serviceKey: SERVICE_KEY }, listing, MENU_SOURCES[slug], r);
-        console.log(`    wrote snapshot ${w.snapshotId} · ${w.inserted} menu_items`);
+        console.log(`    wrote snapshot ${w.snapshotId} · ${w.inserted} menu_items${w.storedAs !== r.platform ? ` · saved as menu_platform '${w.storedAs}' (the database has no '${r.platform}' yet${w.migration ? `; ${w.migration} adds it` : ""})` : ""}`);
       } catch (e) {
         console.log(`    ! write failed: ${(e as Error).message.slice(0, 200)}`);
       }

@@ -328,8 +328,14 @@ function extractMetaDescription(html: string): string | null {
   return m ? m[1] : null;
 }
 
+// One storewide promotion, two wordings: the store's own promo name ("30% off
+// Storewide") and the storewide pattern's title for the same text ("30% off
+// entire store"). Aroma Hill showed both on Dec 29, 2026 from one read. Same
+// key, so the run keeps one and retires the other (planDuplicateRetirements).
+const STOREWIDE = /\boff\s+(?:the\s+)?(?:entire\s+store|store\s*-?\s*wide|site\s*-?\s*wide|everything|all\s+products)\b/g;
+
 export function normalizeTitle(t: string): string {
-  return t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return t.toLowerCase().replace(STOREWIDE, "off entire store").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 // Rendered menus list one promo per product ("50% off 4+ Cresco Blue Dream

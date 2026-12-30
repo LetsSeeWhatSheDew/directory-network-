@@ -1,0 +1,95 @@
+{
+  "_fixture": "SYNTHETIC — records shaped like api.crescolabs.com/p/inventory/op/browse answers captured from the stores' own menus on 2026-12-29 (cloud9dispensaries.shop East Peoria 974 / Springfield 970, sunnyside.shop Champaign 86). Names, prices and ids are made up; field names and the special types (percent_off, set_price, bundle) are the ones seen. Store 974 throughout.",
+  "request": {
+    "url": "https://api.crescolabs.com/p/inventory/op/browse?category=flower&order_by=brand&limit=50&usage_type=recreational&hob_first=true&include_filters=true",
+    "headers": {
+      "Accept": "application/json, text/plain, */*",
+      "ordering_app_id": "test-app-id",
+      "x-api-key": "test-public-key",
+      "store_id": "974",
+      "x-client-version": "4.61.0",
+      "user-agent": "Mozilla/5.0",
+      "referer": "https://www.cloud9dispensaries.shop/"
+    }
+  },
+  "answer": {
+    "type": "inventory",
+    "rows": 3,
+    "total_rows": 3,
+    "data": [
+      {
+        "id": 1001, "sku_id": 501, "store_id": 974, "usage_type": "recreational",
+        "name": "Rythm Hybrid Flower 3.5g - Test Kush", "ecomm_display_name": "Test Kush Flower", "brand": "Rythm",
+        "bt_potency_thc_total": 27.4, "price_rec": 55, "discounted_price": 13.75, "total_remaining_sellable_qty": 3,
+        "applied_special_id": 9001,
+        "applied_special": { "id": 9001, "title": "Almost Gone - 75% Off", "discount_type": "percent_off", "discount_level": "inventory", "discount_percent": 75, "minimum_cart_grand_total": null, "is_active": true, "start_date_utc": "2026-07-17T05:01:00+00:00", "end_date_utc": "2029-03-29T05:00:00+00:00", "store_ids": [974], "tier_id": null, "promo_codes": [], "customer_ids": [], "audience_keys": [], "targets": [{ "quantity": null }] },
+        "sku": { "hidden": false, "product": { "name": "Rythm Hybrid Flower 3.5g", "category": "flower", "sub_category": "flower", "weight": "3.5g", "weight_in_g": 3.5, "brand": { "name": "Rythm" } } }
+      },
+      {
+        "id": 1002, "sku_id": 502, "store_id": 974, "usage_type": "recreational",
+        "name": "Good Green Mixed Buds 14g - Test Haze", "ecomm_display_name": "Test Haze Mixed Buds", "brand": "Good Green",
+        "bt_potency_thc_total": 22.1, "price_rec": 85, "discounted_price": 55, "total_remaining_sellable_qty": 1,
+        "applied_special_id": 9002,
+        "applied_special": { "id": 9002, "title": "$55 Select Flower 14g *Not Stackable", "discount_type": "set_price", "discount_level": "inventory", "set_price": 55, "is_active": true, "targets": [{ "quantity": null }] },
+        "sku": { "product": { "name": "Good Green Mixed Buds 14g", "category": "flower", "sub_category": "flower", "weight": "14g", "weight_in_g": 14 } }
+      },
+      {
+        "id": 1003, "sku_id": 503, "store_id": 974, "usage_type": "recreational",
+        "name": "High Supply Flower 3.5g - Test Cake", "ecomm_display_name": "Test Cake Flower", "brand": "High Supply",
+        "bt_potency_thc_total": 24.0, "price_rec": 35, "discounted_price": 21,
+        "applied_special_id": 9003,
+        "applied_special": { "id": 9003, "title": "Up to 40% off Select High Supply", "discount_type": "bundle", "discount_level": "inventory", "bundle_no_max": true, "is_active": true, "targets": [{ "quantity": 1 }] },
+        "sku": { "product": { "name": "High Supply Flower 3.5g", "category": "flower", "sub_category": "value", "weight": "3.5g", "weight_in_g": 3.5 } }
+      }
+    ]
+  },
+  "carts": [
+    {
+      "id": 2001, "sku_id": 601, "store_id": 974, "usage_type": "recreational",
+      "name": "Cresco LLR Cart 1g - Test Sushi", "ecomm_display_name": "Test Sushi Liquid Live Resin Cartridge", "brand": "Cresco",
+      "bt_potency_thc_total": 72.9, "price_rec": 70, "discounted_price": 42, "applied_special_id": 9004,
+      "applied_special": { "id": 9004, "title": "40% off Select Cresco", "discount_type": "percent_off", "discount_level": "inventory", "discount_percent": 40, "is_active": true, "targets": [{ "quantity": null }] },
+      "sku": { "product": { "name": "Cresco LLR Cart 1g", "category": "vapes", "sub_category": "live_resin_cartridge", "weight": "1g", "weight_in_g": 1 } }
+    },
+    {
+      "id": 2002, "sku_id": 602, "store_id": 974, "usage_type": "recreational",
+      "name": "Cresco All-In-One Vape Pen 1g - Test Durban", "ecomm_display_name": "Test Durban All-In-One Vape", "brand": "Cresco",
+      "bt_potency_thc_total": 76.8, "price_rec": 85, "discounted_price": 51,
+      "sku": { "product": { "name": "Cresco All-In-One Vape Pen 1g", "category": "vapes", "sub_category": "disposable_pen", "weight": "1g", "weight_in_g": 1 } }
+    },
+    {
+      "id": 2003, "sku_id": 603, "store_id": 974, "usage_type": "recreational",
+      "name": "Cresco LLR Cart 500mg - Test Sushi", "ecomm_display_name": "Test Sushi Liquid Live Resin Cartridge", "brand": "Cresco",
+      "bt_potency_thc_total": 72.9, "price_rec": 40, "discounted_price": 24,
+      "sku": { "product": { "name": "Cresco LLR Cart 500mg", "category": "vapes", "sub_category": "live_resin_cartridge", "weight": "500mg", "weight_in_g": 0.5 } }
+    }
+  ],
+  "gummies": [
+    {
+      "id": 3001, "sku_id": 701, "store_id": 974, "usage_type": "recreational",
+      "name": "Test Brand Pineapple Gummies 100mg (10ct)", "ecomm_display_name": "Pineapple Gummies", "brand": "Test Brand",
+      "usable_thc": 100, "usable_total": 100, "price_rec": 25, "discounted_price": 22.5, "applied_special_id": 9005,
+      "applied_special": { "id": 9005, "title": "10% off select Edibles", "discount_type": "percent_off", "discount_level": "inventory", "discount_percent": 10, "is_active": true, "targets": [{ "quantity": null }] },
+      "sku": { "product": { "name": "Test Brand Pineapple Gummies 100mg (10ct)", "category": "edibles", "sub_category": "gummy", "weight": null, "weight_in_g": 0.1, "usable_thc": 100, "usable_total": 100, "count": 10 } }
+    },
+    {
+      "id": 3002, "sku_id": 702, "store_id": 974, "usage_type": "recreational",
+      "name": "Test Brand Sleepy Gummies with CBN 1:2 100mg (10ct)", "ecomm_display_name": "Sleepy Fast-Acting Gummies", "brand": "Test Brand",
+      "usable_thc": 100, "usable_total": 150, "price_rec": 20,
+      "sku": { "product": { "name": "Test Brand Sleepy Gummies 100mg (10ct)", "category": "edibles", "sub_category": "gummy", "usable_thc": 100, "usable_total": 150 } }
+    },
+    {
+      "id": 3003, "sku_id": 703, "store_id": 974, "usage_type": "recreational",
+      "name": "Test Brand High Dose Gummies 100mg (2ct)", "ecomm_display_name": "High Dose Gummies", "brand": "Test Brand",
+      "usable_thc": 100, "usable_total": 100, "price_rec": 18, "discounted_price": 12, "applied_special_id": 9006,
+      "applied_special": { "id": 9006, "title": "High Dose Gummies: 1 for $12, 3 for $30", "discount_type": "bundle", "discount_level": "inventory", "set_price": 12, "bundle_no_max": true, "is_active": true, "targets": [{ "quantity": 1 }] },
+      "sku": { "product": { "name": "Test Brand High Dose Gummies 100mg (2ct)", "category": "edibles", "sub_category": "gummy", "usable_thc": 100, "usable_total": 100, "count": 2 } }
+    },
+    {
+      "id": 3004, "sku_id": 704, "store_id": 974, "usage_type": "recreational",
+      "name": "Test Brand Mints 100mg (20ct)", "ecomm_display_name": "Peppermint Mints", "brand": "Test Brand",
+      "usable_thc": 100, "usable_total": 100, "price_rec": 22,
+      "sku": { "product": { "name": "Test Brand Mints 100mg (20ct)", "category": "edibles", "sub_category": "mint", "usable_thc": 100, "usable_total": 100 } }
+    }
+  ]
+}
