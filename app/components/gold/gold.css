@@ -477,6 +477,13 @@ a.g-line:hover { background: var(--g-cream); }
   --g-art-fill: #d9ac4f; --g-art-leaf: #9cc9a6; --g-art-hair: #d8673f; --g-art-body: #fbf5e8; }
 .g-band-art svg { width: 64px; height: 64px; }
 .g-band:has(.g-band-art) h1 { padding-right: 100px; }
+/* Dec 29: on a phone the 92px seal ran past a one-line title into the lede (One stop, Good price). Smaller there. */
+@media (max-width: 600px) {
+  .g-band-art { width: 66px; height: 66px; top: 22px; }
+  .g-band-art svg { width: 46px; height: 46px; }
+  .g-band-spot img { width: 50px; height: 50px; }
+  .g-band:has(.g-band-art) h1 { padding-right: 74px; }
+}
 .g-cat-switch { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 16px calc(var(--g-gutter) * -1) 0; padding: 2px var(--g-gutter); }
 .g-cat-switch::-webkit-scrollbar { display: none; }
 .g-cat-switch a { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 15px; font-weight: 700; text-decoration: none; color: var(--g-cream); border: 1px solid var(--g-line); background: rgba(244,234,213,.05); }

@@ -59,6 +59,7 @@ const FOOT_LINKS: [string, string][] = [
   ["Free alerts", "/alerts"],
   ["How we rank", "/how-we-rank"],
   ["Puff Price", "/puff-price"],
+  ["One stop", "/one-stop"],
   ["Check a shelf price", "/illinois-cannabis-tax-calculator"],
   ["Price Check", "/price-check"],
   ["Sale days", "/sale-days"],

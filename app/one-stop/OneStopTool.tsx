@@ -8,7 +8,7 @@ import { ONE_STOP_SIZES, rankOneStop, directionsTo, readLabel, type OneStopTown 
 import type { RefUnit } from "../../lib/goodPrice";
 import { savedTownIn } from "../../lib/savedTown";
 import { track } from "../../lib/track";
-import { OtdTag } from "../components/gold/PuffTag";
+import { brand } from "../../lib/brand";
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 
@@ -20,14 +20,17 @@ const CSS = `
 .ost-size[aria-pressed=true]{background:#10291C;color:#F6DC8F;border-color:#10291C}
 .ost label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:700;color:#10291C;max-width:14rem}
 .ost select{min-height:46px;border:1.5px solid rgba(16,32,26,.25);border-radius:12px;padding:0 12px;font:inherit;font-size:1.05rem;background:#fff;color:#10291C}
-.ost-win{border-top:1px solid var(--pp-border);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.ost-win{border-top:1px solid var(--pp-border);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.ost-stage{background:var(--g-forest,#10291C);border-radius:18px;padding:18px 14px}
+.ost-ticket .ost-top{grid-template-columns:1fr;min-height:0;gap:10px}
+.ost-tagline{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--g-gold-ink,#8a6a1f)}
+.ost-num{font-size:clamp(56px,16vw,88px);line-height:.9;letter-spacing:-.04em;color:var(--g-forest,#10291C);font-variant-numeric:tabular-nums}
+.ost-taxin{font-size:14px;font-weight:700;color:var(--g-ink-2,#4f4a41);margin-top:4px}
+.ost-save{justify-self:start;background:#F6DC8F;color:#10291C;font-weight:800;font-size:15px;border-radius:999px;padding:6px 12px;line-height:1.25}
 .ost-eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#1F4A33}
-.ost-store{font-size:1.35rem;font-weight:800;color:#10291C}
-.ost-store a{color:inherit}
 .ost-lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .ost-lines li{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;border-bottom:1px dashed rgba(16,32,26,.18);padding-bottom:4px;font-variant-numeric:tabular-nums}
 .ost-lines small{color:var(--pp-muted)}
-.ost-go{align-self:flex-start}
 .ost-rest{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .ost-rest li{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;font-variant-numeric:tabular-nums}
 .ost-small{font-size:.84rem;color:var(--pp-muted);line-height:1.5;margin:0}
@@ -64,6 +67,7 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
   if (!town) return <p className="gp-note">No store menus were read in the last 36 hours, so there&apos;s nothing to compare yet.</p>;
   const where = `near ${town.name}`;
   const win = rows[0];
+  const ties = win ? rows.slice(1).filter((r) => r.total === win.total) : [];
   const listWords = order.map((r) => ONE_STOP_SIZES.find((s) => s.ref === r)!.word).join(" + ");
 
   return (
@@ -98,27 +102,47 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
           <p className="ost-small">No store menu we read {where} lists all of that today ({listWords}). Try fewer things.</p>
         ) : (
           <>
-            <div className="ost-eyebrow">Your cheapest one stop {where}</div>
-            <div className="ost-store">
-              <Link href={`/dispensary/${win.store.slug}`}>{win.store.name}</Link>
-              {win.store.city !== town.name ? <small> · {win.store.city}</small> : null}
+            <div className="ost-stage">
+              <article className="g-ticket ost-ticket" aria-label={`Your cheapest one stop ${where}: ${win.store.name}, ${money(win.total)} with tax`}>
+                <div className="g-ticket-top ost-top">
+                  <div className="g-ticket-label"><span>Your cheapest one stop</span><span>{town.name}</span></div>
+                  <div>
+                    <div className="ost-tagline">{brand.otd.tag}{order.length > 1 ? " · whole list" : ""}</div>
+                    <div className="g-display ost-num">{money(win.total)}</div>
+                    <div className="ost-taxin">tax in</div>
+                  </div>
+                  {ties.length > 0 ? (
+                    <div className="ost-save">Tied with {ties.map((t) => t.store.name).join(" and ")}</div>
+                  ) : rows[1] ? (
+                    <div className="ost-save">{money(rows[1].total - win.total)} less than {rows[1].store.name}</div>
+                  ) : null}
+                  <ul className="ost-lines">
+                    {win.lines.map((l) => (
+                      <li key={l.ref}>
+                        <span>{ONE_STOP_SIZES.find((s) => s.ref === l.ref)!.label} <small>{l.item.product}</small></span>
+                        <b>{money(l.item.otd)}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="g-tear" aria-hidden="true" />
+                <div className="g-ticket-bot">
+                  <div className="g-store">
+                    <div>
+                      <Link href={`/dispensary/${win.store.slug}`} className="g-store-name">{win.store.name}</Link>
+                      <div className="g-meta">
+                        <span>{win.store.city}, IL</span>
+                        {readLabel(win.store.readAt) ? <span>Menu read {readLabel(win.store.readAt)}</span> : null}
+                      </div>
+                    </div>
+                  </div>
+                  <a className="g-btn" href={directionsTo(win.store)} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={win.store.slug} data-track-from="one_stop">
+                    Take me there →
+                  </a>
+                </div>
+              </article>
             </div>
-            <div><OtdTag value={money(win.total)} note={order.length > 1 ? "for the whole list, tax in" : "tax in"} size="md" /></div>
-            <ul className="ost-lines">
-              {win.lines.map((l) => (
-                <li key={l.ref}>
-                  <span>{ONE_STOP_SIZES.find((s) => s.ref === l.ref)!.label} <small>{l.item.product}</small></span>
-                  <b>{money(l.item.otd)}</b>
-                </li>
-              ))}
-            </ul>
-            <p className="ost-small">
-              Each line is that store&apos;s cheapest of any brand, so this is the lowest you can pay there, not a typical basket.
-              {readLabel(win.store.readAt) ? ` Menu read ${readLabel(win.store.readAt)}.` : ""}
-            </p>
-            <a className="g-btn ost-go" href={directionsTo(win.store)} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={win.store.slug} data-track-from="one_stop">
-              Take me there →
-            </a>
+            <p className="ost-small">Each line is that store&apos;s cheapest of any brand, so this is the lowest you can pay there, not a typical basket.</p>
             {rows.length > 1 && (
               <>
                 <div className="ost-eyebrow">Your list at other stores {where}</div>
@@ -129,7 +153,7 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
                         <Link href={`/dispensary/${r.store.slug}`}>{r.store.name}</Link>
                         {readLabel(r.store.readAt) ? <small> · read {readLabel(r.store.readAt)}</small> : null}
                       </span>
-                      <span>{money(r.total)} <small>· {money(r.total - win.total)} more</small></span>
+                      <span>{money(r.total)} <small>· {r.total === win.total ? "same total" : `${money(r.total - win.total)} more`}</small></span>
                     </li>
                   ))}
                 </ul>
