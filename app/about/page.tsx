@@ -88,7 +88,9 @@ export default function AboutPage() {
           We start in Central Illinois — twelve cities across Peoria,
           Bloomington-Normal, Champaign-Urbana, Springfield, and the
           small-city belt between them. Nine of them have licensed
-          dispensaries today, and we cover every store in those nine. Real
+          dispensaries today. We list every licensed store in those nine and
+          check each one&apos;s own site for deals daily; shelf prices come
+          from the menus we can read, and every price page says how many. Real
           coverage in a few towns beats fake coverage in a hundred. When we have a city locked,
           we&apos;ll add the next one. Not before.
         </p>

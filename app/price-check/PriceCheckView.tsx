@@ -105,7 +105,7 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
       crumbs={[{ href: "/cheapest", label: "Prices" }]}
       eyebrow={`Price Check · ${m.label} · tax included`}
       title="The Central Illinois Cannabis Price Check"
-      lede={<>{priceCheckLead(m)} Same size, any brand, tax included.</>}
+      lede={<>{priceCheckLead(m)} Same size, any brand, tax included. A snapshot of {m.label}; for today&apos;s prices, see <Link href="/cheapest">Compare</Link>.</>}
       jsonLd={jsonLd}
     >
       <style>{CSS}</style>
