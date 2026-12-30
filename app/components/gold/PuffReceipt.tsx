@@ -145,7 +145,10 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
               priced in plain sight, so nobody has to open the math to see what's in it. */}
           {r && (
             <p className="g-rcpt-taxes">
-              <b>{money(cents(r.outTheDoor - price))} in tax:</b> {lines.map((l) => `${l.s} ${money(cents(l.v))}`).join(" · ")}
+              <b>{money(cents(r.outTheDoor - price))} in tax:</b>{" "}
+              {lines.map((l, i) => (
+                <span key={l.s}>{i > 0 ? " · " : ""}<span className="nw">{l.s} {money(cents(l.v))}</span></span>
+              ))}
             </p>
           )}
           {r && (

@@ -770,6 +770,7 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-rcpt-tear { margin: 14px -18px 12px; border-top: 2px dashed rgba(20,35,26,.25); }
 .g-rcpt-taxes { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--g-ink-2); }
 .g-rcpt-taxes b { color: var(--g-forest); }
+.g-rcpt-taxes .nw { white-space: nowrap; }
 .g-rcpt-total { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; font-weight: 700; }
 .g-rcpt-math { margin-top: 10px; font-size: 13.5px; }
 .g-rcpt-math summary { cursor: pointer; font-weight: 800; color: var(--g-forest); text-decoration: underline; text-decoration-color: var(--g-gold); text-underline-offset: 3px; }
