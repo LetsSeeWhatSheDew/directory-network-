@@ -80,11 +80,11 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
   const r = ok ? calculateOutTheDoor(price, kind, rates) : null;
   const lines = r
     ? [
-        { k: `Illinois cannabis tax, ${pct(STATE_EXCISE_RATES[kind])}`, v: r.cannabisExcise },
-        { k: `Illinois sales tax, ${pct(rates.stateSalesTax)}`, v: r.stateSalesTax },
-        { k: `${place} sales tax, ${pct(rates.localSalesTax)}`, v: r.localSalesTax },
-        { k: `${rates.county} County cannabis tax, ${pct(rates.countyCannabisRot)}`, v: r.countyCannabisTax },
-        ...(rates.municipalCannabisRot > 0 ? [{ k: `${place} cannabis tax, ${pct(rates.municipalCannabisRot)}`, v: r.municipalCannabisTax }] : []),
+        { k: `Illinois cannabis tax, ${pct(STATE_EXCISE_RATES[kind])}`, s: "cannabis", v: r.cannabisExcise },
+        { k: `Illinois sales tax, ${pct(rates.stateSalesTax)}`, s: "state", v: r.stateSalesTax },
+        { k: `${place} sales tax, ${pct(rates.localSalesTax)}`, s: "local", v: r.localSalesTax },
+        { k: `${rates.county} County cannabis tax, ${pct(rates.countyCannabisRot)}`, s: "county", v: r.countyCannabisTax },
+        ...(rates.municipalCannabisRot > 0 ? [{ k: `${place} cannabis tax, ${pct(rates.municipalCannabisRot)}`, s: "city", v: r.municipalCannabisTax }] : []),
       ]
     : [];
   // Each line is rounded to the cent; the total comes from the unrounded taxes, so say so when they differ.
@@ -141,6 +141,13 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
               <span>Type the price on the tag to see your {label}.</span>
             )}
           </div>
+          {/* Dec 30, 2026 (Matthew read "$50" as "$40 plus the 10% tax"): every tax in the total is named and
+              priced in plain sight, so nobody has to open the math to see what's in it. */}
+          {r && (
+            <p className="g-rcpt-taxes">
+              <b>{money(cents(r.outTheDoor - price))} in tax:</b> {lines.map((l) => `${l.s} ${money(cents(l.v))}`).join(" · ")}
+            </p>
+          )}
           {r && (
             <details className="g-rcpt-math">
               <summary>What&apos;s your {label}?</summary>

@@ -85,6 +85,8 @@ test("Homepage Puff Price receipt: opens in place, $40 flower in Peoria = $50.00
   await expect(rcpt).toBeVisible();
   await rcpt.getByRole("combobox").selectOption("Peoria");
   await expect(rcpt.locator(".g-rcpt-total")).toContainText("$50.00");
+  // Every tax named in plain sight (Matthew read "$50" as "$40 plus the 10% tax").
+  await expect(rcpt.locator(".g-rcpt-taxes")).toHaveText("$10.00 in tax: cannabis $4.00 · state $2.50 · local $1.10 · county $1.20 · city $1.20");
   await rcpt.locator("summary").click();
   await expect(rcpt.locator(".g-rcpt-math")).toContainText("Illinois cannabis tax, 10%");
   await rcpt.getByRole("radio", { name: /edible/i }).click();
