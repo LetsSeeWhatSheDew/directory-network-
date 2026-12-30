@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import GuideShell from "../../components/GuideShell";
+import { GUIDE_EXTRA_CSS } from "../../guides/GuideParts";
 import { brand } from "../../../lib/brand";
 import { PLANS, PLAN_TABLE, PLAN_TABLE_NOTE, EVERY_PLAN, NO_PLAN, PLANS_FROM } from "../../../lib/storePlans";
 
@@ -54,11 +55,14 @@ const CSS = `
 .pl-detail{margin-top:30px;padding-top:6px;border-top:1px solid var(--pp-border)}
 .pl-detail .gp-h2{margin-top:14px}
 .pl-k{font-weight:700;color:var(--pp-ink)}
+.pl-detail .gp-ul{list-style:disc}
+.pl-detail .pl-promise{margin-bottom:8px}
 .pl-table td,.pl-table th{text-align:center}
 .pl-table td:first-child,.pl-table th:first-child{text-align:left}
 .pl-yes{color:#1F4A33;font-weight:800}
 .pl-no{color:var(--pp-muted)}
 .pl-pickcol{background:#FFF5DC}
+@media (max-width:520px){.pl-table{font-size:.8rem}.pl-table th,.pl-table td{padding:8px 4px}}
 @media print{.pl-card,.pl-detail{break-inside:avoid}}
 `;
 
@@ -79,12 +83,12 @@ export default function PlansPage() {
   return (
     <GuideShell
       crumbs={[{ href: "/for-dispensaries", label: "For dispensaries" }]}
-      eyebrow="For dispensaries · Plans"
+      eyebrow="Plans"
       title="Market reports, three ways."
       lede={<>Every plan starts with a free first report for your store. Paying never changes where anyone&apos;s deals show up, including yours.</>}
       jsonLd={faqLd}
     >
-      <style>{CSS}</style>
+      <style>{GUIDE_EXTRA_CSS + CSS}</style>
 
       <div className="pl-cards">
         {PLANS.map((p) => (
