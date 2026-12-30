@@ -571,6 +571,10 @@ a.g-line:hover { background: var(--g-cream); }
   .g-hero-copy .g-pitch { max-width: 480px; }
   .g-pitch-guy { width: 170px; }
   .g-pitch-say { font-size: 20px; }
+  /* Dec 30, 2026 (Matthew: "the person on the main page is a bit...small"): the host reads as the host
+     on wide screens. Phones stay at 88px so "Take me there" stays on the first screen. */
+  .g-pitch-quiet { margin: 22px auto 6px; }
+  .g-pitch-quiet .g-pitch-guy { width: 200px; border-radius: 18px; border-width: 3px; }
 }
 
 /* B: the Deal Guy's seal on the best-deal ticket */
