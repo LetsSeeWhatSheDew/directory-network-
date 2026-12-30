@@ -36,7 +36,7 @@ test("price drop: one email per address, reference moves to the new price, sent 
   ];
   const s = stubFetch({
     deal_alerts: (c) => (c.method === "GET" ? watches : c.url.searchParams.get("categories") ? [{ id: "x" }] : []),
-    latest_menu_items: () => [menu("store-a", "eighth", 22, 28.6), menu("store-b", "cart_1g", 32, 45.1)],
+    latest_menu_items: () => [menu("store-a", "eighth", 22, 27.5), menu("store-b", "cart_1g", 32, 45.04)],
     master_listings: () => listings,
   });
   const r = fakeResend();
@@ -48,14 +48,14 @@ test("price drop: one email per address, reference moves to the new price, sent 
     assert.equal(out.noPriceToday, 1);
     assert.equal(r.sent.length, 1);
     assert.equal(r.sent[0].to, "pat@example.com");
-    assert.match(r.sent[0].subject, /eighth of flower at Store A is now \$28\.60 out the door/);
+    assert.match(r.sent[0].subject, /eighth of flower at Store A is now \$27\.50 with tax/);
     assert.match(r.sent[0].text, /was \$32\.00/);
     assert.equal(r.sent.some((m) => m.to === "eve@example.com"), false, "unconfirmed rows never get mail");
     const patches = s.calls.filter((c) => c.method === "PATCH").map((c) => ({ id: c.url.searchParams.get("id"), cats: (c.body as { categories: string[] }).categories }));
     const a = patches.filter((p) => p.id === "eq.11111111-1111-1111-1111-111111111111").pop()!;
-    assert.ok(a.cats.includes("ref:2860") && a.cats.includes(`sent:${DAY}`), JSON.stringify(a.cats));
+    assert.ok(a.cats.includes("ref:2750") && a.cats.includes(`sent:${DAY}`), JSON.stringify(a.cats));
     const b = patches.find((p) => p.id === "eq.22222222-2222-2222-2222-222222222222")!;
-    assert.ok(b.cats.includes("ref:4510") && !b.cats.some((c) => c.startsWith("sent:")), JSON.stringify(b.cats));
+    assert.ok(b.cats.includes("ref:4504") && !b.cats.some((c) => c.startsWith("sent:")), JSON.stringify(b.cats));
     assert.equal(patches.some((p) => p.id?.includes("3333")), false, "no price today → nothing written");
   } finally {
     s.restore();
@@ -66,7 +66,7 @@ test("price drop: dry run sends and writes nothing; a failed send rolls the clai
   const w = row("11111111-1111-1111-1111-111111111111", "pat@example.com", "price_watch", ["item:store-a:eighth", "ref:3200"]);
   const handlers = {
     deal_alerts: (c: { method: string; url: URL }) => (c.method === "GET" ? [w] : c.url.searchParams.get("categories") ? [{ id: "x" }] : []),
-    latest_menu_items: () => [menu("store-a", "eighth", 22, 28.6)],
+    latest_menu_items: () => [menu("store-a", "eighth", 22, 27.5)],
     master_listings: () => listings,
   };
   let s = stubFetch(handlers);

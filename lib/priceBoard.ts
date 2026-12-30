@@ -27,6 +27,7 @@
 // by only importing it from server components.
 import type { PriceBoardProps, PriceBoardStore } from "../app/components/PriceBoard";
 import { getCityProfile, milesBetween } from "./cityProfiles";
+import { menuOtd, tierOfCategory } from "./otd";
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -56,6 +57,7 @@ type MenuItem = {
   canonical_product_id: string | null;
   dispensary_id: string | null;
   price_out_the_door: number | null;
+  thc_pct?: number | null;
   price_pretax: number | null;
   raw_name: string | null;
   raw_brand: string | null;
@@ -107,7 +109,7 @@ async function readLatestItems(): Promise<MenuItem[] | null> {
   const since = new Date(Date.now() - 72 * 3_600_000).toISOString();
   const sr = await fetch(
     `${SUPABASE_URL}/rest/v1/menu_snapshots?select=id,dispensary_id&status=eq.ok&scraped_at=gte.${encodeURIComponent(since)}&order=scraped_at.desc&limit=1000`,
-    { headers: SERVICE_HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
+    { headers: SERVICE_HEADERS, next: { revalidate: 900, tags: ["price-board"] } }
   );
   if (!sr.ok) return null;
   const snaps: Array<{ id: string; dispensary_id: string | null }> = await sr.json();
@@ -121,10 +123,10 @@ async function readLatestItems(): Promise<MenuItem[] | null> {
     [...newest.entries()].map(async ([disp, snap]) => {
       try {
         const ir = await fetch(
-          `${SUPABASE_URL}/rest/v1/menu_items?select=canonical_product_id,dispensary_id,price_out_the_door,price_pretax,raw_name,raw_brand,canonical_category,canonical_unit,scraped_at` +
+          `${SUPABASE_URL}/rest/v1/menu_items?select=canonical_product_id,dispensary_id,price_out_the_door,price_pretax,raw_name,raw_brand,canonical_category,canonical_unit,scraped_at,thc_pct` +
             `&dispensary_id=eq.${disp}&snapshot_id=eq.${snap}` +
             `&price_out_the_door=not.is.null&canonical_product_id=not.is.null&limit=1000`,
-          { headers: SERVICE_HEADERS, next: { revalidate: 300, tags: ["price-board"] } }
+          { headers: SERVICE_HEADERS, next: { revalidate: 900, tags: ["price-board"] } }
         );
         if (!ir.ok) return [];
         const rows: MenuItem[] = await ir.json();
@@ -186,6 +188,8 @@ export async function getLivePriceBoard(
     const byProduct = new Map<string, MenuItem[]>();
     for (const r of rows) {
       if (!r.canonical_product_id || !r.dispensary_id || r.price_out_the_door == null) continue;
+      // Dec 29, 2026: a vape listed at 35% THC or under is taxed at 10%, not the 25% in its total.
+      if (r.canonical_category === "vape" && r.thc_pct != null && Number(r.thc_pct) <= 35) continue;
       const list = byProduct.get(r.canonical_product_id) || [];
       list.push(r);
       byProduct.set(r.canonical_product_id, list);
@@ -250,16 +254,19 @@ export async function getLivePriceBoard(
     for (const [dispId, item] of cheapestByStore.entries()) {
       const disp = dispById.get(dispId);
       if (!disp || !disp.name || item.price_out_the_door == null) continue;
+      // Refigured from the shelf price with today's tax rule (lib/otd menuOtd).
+      const otd = menuOtd(item.price_pretax, tierOfCategory(item.canonical_category), disp.city, disp.slug, item.price_out_the_door);
+      if (otd == null) continue;
       sampleItem = sampleItem || item;
       const shelf =
-        item.price_pretax != null && item.price_pretax > item.price_out_the_door
+        item.price_pretax != null && item.price_pretax > otd
           ? item.price_pretax
           : null;
       const linkable = disp.slug ? linkableSlugs.has(disp.slug) : false;
       stores.push({
         slug: disp.slug || undefined,
         storeName: disp.city ? `${disp.name} · ${disp.city}` : disp.name,
-        otdPrice: Number(item.price_out_the_door),
+        otdPrice: otd,
         shelfPrice: shelf,
         href: linkable && disp.slug ? `/dispensary/${disp.slug}` : undefined,
       });

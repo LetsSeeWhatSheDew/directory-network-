@@ -7,12 +7,16 @@ const MENU: [string, string][] = [
   ["Today's deals", "/deals"],
   ["Deals by town", "/dispensaries"],
   ["Search", "/search"],
-  ["What $40 buys", "/budget"],
-  ["Cheapest today", "/cheapest"],
+  ["Puff Price", "/puff-price"],
+  ["Shop by budget", "/budget"],
+  ["Compare Puff Prices", "/cheapest"],
   ["Map", "/map"],
   ["Open late", "/open-late"],
   ["Free alerts", "/alerts"],
-  ["Tax calculator", "/illinois-cannabis-tax-calculator"],
+  ["Check a shelf price", "/illinois-cannabis-tax-calculator"],
+  ["Is this a good price?", "/good-price"],
+  ["One stop", "/one-stop"],
+  ["Find this product", "/find-product"],
   ["Law updates", "/law-updates"],
   ["How we rank", "/how-we-rank"],
 ];
@@ -27,8 +31,9 @@ export function GoldHeader() {
         </Link>
         <nav className="g-head-nav" aria-label="Main">
           <Link className="g-hl" href="/deals">Deals</Link>
+          <Link className="g-hl g-hl-pp" href="/puff-price">Puff Price</Link>
           <Link className="g-hl" href="/map">Map</Link>
-          <Link className="g-hl" href="/alerts">Free alerts</Link>
+          <Link className="g-hl" href="/alerts">Alerts</Link>
           <CityChip />
           <details className="g-menu">
             <summary aria-label="Menu">
@@ -54,7 +59,10 @@ const FOOT_LINKS: [string, string][] = [
   ["Map", "/map"],
   ["Free alerts", "/alerts"],
   ["How we rank", "/how-we-rank"],
-  ["Tax calculator", "/illinois-cannabis-tax-calculator"],
+  ["Puff Price", "/puff-price"],
+  ["One stop", "/one-stop"],
+  ["Find this product", "/find-product"],
+  ["Check a shelf price", "/illinois-cannabis-tax-calculator"],
   ["Price Check", "/price-check"],
   ["Sale days", "/sale-days"],
   ["My savings", "/savings"],
@@ -79,8 +87,12 @@ export function GoldFooter() {
           ))}
         </nav>
         <div className="g-foot-line">
-          <span>Independent. Nobody pays us to rank. 21+.</span>
-          <span>Central Illinois · checked every morning</span>
+          <span className="g-foot-sign">
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative wink */}
+            <img src="/brand/mascot/icons/wink.webp" alt="" aria-hidden="true" width={22} height={22} loading="lazy" decoding="async" />
+            Independent. Nobody pays us to rank. 21+.
+          </span>
+          <span>Central Illinois · checked daily</span>
         </div>
       </div>
       <Leaf tone="ghost" className="g-alert-leaf" />

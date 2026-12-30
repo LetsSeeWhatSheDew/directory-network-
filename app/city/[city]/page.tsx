@@ -29,6 +29,11 @@ import { capPerStore, overflowFor, STORE_CAP } from "../../../lib/storeCap";
 import { getCityProfile, nearbyCities } from "../../../lib/cityProfiles";
 import { getCityMonth, dayCountsReliable } from "../../../lib/dealHistory";
 import { getNewDealTimes } from "../../../lib/newDeals";
+import { getCheapestBoard } from "../../../lib/menuPrices";
+import { townCheapest, joinStores, productName } from "../../../lib/townCheapest";
+import OrderMenuLink from "../../components/OrderMenuLink";
+import ShareLink from "../../components/ShareLink";
+import { withMenuTotals } from "../../../lib/menuDealTotals";
 import {
   nowInCT,
   isOpen,
@@ -37,7 +42,14 @@ import {
   type HoursRow,
 } from "../../../lib/hours";
 
-export const revalidate = 300;
+export const revalidate = 900;
+
+// Build each page on its first visit, then serve the cached copy until
+// `revalidate` runs out (ISR). Without this list Next renders the page fresh
+// on every request, crawlers included (Dec 27, 2026: Vercel CPU limit).
+export async function generateStaticParams() {
+  return [];
+}
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -123,14 +135,14 @@ async function getAllActiveDeals(): Promise<DealRow[]> {
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
-        next: { revalidate: 300, tags: ["deals"] },
+        next: { revalidate: 900, tags: ["deals"] },
       }
     );
     if (!res.ok) return [];
     const all = await res.json();
     if (!Array.isArray(all)) return [];
     // The view's key is deal_id; the list below keys on id.
-    return filterExpired((all as Array<DealRow & { deal_id?: string }>).map((d) => ({ ...d, id: d.id || d.deal_id || "" })));
+    return await withMenuTotals(filterExpired((all as Array<DealRow & { deal_id?: string }>).map((d) => ({ ...d, id: d.id || d.deal_id || "" }))));
   } catch {
     return [];
   }
@@ -452,6 +464,33 @@ export default async function CityPage({
       a: `Yes — ${joinNames(orderAhead)} ${orderAhead.length === 1 ? "offers" : "offer"} online ordering for in-store pickup.`,
     });
   }
+  // Real totals from the stores' own menus (Dec 27, 2026): the cheapest eighth and
+  // 1g cart at a store in this town, tax in. Skipped when no fresh menu read here.
+  const board = await getCheapestBoard({ nearCity: slug }).catch(() => null);
+  // Round 8 (Dec 29, 2026): say how many of the town's stores this covers.
+  // Stores whose menu we read today (any size), from today's reads, not a fixed list.
+  const readHere = new Set(Object.values(board?.byRef || {}).flat().filter((x) => x.citySlug === slug).map((x) => x.listingSlug));
+  const notRead = stores.filter((x) => !readHere.has(x.l.slug)).map((x) => String(x.l.name || x.l.slug).replace(/^nuera\b/i, "nuEra"));
+  const coverage = stores.length <= 1
+    ? ""
+    : notRead.length === 0
+      ? `The lowest price across all ${stores.length} ${city} stores' menus, read today.`
+      : `The lowest price on the ${city} menus we read today: ${readHere.size} of ${stores.length} stores (not read: ${notRead.join(", ")}).`;
+  const cleanWhat = productName;
+  // Dec 30, 2026 (GPT-2's parking-lot test): the answer people come for sits near the
+  // top of the page, and a tie names every store at that total.
+  const eighthHere = townCheapest(board?.byRef.eighth, slug);
+  for (const [ref, label] of [["eighth", "eighth (3.5g of flower)"], ["cart_1g", "1g vape cart"]] as const) {
+    const low = ref === "eighth" ? eighthHere : townCheapest(board?.byRef[ref], slug);
+    if (!low) continue;
+    const at = low.items.length > 1
+      ? `at ${joinStores(low.items.map((x) => x.storeName))}, tied`
+      : `${cleanWhat(low.items[0]) || "the cheapest one listed"} at ${low.items[0].storeName}`;
+    faqs.push({
+      q: `What's the cheapest ${label} in ${city} right now?`,
+      a: `$${low.otd.toFixed(2)} with tax: ${at} ($${low.pretax.toFixed(2)} on the shelf).${coverage ? ` ${coverage}` : ""} Read from each store's own menu. Prices change daily; the counter has the final word.`,
+    });
+  }
   faqs.push({
     q: "Do I need to be 21?",
     a: "Yes. Adult-use cannabis in Illinois is 21+ with a valid government-issued photo ID.",
@@ -476,12 +515,12 @@ export default async function CityPage({
     const at = String(stores.find((x) => x.l.slug === topPctFaq.listing_slug)?.l.name || topPctFaq.name || "").replace(/^nuera\b/i, "nuEra");
     faqs.unshift({
       q: `What's the best dispensary deal in ${city} today?`,
-      a: `${topPctFaq.deal_title || topPctFaq.title} at ${at}, the biggest everyday percent-off deal posted on a ${city} store's own site today. ${deals.length} ${city} deal${deals.length === 1 ? " is" : "s are"} live in all${byType.length ? `: ${byType.map((t) => `${t.count} ${t.label.replace(/ deals$/, "").toLowerCase()}`).join(", ")}` : ""}.`,
+      a: `${topPctFaq.deal_title || topPctFaq.title} at ${at}: today's top pick in ${city}, the biggest discount open to every adult among the ${city} deals we found ("up to" deals don't lead). ${deals.length} ${city} deal${deals.length === 1 ? " is" : "s are"} live in all${byType.length ? `: ${byType.map((t) => `${t.count} ${t.label.replace(/ deals$/, "").toLowerCase()}`).join(", ")}` : ""}.`,
     });
   }
   faqs.push({
     q: `Do ${city} dispensaries take credit cards?`,
-    a: "Generally no. Illinois dispensaries don't take credit cards; bring cash or a debit card. The big chains here (nuEra, Ascend) say their stores have an ATM on site.",
+    a: "Generally no. Illinois dispensaries don't take credit cards; bring cash or a debit card. nuEra and Ascend say their stores have an ATM on site.",
   });
   // FAQPage from the exact Q&A rendered in the "{city} questions" block
   // below — built from today's store data, so schema and page always match.
@@ -516,7 +555,7 @@ export default async function CityPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <Band
+      <Band spot="pin"
         eyebrow={<><Link href="/" style={{ color: "inherit", textDecoration: "none" }}>Central Illinois</Link> / {city}</>}
         title={city}
         italic="dispensary deals today"
@@ -524,9 +563,20 @@ export default async function CityPage({
         <div className="g-stats">
           <span className="g-stat"><b>{deals.length}</b> deal{deals.length === 1 ? "" : "s"}</span>
           <span className="g-stat"><b>{stores.length}</b> store{stores.length === 1 ? "" : "s"}</span>
+          {deals.length > 0 && (
+            <ShareLink
+              className="g-btn g-btn-ghost g-btn-sm"
+              from="city"
+              city={city}
+              url={`https://www.puffprice.com/city/${slug}`}
+              title={`${city} dispensary deals today`}
+              text={`${deals.length} dispensary ${deals.length === 1 ? "deal" : "deals"} in ${city} today, with prices after tax:`}
+              label={`Share today's ${city} deals`}
+            />
+          )}
           {hasHours && <span className="g-stat"><b>{openCount}</b> open now</span>}
         </div>
-        {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label={`Best everyday deal in ${city}`} status={openBySlug.get((heroPick.deal.listing_slug || heroPick.deal.slug) as string) || null} />}
+        {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label={`Today's top pick in ${city}`} status={openBySlug.get((heroPick.deal.listing_slug || heroPick.deal.slug) as string) || null} />}
       </Band>
 
       <main className="g-page">
@@ -536,7 +586,7 @@ export default async function CityPage({
             <p className="g-answer">
               <b>Quick answer ({asOf} CT):</b>{" "}
               {topPct
-                ? <>the biggest everyday discount in {city} right now is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}. </>
+                ? <>today&apos;s top pick in {city} is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}, the biggest discount open to every adult among the {city} deals we found (&ldquo;up to&rdquo; deals don&apos;t lead). </>
                 : deals.length > 0
                   ? <>{city} deals right now are bundles and set prices, not straight discounts. </>
                   : <>no {city} store has a deal posted on its own site right now. </>}
@@ -547,13 +597,37 @@ export default async function CityPage({
               Checked daily on each dispensary&apos;s own site
               {month && dayCountsReliable() && (
                 <>
-                  {" "}· last 30 days: deals on {month.daysWithDeals} day{month.daysWithDeals === 1 ? "" : "s"}
+                  {" "}· last 30 days: deals on {month.daysWithDeals} of 30 days
                   {month.avgDiscountPct != null ? `, avg ${month.avgDiscountPct}% off` : ""}
                 </>
               )}
               {" "}· Nobody pays to rank · <Link href="/how-we-rank">How we rank</Link>
             </p>
           </div>
+
+          {eighthHere && (
+            <div className="g-block" id="cheapest-eighth">
+              <div className="g-eyebrow">{brand.otd.name} · tax in</div>
+              <h2 className="g-display">Cheapest eighth in {city}</h2>
+              <p className="g-answer">
+                <b>${eighthHere.otd.toFixed(2)}</b> with tax (${eighthHere.pretax.toFixed(2)} on the shelf) at {joinStores(eighthHere.items.map((x) => x.storeName))}{eighthHere.items.length > 1 ? ", tied" : ""}. Any brand, not always the same product.
+              </p>
+              {eighthHere.items.map((it) => (
+                <p key={it.listingSlug} className="g-note">
+                  <b>{it.storeName}</b>{cleanWhat(it) ? `: ${cleanWhat(it)}` : ""} <OrderMenuLink it={it} from="town" />
+                </p>
+              ))}
+              <p className="g-note">
+                {coverage ? `${coverage} ` : ""}The counter has the final word.{" "}
+                <Link href={`/cheapest/${slug}`}>Every store&apos;s price within 15 miles →</Link>
+              </p>
+              {/* Dec 30, 2026 (GPT-1): the one other place a shopper meets Find this product. */}
+              <p className="g-note">
+                Looking for a particular brand or product? Compare the same menu-listed product across nearby menus.{" "}
+                <Link href={`/find-product?town=${slug}`} data-track="puff_way" data-track-from="town-find">Find this product →</Link>
+              </p>
+            </div>
+          )}
 
           {byType.length > 0 && (
             <div className="g-block">

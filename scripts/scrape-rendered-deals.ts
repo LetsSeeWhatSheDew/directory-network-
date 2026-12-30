@@ -24,8 +24,12 @@
 // each store's own online menu (lib/scraper/menuCapture.ts MENU_SOURCES):
 // ONE page load per store plus the data calls that page itself makes when a
 // shopper taps a category. Each store gets STORE_BUDGET_MS; no store starts
-// after MENU_DEADLINE_MS. --apply writes menu_snapshots + menu_items (the
-// menu-baseline pipeline tables); a dry run prints a per-store summary.
+// after the menu clock's stop time (lib/scraper/menuClock.ts): MENU_DEADLINE_MS
+// counted from the start of the MENU phase, capped so the last store finishes
+// before HARD_DEADLINE_MS (2026-12-30: it used to count from the script start,
+// so a long deals pass left 0 menus — GitHub run #219). --apply writes
+// menu_snapshots + menu_items (the menu-baseline pipeline tables); a dry run
+// prints a per-store summary.
 // 2026-09-27: + Jane/Algolia (nuEra x4, High Haven) and Treez HTML (Trinity
 // x2) readers; RISE's chain-wide IL deals page for the three Bloom stores.
 //   npx tsx scripts/scrape-rendered-deals.ts --menus-only --slug=nuera
@@ -57,6 +61,9 @@ import {
   type StoreMenuResult, type MenuOrderState,
 } from "../lib/scraper/menuCapture";
 import { REF_UNITS, REF_DEF } from "../lib/menuPrices";
+import { menuStopAt, fmtMinSec, fullMenuAllowance } from "../lib/scraper/menuClock";
+import { saveStoreProducts } from "../lib/scraper/storeProducts";
+import { PageReadRecorder, describeTotals, type PageReadKind } from "../lib/scraper/pageReads";
 import {
   tidyPromoName, notACannabisDeal, namesPastDate, DEAL_SIGNAL, offerCatalog,
   RISE_IL_DEALS_URL, isRiseIlDealsUrl, pageSaysAllIllinois, parseRiseDealCards, BLOOM_IL_STORES, readDealCards,
@@ -81,18 +88,28 @@ const SLUG_PARTS = (SLUG || "").split(",").map((x) => x.trim()).filter(Boolean);
 const slugMatches = (slug: string) => SLUG_PARTS.some((p) => slug.includes(p));
 const CIL = new Set(["peoria", "east peoria", "peoria heights", "pekin", "bloomington", "normal", "champaign", "urbana", "springfield"]);
 
-// Time budgets. The launchd wrapper kills the whole process group at 15 min
-// as a last resort; everything here is designed to finish well before that.
-// Each can be overridden with an env var of the same name (testing / ops).
+// Time budgets. Each can be overridden with an env var of the same name
+// (testing / ops). The Mac wrapper (run-rendered-scrape.sh) reads only NOXX
+// under its own 300 s limit. GitHub Actions gives the job 25 min
+// (timeout-minutes) with about a minute of setup, so HARD_DEADLINE_MS is 22 min.
+// The deals pass stops starting stores at SOFT_DEADLINE_MS (from the script
+// start); the menu phase gets MENU_DEADLINE_MS from its OWN start, capped by
+// the hard deadline (lib/scraper/menuClock.ts).
 const budget = (name: string, fallback: number) => Number(process.env[name]) || fallback;
 const NAV_TIMEOUT_MS = budget("NAV_TIMEOUT_MS", 30_000);
 const ACTION_TIMEOUT_MS = budget("ACTION_TIMEOUT_MS", 10_000);
 const PAGE_BUDGET_MS = budget("PAGE_BUDGET_MS", 60_000);
 const STORE_BUDGET_MS = budget("STORE_BUDGET_MS", 90_000);
 const SOFT_DEADLINE_MS = budget("SOFT_DEADLINE_MS", 14 * 60_000);
-const HARD_DEADLINE_MS = budget("HARD_DEADLINE_MS", 16 * 60_000);
+const HARD_DEADLINE_MS = budget("HARD_DEADLINE_MS", 22 * 60_000);
 const MENU_DEADLINE_MS = budget("MENU_DEADLINE_MS", 11 * 60_000);
+// Every page and data response the reader loads from a store's own site is
+// kept as a dated copy (lib/scraper/pageReads.ts; Matthew Dec 30: "shouldnt we
+// be saving EVERYTHING"). --apply only; dry runs keep nothing.
+const pageReads = new PageReadRecorder(APPLY && SERVICE_KEY ? { supabaseUrl: SB, serviceKey: SERVICE_KEY } : null, "rendered");
 const MENUS_ONLY = process.argv.includes("--menus-only");
+// How long the end of the menu phase waits for background product saves.
+const PRODUCT_SAVE_WAIT_MS = 90_000;
 const NO_MENUS = process.argv.includes("--no-menus");
 const TRIGGER = "manual" as const;
 
@@ -330,18 +347,22 @@ function makeFetcher(ctx: BrowserContext): HtmlFetcher {
     return out;
   };
 
-  const withPage = async <T,>(url: string, fn: (page: Page) => Promise<T | null>): Promise<T | null> => {
+  const withPage = async <T,>(url: string, fn: (page: Page) => Promise<T | null>, keep?: { slug: string; kind: PageReadKind }): Promise<T | null> => {
     let page: Page | null = null;
     try {
       page = await withTimeout(ctx.newPage(), ACTION_TIMEOUT_MS, "newPage");
       page.setDefaultTimeout(ACTION_TIMEOUT_MS);
       page.setDefaultNavigationTimeout(NAV_TIMEOUT_MS);
+      if (keep) pageReads.watch(page, keep.slug, keep.kind);
       return await withTimeout(fn(page), PAGE_BUDGET_MS, `page ${url}`);
     } catch (err) {
       console.log(`  · ${url}: ${(err as Error).message.slice(0, 120)}`);
       return null;
     } finally {
-      if (page) await withTimeout(page.close(), 5000, "page.close").catch(() => {});
+      if (page) {
+        if (keep) await pageReads.settle(3000);
+        await withTimeout(page.close(), 5000, "page.close").catch(() => {});
+      }
     }
   };
 
@@ -352,7 +373,11 @@ function makeFetcher(ctx: BrowserContext): HtmlFetcher {
   const riseDealsFor = async (url: string, listingSlug?: string): Promise<string[] | null> => {
     let pending = chainPages.get(url);
     if (!pending) {
-      pending = withPage(url, async (page) => ((await openPage(url, page)) ? readDealCards(page, ACTION_TIMEOUT_MS) : null));
+      pending = withPage(
+        url,
+        async (page) => ((await openPage(url, page)) ? readDealCards(page, ACTION_TIMEOUT_MS) : null),
+        listingSlug ? { slug: listingSlug, kind: "deals_page" } : undefined
+      );
       chainPages.set(url, pending);
       const got = await pending;
       if (!got) console.log(`  · ${url}: not read (bot challenge or load failure) — no Bloom deals this run`);
@@ -373,7 +398,7 @@ function makeFetcher(ctx: BrowserContext): HtmlFetcher {
 
   return async (url, listingSlug) => {
     if (isRiseIlDealsUrl(url)) return riseDealsFor(url, listingSlug);
-    return withPage(url, (page) => fetchOnce(url, page));
+    return withPage(url, (page) => fetchOnce(url, page), listingSlug ? { slug: listingSlug, kind: "deals_page" } : undefined);
   };
 }
 
@@ -433,6 +458,11 @@ async function menuPhase(ctx: BrowserContext): Promise<void> {
 }
 
 async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<BrowserContext>): Promise<void> {
+  const phaseStart = Date.now();
+  const clock = menuStopAt({
+    runStart: start, menuStart: phaseStart, windowMs: MENU_DEADLINE_MS,
+    hardDeadlineMs: HARD_DEADLINE_MS, storeBudgetMs: STORE_BUDGET_MS,
+  });
   const orderState = readMenuOrderState();
   const slugs = orderMenuStores(Object.keys(MENU_SOURCES).filter((s) => (SLUG ? slugMatches(s) : true)), orderState);
   if (!slugs.length) return;
@@ -446,22 +476,29 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
   if (!Array.isArray(raw)) throw new Error(`listings read failed: ${JSON.stringify(raw).slice(0, 160)}`);
   const bySlug = new Map(raw.map((l) => [l.slug, { slug: l.slug, name: l.name, city: l.city, address: l.address1 }]));
   console.log(`\nmenu prices: ${slugs.length} stores ${APPLY ? "(APPLY)" : "(dry run)"} · order (least recently attempted first): ${slugs.join(", ")}`);
+  console.log(`menu clock: phase started at ${fmtMinSec(phaseStart - start)} · new stores start until ${fmtMinSec(clock.stopAt - start)} (${fmtMinSec(clock.stopAt - phaseStart)} for menus; set by the ${clock.limit === "window" ? `${fmtMinSec(MENU_DEADLINE_MS)} menu window` : `${fmtMinSec(HARD_DEADLINE_MS)} hard deadline`})`);
   const results: StoreMenuResult[] = [];
-  for (const slug of slugs) {
+  const refMs: number[] = []; // each store's reference-read time this run (for the rest-of-menu share)
+  const productTotals = { stores: 0, products: 0, saved: 0, added: 0, changed: 0, skipped: [] as string[] };
+  let productSaves: Promise<void> = Promise.resolve();
+  for (const [index, slug] of slugs.entries()) {
     const listing = bySlug.get(slug);
     if (!listing) { console.log(`  ? ${slug}: not an active green listing — skipped`); continue; }
-    if (Date.now() - start > MENU_DEADLINE_MS) { console.log(`  ~ ${slug}: menu_deadline_reached — skipped this run (goes first next run)`); continue; }
+    if (Date.now() > clock.stopAt) { console.log(`  ~ ${slug}: menu_deadline_reached (${clock.limit}) — skipped this run (goes first next run)`); continue; }
     let page: Page | null = null;
     let r: StoreMenuResult;
+    const storeStart = Date.now();
+    const fullMenuMs = fullMenuAllowance({ now: storeStart, stopAt: clock.stopAt, storesAfter: slugs.length - index - 1, refMsSoFar: refMs });
     try {
       const pageCtx = MENU_SOURCES[slug].platform === "jane" ? await getJaneCtx() : ctx;
       page = await withTimeout(pageCtx.newPage(), ACTION_TIMEOUT_MS, "newPage");
       page.setDefaultTimeout(ACTION_TIMEOUT_MS);
       page.setDefaultNavigationTimeout(NAV_TIMEOUT_MS);
+      pageReads.watch(page, slug, "menu");
       r = await withTimeout(
         captureStoreMenu({
           page, slug, source: MENU_SOURCES[slug], budgetMs: STORE_BUDGET_MS - 5000, navTimeoutMs: NAV_TIMEOUT_MS,
-          passAgeGate, isAllowed: isAllowedByRobots,
+          passAgeGate, isAllowed: isAllowedByRobots, fullMenuMs,
         }),
         STORE_BUDGET_MS,
         `menu ${slug}`
@@ -469,25 +506,61 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
     } catch (e) {
       r = { slug, platform: MENU_SOURCES[slug].platform, status: "error", items: [], dropped: [], error: (e as Error).message.slice(0, 160), pageLoads: 1, dataCalls: 0, durationMs: STORE_BUDGET_MS, sourceUrl: MENU_SOURCES[slug].url };
     } finally {
-      if (page) await withTimeout(page.close(), 5000, "page.close").catch(() => {});
+      if (page) {
+        await pageReads.settle(3000);
+        await withTimeout(page.close(), 5000, "page.close").catch(() => {});
+      }
     }
+    // Upload this store's copies in the background while the next store reads.
+    void pageReads.flush({ waitMs: 3000 });
+    refMs.push(Math.max(0, Date.now() - storeStart - (r.restMs || 0)));
     results.push(r);
     markMenuAttempted(orderState, slug);
     printMenuResult(r, listing.city);
+    const cats = new Set((r.products || []).map((p) => p.category).filter(Boolean));
+    console.log(`      products: ${r.products?.length ?? 0} product-sizes in ${cats.size} categor${cats.size === 1 ? "y" : "ies"} · rest of the menu (${fmtMinSec(fullMenuMs)} allowed): ${r.productsNote ?? "—"}`);
     if (APPLY && SERVICE_KEY) {
       try {
         const w = await persistStoreMenu({ supabaseUrl: SB, serviceKey: SERVICE_KEY }, listing, MENU_SOURCES[slug], r);
-        console.log(`    wrote snapshot ${w.snapshotId} · ${w.inserted} menu_items`);
+        console.log(`    wrote snapshot ${w.snapshotId} · ${w.inserted} menu_items${w.storedAs !== r.platform ? ` · saved as menu_platform '${w.storedAs}' (the database has no '${r.platform}' yet${w.migration ? `; ${w.migration} adds it` : ""})` : ""}`);
       } catch (e) {
         console.log(`    ! write failed: ${(e as Error).message.slice(0, 200)}`);
+      }
+      if (r.products?.length) {
+        // Saved in the background, one store at a time, so the next store's menu read never waits on it.
+        const products = r.products;
+        const platform = r.platform;
+        const key = SERVICE_KEY;
+        productSaves = productSaves.then(async () => {
+          const sp = await saveStoreProducts({ supabaseUrl: SB, serviceKey: key }, slug, platform, products);
+          productTotals.stores++;
+          productTotals.products += products.length;
+          productTotals.saved += sp.saved;
+          productTotals.added += sp.added;
+          productTotals.changed += sp.changed;
+          if (sp.skipped) productTotals.skipped.push(sp.skipped);
+          console.log(sp.skipped ? `    ${slug} store products: not saved — ${sp.skipped}` : `    ${slug} store products: ${sp.saved} saved · ${sp.added} new · ${sp.changed} price/stock changes`);
+        });
       }
     }
   }
   if (!SLUG) for (const [slug, why] of Object.entries(MENU_NOT_COVERED)) console.log(`  - ${slug}: no menu reader · ${why}`);
   const ok = results.filter((r) => r.items.length).length;
   console.log(`menu prices: ${ok}/${results.length} stores with prices · ${results.reduce((a, r) => a + r.items.length, 0)} items kept · ${results.reduce((a, r) => a + r.dropped.length, 0)} dropped`);
+  // Let the background product saves finish (bounded: the run must still end on time).
+  let savesDone = true;
+  if (APPLY) {
+    // Never into the last 2 minutes before the hard deadline (the run still has to log and close).
+    const waitMs = Math.max(5000, Math.min(PRODUCT_SAVE_WAIT_MS, start + HARD_DEADLINE_MS - Date.now() - 120_000));
+    savesDone = await Promise.race([productSaves.then(() => true), new Promise<boolean>((res) => setTimeout(() => res(false), waitMs))]);
+    if (!savesDone) productTotals.skipped.push(`still saving after ${fmtMinSec(waitMs)} — the rest wait for the next run`);
+  }
+  const allProducts = results.reduce((a, r) => a + (r.products?.length ?? 0), 0);
+  console.log(`store products: ${allProducts} product-sizes read at ${results.filter((r) => r.products?.length).length} stores${APPLY ? ` · ${productTotals.saved} saved, ${productTotals.added} new, ${productTotals.changed} changed${productTotals.skipped.length ? ` · not saved at ${productTotals.skipped.length} store(s): ${[...new Set(productTotals.skipped)].join("; ").slice(0, 200)}` : ""}` : " (dry run: nothing saved)"}`);
   mkdirSync("scrape-output", { recursive: true });
-  writeFileSync(`scrape-output/menu-prices-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(results, null, 2));
+  // The product lists are in store_products (and the page copies); the file keeps their count.
+  const slim = results.map(({ products, ...rest }) => ({ ...rest, productCount: products?.length ?? 0 }));
+  writeFileSync(`scrape-output/menu-prices-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(slim, null, 2));
 }
 
 function printMenuResult(r: StoreMenuResult, city: string) {
@@ -598,7 +671,14 @@ process.on("unhandledRejection", (e) => void bail(`unhandled rejection: ${(e as 
     lastSummary = summary;
     // bail() already finalized the row and owns the exit — don't race it.
     if (finalizing) return;
-    if (runId) await finishScraperRun(SB, SERVICE_KEY!, runId, summary, start);
+    if (runId) {
+      await finishScraperRun(SB, SERVICE_KEY!, runId, summary, start);
+      // The deals row is final. The menu phase now runs close to the hard
+      // deadline; a late bail() must not rewrite this row as partial/failed.
+      runId = null;
+    }
+    // Upload the deals pages' copies in the background while menus read.
+    void pageReads.flush({ waitMs: 3000 });
     mkdirSync("scrape-output", { recursive: true });
     writeFileSync(`scrape-output/rendered-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(summary, null, 2));
     console.log(`found ${summary.deals_found.length} · insert ${summary.deals_inserted.length} · update ${summary.deals_updated.length} · retire ${summary.deals_aged.length}`);
@@ -617,6 +697,14 @@ process.on("unhandledRejection", (e) => void bail(`unhandled rejection: ${(e as 
       } catch (e) {
         console.log(`menu prices aborted: ${(e as Error).message.slice(0, 200)}`);
       }
+    }
+    // Last copies: wait for them, but never past the hard deadline.
+    if (!finalizing) {
+      await Promise.race([
+        pageReads.flush({ waitMs: 5000, deadlineAt: start + HARD_DEADLINE_MS - 20_000 }),
+        new Promise((r) => setTimeout(r, 60_000)),
+      ]);
+      if (pageReads.enabled || pageReads.totals.disabled) console.log(describeTotals(pageReads.totals));
     }
   } finally {
     if (!finalizing) await closeBrowser();

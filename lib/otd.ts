@@ -1,11 +1,11 @@
 // lib/otd.ts — out-the-door prices: what a deal really costs at the register.
 // Only for deals that state a real price in their own words ("$120 OZ",
 // "2 for $60 … concentrate"). Percent deals have no shelf price, so they get
-// no dollar figure — never a guess. Tax math is lib/taxRates (IL DOR stacking:
-// excise on the shelf price, then sales + cannabis ROTs on shelf + excise).
+// no dollar figure — never a guess. Tax math is lib/taxRates (each tax on the
+// shelf price; none is charged on the excise — corrected Dec 30, 2026).
 // Product type decides the excise tier; if we can't tell the type, no number.
 
-import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, storeRates, type ThcTier, type CityTaxRates } from "./taxRates";
+import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, storeRates, TAX_RATES_LAST_UPDATED, type ThcTier, type CityTaxRates } from "./taxRates";
 
 export type PriceParse = { price: number; qty: number; each: number | null; kind: "flower" | "vape" | "concentrate" | "edible" | "preroll" | null; label: string };
 
@@ -26,6 +26,8 @@ export function parsePrice(title: string, category?: string | null): PriceParse 
   if (/%/.test(t)) return null; // percent deals have no shelf price
   // Dollar-off, spend thresholds and BOGO aren't a shelf price either.
   if (/\$\s*\d+(\.\d+)?\s*off\b|\b(save|spend|up to|orders? (of|over)|bogo|b\d+g\d+|get \w+ free)\b|\$\s*\d+(\.\d+)?\s*\+/i.test(t)) return null;
+  // "Buy 3, Get 1 for $0.05": the penny price is for the free item, not a shelf price (Dec 27, 2026).
+  if (/\bbuy\s+(\d+|one|two|three|four|five)\b[^$]{0,20}?\bget\b/i.test(t)) return null;
   // "2 for $60", "Two 14g Flower for $120", "3 for $27"
   // The count can't be a weight or a decimal ("3.5g for $25", "7 grams for $50").
   let m = t.match(/\b(?<![\d.])(\d+|one|two|three|four|five)(?!\.\d|\s*(?:g|grams?|mg|oz)\b)\s+for\s*\$\s*(\d+(?:\.\d{1,2})?)/i)
@@ -40,7 +42,7 @@ export function parsePrice(title: string, category?: string | null): PriceParse 
     const q = t.match(/\b(\d+)\s*\/\s*\$/); // "2/$30"
     if (q) qty = Number(q[1]);
   }
-  if (price == null || !(price > 0) || price > 1000) return null;
+  if (price == null || !(price >= 1) || price > 1000) return null; // under $1 is a promo add-on, never a shelf price
   let kind: PriceParse["kind"] = null;
   const cat = (category || "").toLowerCase();
   if (/flower/.test(cat)) kind = "flower";
@@ -57,6 +59,34 @@ export function tierOf(kind: PriceParse["kind"]): ThcTier | null {
   if (kind === "vape" || kind === "concentrate") return "concentrate";
   if (kind === "edible") return "edible";
   return null;
+}
+
+/** The tax tier for a menu item's canonical_category (lib/menuPrices REF_DEF). */
+export function tierOfCategory(cat: string | null | undefined): ThcTier | null {
+  const c = String(cat || "").toLowerCase();
+  if (c === "flower") return "flower";
+  if (c === "vape") return "concentrate";
+  if (c === "edible") return "edible";
+  return null;
+}
+
+/** A menu item's Puff Price, figured now from its shelf price with today's
+ *  tax rule and the store's own rates. Menu reads save a total too, but reads
+ *  before Dec 30, 2026 used the old rule (the excise taxed), so pages refigure
+ *  it here and every store sits on the same math. Falls back to the saved
+ *  total only when the town has no rates in our table. */
+export function menuOtd(
+  pretax: number | null | undefined,
+  tier: ThcTier | null | undefined,
+  city: string | null | undefined,
+  storeSlug?: string | null,
+  saved?: number | null
+): number | null {
+  const p = Number(pretax);
+  const rates = ratesFor(city, storeSlug);
+  if (p > 0 && tier && rates) return Math.round(calculateOutTheDoor(p, tier, rates).outTheDoor * 100) / 100;
+  const s = Number(saved);
+  return saved != null && s > 0 ? s : null;
 }
 
 /** Tax rates for a city; pass the store's slug to correct for a store that
@@ -80,7 +110,8 @@ export type Otd = {
   excise: number;
 };
 
-type DealLike = { deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; discount_unit?: string | null; discount_type?: string | null; slug?: string | null; listing_slug?: string | null };
+type MenuOtdLike = { low: number; high: number; items: number; checkedAt: string; cheapest?: { name: string; weight: string | null; brand: string } };
+type DealLike = { menu_otd?: MenuOtdLike | null; deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; discount_unit?: string | null; discount_type?: string | null; slug?: string | null; listing_slug?: string | null };
 
 /** Out-the-door price for a deal with a stated price, in the store's city. */
 export function otdFor(d: DealLike, cityOverride?: string | null): Otd | null {
@@ -102,7 +133,7 @@ export function otdFor(d: DealLike, cityOverride?: string | null): Otd | null {
     rate: r.effectiveRate,
     tier,
     kind: p.kind,
-    city: rates.city,
+    city: rates.taxTown ?? rates.city,
     excise: Math.round(r.cannabisExcise * 100) / 100,
   };
 }
@@ -114,6 +145,136 @@ export function cityTaxRates(city: string | null | undefined): Record<ThcTier, n
   const out = {} as Record<ThcTier, number>;
   (Object.keys(STATE_EXCISE_RATES) as ThcTier[]).forEach((t) => (out[t] = calculateOutTheDoor(100, t, rates).effectiveRate));
   return out;
+}
+
+/** What a deal is for (flower, vape, edible…) from its own words and category,
+ *  without needing a price. Same rules as parsePrice. null = can't tell. */
+export function kindOf(title: string | null | undefined, category?: string | null): PriceParse["kind"] {
+  const t = String(title || "");
+  for (const [re, k] of KIND) if (re.test(t)) return k;
+  const cat = (category || "").toLowerCase();
+  if (/flower|pre-?roll/.test(cat)) return /pre-?roll/.test(cat) ? "preroll" : "flower";
+  if (/vape/.test(cat)) return "vape";
+  if (/concentrate/.test(cat)) return "concentrate";
+  if (/edible/.test(cat)) return "edible";
+  return null;
+}
+
+/**
+ * Out the door for a percent-off deal, without knowing the shelf price
+ * (Dec 27, 2026). Illinois taxes the price you actually pay, so a 50%-off vape
+ * in East Peoria (33.3% tax) rings up at 0.5 x 1.333 = 66.7% of the tag. We
+ * say it as "a $10 tag rings up about $6.67". When we can't tell the product
+ * type (a storewide deal), it's a range over flower, vape and edible tax.
+ * null: not a plain percent deal ("up to", dollars off, bundles), or no city.
+ */
+export type PayShare = {
+  pct: number;            // the discount, 50 = 50% off
+  low: number;            // dollars at the register per $10 on the tag (cheapest tier)
+  high: number;           // same, priciest tier (= low when the type is known)
+  tier: ThcTier | null;   // null = product type unknown, so low..high is a range
+  city: string;
+  taxLow: number;         // effective tax rate(s) used, 0.333 = 33.3%
+  taxHigh: number;
+};
+
+type PctDealLike = DealLike & { discount_value?: number | string | null };
+
+export function payShareFor(d: PctDealLike, cityOverride?: string | null): PayShare | null {
+  const title = d?.deal_title || d?.title || "";
+  const unit = String(d?.discount_unit || "").toLowerCase();
+  const type = String(d?.discount_type || "").toLowerCase();
+  const v = Number(d?.discount_value);
+  if (!(unit === "percent" || (!unit && type === "percentage"))) return null;
+  if (!Number.isFinite(v) || v <= 0 || v >= 100) return null;
+  if (/\bup to\b/i.test(title)) return null; // the ceiling, not what most items get
+  const rates = ratesFor(cityOverride || d?.city, d?.listing_slug || d?.slug);
+  if (!rates) return null;
+  const tier = tierOf(kindOf(title, d?.category));
+  const tiers: ThcTier[] = tier ? [tier] : ["flower", "edible", "concentrate"];
+  const taxes = tiers.map((t) => calculateOutTheDoor(100, t, rates).effectiveRate);
+  const per10 = (tax: number) => Math.round((1 - v / 100) * (1 + tax) * 10 * 100) / 100;
+  const taxLow = Math.min(...taxes);
+  const taxHigh = Math.max(...taxes);
+  return { pct: v, low: per10(taxLow), high: per10(taxHigh), tier, city: rates.taxTown ?? rates.city, taxLow, taxHigh };
+}
+
+const money2 = (n: number) => `$${n.toFixed(2)}`;
+
+/** "$10 tag → $6.67 out the door" (or "$6.40–$7.00" when the type is unknown). */
+export function payShareText(ps: PayShare): string {
+  const amt = ps.low === ps.high ? money2(ps.low) : `${money2(ps.low)}–${money2(ps.high)}`;
+  return `$10 tag → ${amt} out the door`;
+}
+
+/** The pieces of an out-the-door tag: the big number and a short note.
+ *  Priced deal: "$17.18" (note "$8.59 each" for multi-buys, else "tax in").
+ *  Percent deal: null (no price posted, so no total; Dec 27, 2026).
+ *  null when we'd have to guess. */
+export type OtdParts = { value: string; note: string; kind: "total" | "menu"; city: string; item?: string };
+
+/** "Ogeez! Peg's Pink Lemonade Gummies 100mg" for the item a brand-wide total is for. */
+export function cheapestLabel(c: { name: string; weight: string | null; brand: string }): string {
+  const name = c.name.toLowerCase().includes(c.brand.toLowerCase()) ? c.name : `${c.brand} ${c.name}`;
+  return c.weight && !name.toLowerCase().includes(c.weight.toLowerCase()) ? `${name} ${c.weight}` : name;
+}
+
+/** A percent deal priced from the store's own menu (lib/menuDealTotals.ts). */
+function menuValue(m: MenuOtdLike): string {
+  return m.cheapest || m.high - m.low >= 0.01 ? `from ${usd(m.low)}` : usd(m.low);
+}
+
+export function otdParts(d: PctDealLike, cityOverride?: string | null): OtdParts | null {
+  const o = otdFor(d, cityOverride);
+  if (o) return { value: usd(o.total), note: o.each ? `${usd(o.each)} each` : "tax in", kind: "total", city: o.city };
+  // Percent deals post no price: a tag only when the store's own menu prices
+  // the named product (Dec 28); otherwise none (Matthew Dec 27: "Real Totals please").
+  if (d?.menu_otd) return { value: menuValue(d.menu_otd), note: d.menu_otd.cheapest ? "cheapest item · tax in" : "tax in · store's menu", kind: "menu", item: d.menu_otd.cheapest ? cheapestLabel(d.menu_otd.cheapest) : undefined, city: ratesFor(cityOverride || d.city, d.listing_slug || d.slug)?.city || cityOverride || d.city || "Illinois" };
+  return null;
+}
+
+/** The Out-the-Door Price for machines (open feed, AI data server), Dec 27,
+ *  2026. Same numbers and words as the site's tag. Priced deals keep the
+ *  original keys (line, shelf_price, quantity, total, each, tax). null when
+ *  we'd have to guess. */
+export type OtdJson = {
+  name: "Out-the-Door Price";
+  kind: "total" | "per_10_tag";
+  line: string;
+  city: string;
+  shelf_price?: number; quantity?: number; total?: number; each?: number | null; tax?: number;
+  discount_percent?: number; per_10_tag_low?: number; per_10_tag_high?: number; product_type_known?: boolean;
+  tax_rates_checked: string;
+  how_it_works: string;
+};
+
+export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string | null): OtdJson | null {
+  const base = { name: "Out-the-Door Price" as const, tax_rates_checked: TAX_RATES_LAST_UPDATED, how_it_works: `${siteUrl}/out-the-door` };
+  const o = otdFor(d, cityOverride);
+  if (o) {
+    return {
+      ...base, kind: "total", city: o.city,
+      line: `About ${usd(o.total)} out the door in ${o.city}${o.each ? ` (${usd(o.each)} each)` : ""}, including ${Math.round(o.rate * 1000) / 10}% tax`,
+      shelf_price: o.shelf, quantity: o.qty, total: o.total, each: o.each, tax: o.tax,
+    };
+  }
+  const ps = payShareFor(d, cityOverride);
+  if (!ps) return null;
+  const amt = ps.low === ps.high ? money2(ps.low) : `${money2(ps.low)} to ${money2(ps.high)}`;
+  return {
+    ...base, kind: "per_10_tag", city: ps.city,
+    line: `Each $10 on the tag rings up about ${amt} at the register in ${ps.city}, after ${Math.round(ps.pct)}% off and Illinois and local tax${ps.tier ? "" : " (a range: the product type isn't stated)"}`,
+    discount_percent: ps.pct, per_10_tag_low: ps.low, per_10_tag_high: ps.high, product_type_known: !!ps.tier,
+  };
+}
+
+/** One short out-the-door line for any deal card: the real total when the deal
+ *  states a price, else null (percent deals post no price). */
+export function otdShort(d: PctDealLike, cityOverride?: string | null): string | null {
+  const o = otdFor(d, cityOverride);
+  if (o) return o.each ? `Puff Price ${usd(o.total)} · ${usd(o.each)} each` : `Puff Price ${usd(o.total)}, tax in`;
+  if (d?.menu_otd) return d.menu_otd.cheapest ? `Puff Price ${menuValue(d.menu_otd)}, tax in (${cheapestLabel(d.menu_otd.cheapest)}, store's menu)` : `Puff Price ${menuValue(d.menu_otd)}, tax in (store's menu)`;
+  return null;
 }
 
 export function usd(n: number): string {

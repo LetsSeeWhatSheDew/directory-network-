@@ -21,6 +21,8 @@ const DEC_2026: PriceCheckMonth = {
   "readTo": "2026-12-12T18:16:24.349672+00:00",
   "storesRead": 17,
   "storesListed": 26,
+  // Dec 30, 2026: the tax rule was corrected (lib/taxRates). Numbers stay as published.
+  "correction": "Correction, December 30, 2026: these totals charged sales tax and the county and city cannabis taxes on the shelf price plus the state cannabis tax. Illinois charges each tax on the shelf price only, so the totals on this page run high by about 1.5% (flower) to 4% (vape carts) of the shelf price: about 27 cents on an $18 eighth in Peoria. The prices stay as first published; January's Price Check uses the corrected math.",
   "stores": [
     {
       "slug": "beyond-hello-bloomington",

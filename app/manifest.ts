@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "PuffPrice",
     short_name: "PuffPrice",
-    description: "Central Illinois cannabis deals, checked every morning.",
+    description: "Central Illinois cannabis deals, checked daily.",
     start_url: "/",
     display: "standalone",
     background_color: "#10291C",

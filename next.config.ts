@@ -59,7 +59,7 @@ const nextConfig: NextConfig = {
   },
   // Share-image fonts are read from disk by the /og routes (app/og/shared.tsx).
   outputFileTracingIncludes: {
-    "/og/**": ["./app/og/fonts/**"],
+    "/og/**": ["./app/og/fonts/**", "./app/og/wink-seal.png", "./app/og/cast/**"],
   },
   // Next 16 removed the `eslint` key from NextConfig — ESLint flat
   // config (eslint.config.mjs) drives linting now. Build does not

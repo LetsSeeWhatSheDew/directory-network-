@@ -81,13 +81,13 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
       "@context": "https://schema.org",
       "@type": "Dataset",
       name: `Central Illinois Cannabis Price Check, ${m.label}`,
-      description: `${priceCheckLead(m)} Lowest out-the-door price per store for an eighth (3.5g flower), a 1g vape cartridge and 100mg of gummies, read from each dispensary's own online menu, with Illinois and local tax added. Typical = the middle store's price.`,
+      description: `${priceCheckLead(m)} Lowest price with tax per store for an eighth (3.5g flower), a 1g vape cartridge and 100mg of gummies, read from each dispensary's own online menu, with Illinois and local tax added. Typical = the median of the stores' cheapest prices.`,
       url,
       temporalCoverage: m.readFrom.slice(0, 10) === m.readTo.slice(0, 10) ? m.readFrom.slice(0, 10) : `${m.readFrom.slice(0, 10)}/${m.readTo.slice(0, 10)}`,
       spatialCoverage: { "@type": "Place", name: "Central Illinois", address: { "@type": "PostalAddress", addressRegion: "IL", addressCountry: "US" } },
       creator: { "@type": "Organization", name: brand.name, url: brand.url },
       isAccessibleForFree: true,
-      variableMeasured: REF_UNITS.map((r) => `${REF_DEF[r].label} (${REF_DEF[r].size}), out-the-door price in USD`),
+      variableMeasured: REF_UNITS.map((r) => `${REF_DEF[r].label} (${REF_DEF[r].size}), price with tax in USD`),
     },
     {
       "@context": "https://schema.org",
@@ -105,10 +105,12 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
       crumbs={[{ href: "/cheapest", label: "Prices" }]}
       eyebrow={`Price Check · ${m.label} · tax included`}
       title="The Central Illinois Cannabis Price Check"
-      lede={<>{priceCheckLead(m)} Same size, any brand, tax included.</>}
+      lede={<>{priceCheckLead(m)} Same size, any brand, tax included. A snapshot of {m.label}; for today&apos;s prices, see <Link href="/cheapest">Compare</Link>.</>}
       jsonLd={jsonLd}
     >
       <style>{CSS}</style>
+
+      {m.correction ? <p className="gp-note pc-correction" role="note">{m.correction}</p> : null}
 
       <div className="pc-cards">
         {REF_UNITS.map((r) => {
@@ -124,14 +126,14 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
         })}
       </div>
       <p className="pc-read">
-        Menus read {readWindow(m)}, from {m.storesRead} of the {m.storesListed} licensed dispensaries we list in Central Illinois.
+        Menus read {readWindow(m)}, from {m.storesRead} of the {m.storesListed} licensed dispensaries we list in Central Illinois: the menus we can read, not every store.
         {spread && spread.gap > 0 ? (
-          <> The typical eighth ran from {money(spread.loPrice)} in {andList(spread.lo.map((t) => t.city))} to {money(spread.hiPrice)} in {andList(spread.hi.map((t) => `${t.city} (${storeCount(t)} read)`))}.</>
+          <> Town by town, the typical eighth ran from {money(spread.loPrice)} in {andList(spread.lo.map((t) => `${t.city} (${storeCount(t)} read)`))} to {money(spread.hiPrice)} in {andList(spread.hi.map((t) => `${t.city} (${storeCount(t)} read)`))}.</>
         ) : null}
       </p>
 
       <h2 className="gp-h2" id="by-town">Town by town</h2>
-      <p className="gp-p">Typical is the middle store&apos;s cheapest price in that town; low is the cheapest single store. Out the door, tax included. A town with one store read shows that store&apos;s price.</p>
+      <p className="gp-p">Typical is the median of the stores&apos; cheapest prices in that town; low is the cheapest single store. Puff Prices, tax included. A town with one store read shows that store&apos;s price, not a town median.</p>
       <div className="pc-towns" tabIndex={0} role="region" aria-label={`Price Check ${m.label}, town by town`}>
         <table>
           <thead>
@@ -145,6 +147,11 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
           </tbody>
         </table>
       </div>
+      {/* Dec 30, 2026 (GPT-1's distribution pick): this page is a monthly snapshot; the finder is today's menus. */}
+      <p className="gp-p">
+        Looking for one particular product?{" "}
+        <Link href="/find-product" data-track="puff_way" data-track-from="price-check-find">Compare its listed price at nearby stores today →</Link>
+      </p>
 
       <h2 className="gp-h2" id="cheapest">Cheapest store per item</h2>
       <p className="gp-p">The single lowest price for each size, region-wide and in each town, and the product it was.</p>
@@ -170,6 +177,31 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
         );
       })}
 
+      {m.prices ? (
+        <>
+          <h2 className="gp-h2" id="every-store">Every store&apos;s price</h2>
+          <p className="gp-p">The prices every median above is taken from: each store&apos;s cheapest product at that size, its shelf price and its Puff Price, cheapest first.</p>
+          {REF_UNITS.map((r) => {
+            const rows = m.prices?.[r] ?? [];
+            if (!rows.length) return null;
+            return (
+              <div key={r}>
+                <h3 className="pc-h3">{REF_DEF[r].label} ({REF_DEF[r].size}), {rows.length} {rows.length === 1 ? "store" : "stores"}</h3>
+                <div className="gp-list">
+                  {rows.map((p) => (
+                    <div key={p.slug} className="pc-low">
+                      <span className="t"><Link href={`/dispensary/${p.slug}`}>{p.store}</Link>, {p.city}</span>
+                      <span className="s">{[p.brand, p.product].filter(Boolean).join(" · ")} · {money(p.shelf)} on the shelf</span>
+                      <span className="p">{money(p.otd)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </>
+      ) : null}
+
       <h2 className="gp-h2" id="method">How we got these numbers</h2>
       <p className="gp-p">
         We read each dispensary&apos;s own online menu: never Weedmaps, Leafly or another aggregator. For three sizes, an eighth of flower (3.5g), a 1g vape
@@ -177,14 +209,14 @@ export default function PriceCheckView({ m, path }: { m: PriceCheckMonth; path: 
         per size. We don&apos;t blend products or build an index.
       </p>
       <p className="gp-p">
-        &ldquo;Typical&rdquo; is the median of those per-store prices: the middle store, so one very cheap or very expensive shop can&apos;t drag it. &ldquo;Low&rdquo; is the
-        cheapest single store. Every price is out the door: the shelf price (a sale price counts only when the menu shows it as a plain price anyone pays)
-        plus Illinois cannabis excise, state and local sales tax for that store&apos;s town, from our <Link href="/illinois-cannabis-tax">tax table</Link>.
-        Medical patients pay less tax.
+        &ldquo;Typical&rdquo; is the median of those per-store prices: the middle price when the count is odd, the average of the two middle prices when it&apos;s even, so one very cheap or very expensive shop can&apos;t drag it. &ldquo;Low&rdquo; is the
+        cheapest single store. Every price is a Puff Price: the shelf price (a sale price counts only when the menu shows it as a plain price anyone pays)
+        plus the Illinois cannabis tax, state and local sales tax and any county and city cannabis tax at that store&apos;s address (most use their town&apos;s rate; a few sit in a business district or a neighboring village with its own), each figured on the shelf price, from our <Link href="/illinois-cannabis-tax">tax table</Link>.
+        These are adult-use prices; medical purchases at a store licensed for medical are taxed differently.
       </p>
       <p className="gp-p">
         What&apos;s left out: infused flower and flower listed above 35% THC from the eighth; disposables and pods from the cart; anything but 100mg-total packs from the
-        gummies; and any price outside a sane range for its size. Bundle, buy-several and first-time-customer offers don&apos;t count. Stores whose menus we
+        gummies; and any shelf price outside our screening range for its size, before tax: {money(REF_DEF.eighth.band[0])}–{money(REF_DEF.eighth.band[1])} for an eighth, {money(REF_DEF.cart_1g.band[0])}–{money(REF_DEF.cart_1g.band[1])} for a cart, {money(REF_DEF.gummies_100mg.band[0])}–{money(REF_DEF.gummies_100mg.band[1])} for gummies. Bundle, buy-several and first-time-customer offers don&apos;t count. Stores whose menus we
         can&apos;t read aren&apos;t included, so a store missing here isn&apos;t necessarily more expensive. All {m.storesRead} stores were read in one pass on the date above;
         these numbers are a snapshot of that day and don&apos;t change after publishing. For today&apos;s prices, see <Link href="/cheapest">cheapest today</Link>.
       </p>

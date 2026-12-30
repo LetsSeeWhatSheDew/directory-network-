@@ -177,7 +177,7 @@ export default function SubmitForm({ listings }: Props) {
           Thanks — we got your deal submission.
         </div>
         <p style={{ fontSize: ".95rem", color: "var(--pp-signal)", lineHeight: 1.55, marginBottom: 14 }}>
-          We&apos;ll review and publish it within 24 hours. If there&apos;s anything we need
+          We&apos;ll check it against your own website and publish it once it&apos;s there, usually within one business day. If there&apos;s anything we need
           to double-check, we&apos;ll email you at <strong>{form.submitter_email}</strong>.
         </p>
         <button
@@ -558,15 +558,17 @@ export default function SubmitForm({ listings }: Props) {
       </Section>
 
       <Section title="Source & notes">
-        <Field id="source_url" label="Menu URL" error={fieldErrors.source_url}>
+        <Field id="source_url" label="Link to this deal on your own website (required)" error={fieldErrors.source_url}>
           <input
             id="source_url"
             type="url"
+            required
             value={form.source_url || ""}
             onChange={(e) => update("source_url", e.target.value)}
-            placeholder="https://"
+            placeholder="https://your-store.com/deals"
             style={styles.input}
           />
+          <span style={{ fontSize: "0.8rem", opacity: 0.75 }}>We post a deal once your own site shows it. Marketplace and social pages don&apos;t count.</span>
         </Field>
         <Field id="notes" label="Anything else?">
           <textarea

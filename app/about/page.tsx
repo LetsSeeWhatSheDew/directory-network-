@@ -2,7 +2,7 @@ import { Band } from "../components/gold/Kit";
 
 import { brand } from "@/lib/brand";
 const OG_DESC =
-  "Cannabis deal finder for Central Illinois, checked on the stores' own sites every morning. Independent: nobody pays us to rank.";
+  "Cannabis deal finder for Central Illinois, checked on the stores' own sites daily. Independent: nobody pays us to rank.";
 const OG_IMAGE = "https://www.puffprice.com/og-image.png";
 
 export const metadata = {
@@ -59,7 +59,7 @@ export default function AboutPage() {
         @media(max-width:600px){.wrap{padding:48px 20px 40px}.nav{padding:12px 16px}}
       `}</style>
 
-      <Band eyebrow="About" title="We built the thing" italic="we wished existed." />
+      <Band spot="thumb" eyebrow="About" title="We built the thing" italic="we wished existed." />
 
       <main className="wrap">
 
@@ -78,17 +78,20 @@ export default function AboutPage() {
 
         <p>
           So we built a smaller thing that does one thing better. Direct from
-          the dispensary&apos;s own website. Verified daily. Honest about
-          what we know and what we don&apos;t. No paid placement, no menu
-          reselling, no national-aggregator inventory passed off as real
-          coverage.
+          the dispensary&apos;s own website. Checked daily. Honest about
+          what we know and what we don&apos;t. No paid placement, no
+          national-aggregator inventory passed off as real coverage, and we
+          don&apos;t resell menus or product feeds: stores pay only for a
+          private report on how their own prices and deals compare nearby.
         </p>
 
         <p>
           We start in Central Illinois — twelve cities across Peoria,
           Bloomington-Normal, Champaign-Urbana, Springfield, and the
           small-city belt between them. Nine of them have licensed
-          dispensaries today, and we cover every store in those nine. Real
+          dispensaries today. We list every licensed store in those nine and
+          check each one&apos;s own site for deals daily; shelf prices come
+          from the menus we can read, and every price page says how many. Real
           coverage in a few towns beats fake coverage in a hundred. When we have a city locked,
           we&apos;ll add the next one. Not before.
         </p>

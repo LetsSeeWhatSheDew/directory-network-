@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   ) : (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
       {unknown ? (
-        <span style={{ fontFamily: "Serif", fontSize: 72, color: accent }}>Checked every morning</span>
+        <span style={{ fontFamily: "Serif", fontSize: 72, color: accent }}>Checked daily</span>
       ) : (
         <span style={{ fontFamily: "Mono", fontSize: 160, color: accent }}>{n.deals}</span>
       )}
@@ -60,7 +60,7 @@ export async function GET(req: Request) {
                 <span style={{ fontStyle: "italic", color: accent }}>Your Buck$.</span>
               </div>
               <div style={{ fontSize: 26, color: body, marginTop: 24, lineHeight: 1.35 }}>
-                {unknown ? "Central Illinois deals, checked on the stores' own sites every morning." : `${n.deals} Central Illinois deals, checked on the stores' own sites every morning.`}
+                {unknown ? "Central Illinois deals, checked on the stores' own sites daily." : `${n.deals} Central Illinois deals, checked on the stores' own sites daily.`}
               </div>
             </div>
             <div style={{ fontFamily: "Mono", fontSize: 22, color: muted }}>puffprice.com</div>

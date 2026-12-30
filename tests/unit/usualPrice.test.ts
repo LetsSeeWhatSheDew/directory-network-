@@ -63,7 +63,7 @@ test("below / same / above, with OTD at the store's own tax ratio", () => {
   assert.equal(below.todayOtd, 35);
   assert.equal(below.usualOtd, 40); // 32 × 35/28
   assert.equal(usualLine(below), "$35.00 today, usually $40.00");
-  assert.equal(usualShort(below), "usually $40.00");
+  assert.equal(usualShort(below), "down from $40.00 with\u00a0tax");
 
   const same = compareToUsual({ pretax: 32.4, otd: 40.5, onSale: false }, u)!; // within 3%
   assert.equal(same.verdict, "same");
@@ -87,11 +87,13 @@ test("a 'sale' no lower than the usual price is flagged", () => {
   const fake = compareToUsual({ pretax: 18, otd: 22.5, onSale: true }, u)!;
   assert.equal(fake.saleNotLower, true);
   assert.equal(usualShort(fake), "“Sale” = usual price");
-  assert.equal(usualTag(fake), "Called a sale, but it's the usual price");
+  assert.equal(usualTag(fake), "Their menu says sale; it's the usual price");
 
   const pricier = compareToUsual({ pretax: 21, otd: 26.25, onSale: true }, u)!;
   assert.equal(pricier.saleNotLower, true);
-  assert.match(usualShort(pricier), /usually \$22\.50/);
+  assert.match(usualShort(pricier), /^up \$\d+\.\d\d from its usual \$22\.50 with\u00a0tax$/);
+  assert.doesNotMatch(usualShort(pricier), /Sale/);
+  assert.equal(usualTag(pricier), "Higher than usual");
 
   const real = compareToUsual({ pretax: 15, otd: 18.75, onSale: true }, u)!;
   assert.equal(real.saleNotLower, false);

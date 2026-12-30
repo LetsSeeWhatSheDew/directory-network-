@@ -12,10 +12,10 @@ import { TAX_RATES_LAST_UPDATED } from "../../lib/taxRates";
 // static prose.
 
 const PAGE_DESC =
-  "Calculate the out-the-door price of cannabis at any Central Illinois dispensary. Enter the shelf price, product type, and city; see every tax broken out — state, county, city — and what you'll actually pay.";
+  "Calculate your Puff Price, your cannabis total with tax, at any Central Illinois dispensary. Enter the shelf price, product type, and city; see every tax broken out — state, county, city — and what you'll actually pay.";
 
 export const metadata = {
-  title: "Illinois Cannabis Tax Calculator — out-the-door prices for Central IL",
+  title: "Illinois Cannabis Tax Calculator — Your Total With Tax, Central IL",
   description: PAGE_DESC,
   alternates: { canonical: "https://www.puffprice.com/illinois-cannabis-tax-calculator" },
   openGraph: {
@@ -126,10 +126,10 @@ export default function TaxCalculatorPage() {
         .footer-copy{font-size:.74rem;color:var(--pp-muted);font-family:var(--font-ui, system-ui, sans-serif)}
       `}</style>
 
-      <Band
-        eyebrow="Pricing"
-        title="What it costs"
-        italic="out the door"
+      <Band spot="tag"
+        eyebrow="Puff Price · check a shelf price"
+        title="Your Puff Price"
+        italic="from the shelf price"
         sub="What does an item on a Central Illinois dispensary shelf actually cost at the register? Drop in the shelf price, pick the product type and your city, and see every tax that lands."
       />
 
@@ -138,14 +138,19 @@ export default function TaxCalculatorPage() {
 
         <div className="medical-banner">
           <strong>Recreational only.</strong>{" "}
-          Illinois medical-cannabis patients are exempt from the state Cannabis
-          Purchaser Excise Tax and pay only the ~1% pharmaceutical sales tax —
-          your out-the-door is roughly the shelf price plus 1%. This calculator
-          is for adult-use purchases.{" "}
+          Medical card holders buying their medical supply at a store licensed
+          for medical pay no cannabis taxes, only the lower sales tax on medicine
+          (1% state, plus any local share; Illinois Revenue, since Sept 10, 2026).
+          This calculator is for adult-use purchases.{" "}
           <Link href="/illinois-medical-card-calculator">Compare a year of tax, medical vs adult-use →</Link>
         </div>
 
         <Calculator defaultCitySlug="peoria" />
+
+        <div className="article-link">
+          <span>Got the total? See if it&apos;s a good price.</span>
+          <Link href="/good-price">Compare it with every store near you today →</Link>
+        </div>
 
         <div className="article-link">
           <span>Want to know <em>why</em> cannabis is taxed this way in Illinois?</span>
@@ -160,11 +165,12 @@ export default function TaxCalculatorPage() {
             Illinois Department of Revenue cannabis tax page
           </a>
           . Per-city Municipal Cannabis ROT and per-county Cannabis ROT come
-          from the IL DOR&apos;s rate publications, cross-checked against the
-          most recent quarterly bulletin (FY 2026-06, effective Jan 1 2026).
-          Per-city general sales tax (the local component on top of the 6.25%
-          state rate) verified per city via salestaxhandbook.com on{" "}
-          {TAX_RATES_LAST_UPDATED}.
+          from the IL DOR&apos;s rate publications. Per-city general sales tax
+          (the local part on top of the 6.25% state rate) comes from
+          salestaxhandbook.com, a third-party site (read May 1, 2026). Both are
+          checked against the Department&apos;s rate-change bulletins; the last
+          check, {TAX_RATES_LAST_UPDATED}, covered the Jan 1, 2027 changes
+          (FY 2027-06 and FY 2027-14): none for these towns.
         </p>
       </main>
 

@@ -4,8 +4,14 @@
 //
 // What it does:
 //   1. Flip active deals with expires_at < NOW() to inactive + status_reason='expired'
-//   2. Flip active deals with no expires_at and created_at older than 30 days
-//      to inactive + status_reason='stale'
+//   2. Flip active deals with no expires_at that haven't been SEEN in 7 days
+//      (verified_at older than 7 days, or never set) and are at least 7 days
+//      old, to inactive + status_reason='stale'.
+//      Dec 29, 2026 fix: this used created_at older than 30 days and ignored
+//      sightings, so on Dec 29 at 10 PM CT it retired ~180 deals the menu
+//      reader had re-confirmed at 7:50 PM (live deals 276 -> 94). The rule in
+//      CLAUDE.md was always "7 days without verification -> deactivate".
+//      Retiring a deal never writes verified_at (it read as "seen" on /status).
 //   3. Attempt to refresh deal_rankings materialized view (no-op if missing)
 //   4. If combined (expired + stale) > 10, queue an email alert to Matthew
 //   5. Return JSON summary
@@ -19,6 +25,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { checkCronAuth } from "@/lib/cronAuth";
+import { staleCutoffIso } from "@/lib/staleRule";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -28,7 +35,7 @@ const SUPABASE_URL =
   "https://hnbjufmtmrhexmdrfubw.supabase.co";
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
 const STALE_ALERT_THRESHOLD = 10;
-const STALE_AGE_DAYS = 30;
+
 const ALERT_RECIPIENT =
   process.env.STALE_ALERT_RECIPIENT || "matthew@jacarandapeoria.com";
 
@@ -84,7 +91,6 @@ async function markExpired(client: NonNullable<ReturnType<typeof makeAdminClient
     .update({
       is_active: false,
       status_reason: "expired",
-      verified_at: nowIso,
       updated_at: nowIso,
     })
     .in("id", ids);
@@ -94,7 +100,7 @@ async function markExpired(client: NonNullable<ReturnType<typeof makeAdminClient
 
 async function markStale(client: NonNullable<ReturnType<typeof makeAdminClient>>): Promise<{ count: number; error: string | null }> {
   const now = new Date();
-  const thresholdIso = new Date(now.getTime() - STALE_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const thresholdIso = staleCutoffIso(now);
   const nowIso = now.toISOString();
   const { data: toStale, error: selErr } = await client
     .from("deals")
@@ -102,7 +108,8 @@ async function markStale(client: NonNullable<ReturnType<typeof makeAdminClient>>
     .eq("is_active", true)
     .eq("project_tag", "green")
     .is("expires_at", null)
-    .lt("created_at", thresholdIso);
+    .lt("created_at", thresholdIso)
+    .or(`verified_at.is.null,verified_at.lt.${thresholdIso}`);
   if (selErr) return { count: 0, error: selErr.message };
   const ids = (toStale ?? []).map((r: { id: string }) => r.id);
   if (ids.length === 0) return { count: 0, error: null };
@@ -111,7 +118,6 @@ async function markStale(client: NonNullable<ReturnType<typeof makeAdminClient>>
     .update({
       is_active: false,
       status_reason: "stale",
-      verified_at: nowIso,
       updated_at: nowIso,
     })
     .in("id", ids);

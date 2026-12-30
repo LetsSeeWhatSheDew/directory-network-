@@ -19,15 +19,15 @@ const RULES: { h: string; p: string; id?: string }[] = [
   },
   {
     h: "Deals come from the dispensary's own site.",
-    p: "We read each store's own website and official posts. We don't copy listings from Weedmaps, Leafly, or other aggregators — if we can't see it at the source, it doesn't go up.",
+    p: "We read each store's own website and online menu. We don't copy listings from Weedmaps, Leafly, or other aggregators — if we can't see it at the source, it doesn't go up. A store can also send us a deal we haven't picked up yet. We post it only once the store's own website shows it, link to that page, and mark it \"Posted by the store\". It ranks by the same rules as every other deal.",
   },
   {
-    h: "Re-checked every day.",
-    p: "Every live deal is re-checked daily. A deal we haven't been able to confirm in 72 hours is marked as pending, and after 7 days it comes down automatically. Every card shows when it was last verified.",
+    h: "Checked several times a day.",
+    p: "We look for every live deal on the store's own site several times a day. A deal we haven't seen there in 72 hours is marked as pending, and after 7 days without a sighting it comes down automatically. Every card shows when we last saw it.",
   },
   {
     h: "You can tell us when we're wrong.",
-    p: "Every deal has a Yes / No check. “No” tells us the price changed, the deal ended, or it's at a different store — and we fix it. We'd rather hear it from you than have the next person drive over for nothing.",
+    p: "Every deal has a Yes / No check. “No” flags it for us: we check the store's own site and fix the listing when the site shows a change. We'd rather hear it from you than have the next person drive over for nothing.",
   },
   {
     id: "accuracy",
@@ -35,19 +35,19 @@ const RULES: { h: string; p: string; id?: string }[] = [
     p: `Store pages show a deal accuracy score out of 100 once a store has at least ${MIN_REPORTS} Yes / No taps on its deals in the last ${WINDOW_DAYS} days; until then they say "Not enough confirmations yet." The score is ${Math.round(PEOPLE_WEIGHT * 100)}% the share of taps that said Yes (the deal matched) and ${Math.round((1 - PEOPLE_WEIGHT) * 100)}% the share of the store's live deals our daily check re-found on its own site in the last ${FRESH_HOURS} hours. "No" means the price was different, the deal was over, or it was at another store; reports about hours or details don't count. Repeat taps on the same deal from the same kind of browser on the same day count once, so nobody can pile on (that can undercount, never overcount). It never moves a store up or down any list, and it can't be bought: there is no paid rank.`,
   },
   {
-    h: "Reviews are real people, read before they post.",
-    p: "Dispensary reviews come from PuffPrice users, go live only after a person reads them, and are never edited. No store staff, no promo codes, no incentives.",
+    h: "Reviews are from real people, read before they post.",
+    p: "Dispensary reviews are sent in by PuffPrice users, go live only after a person reads them, and aren't edited after they post. We don't accept reviews from store staff or for a reward, promo code or discount.",
   },
   {
     h: "We don't sell your location.",
-    p: "If you share your location, we use it to sort deals by distance. We don't sell it or share it with dispensaries or advertisers.",
+    p: "If you share your location, we use it to sort deals by distance. Our own counts keep the town, never your exact spot. We don't sell your location or share it with dispensaries or advertisers.",
   },
 ];
 
 export default function HowWeRankPage() {
   return (
     <>
-      <Band
+      <Band spot="clipboard" cast="pops"
         eyebrow="The rules"
         title="How we find, check"
         italic="and rank deals"

@@ -119,7 +119,7 @@ export default async function GreenWednesdayPage() {
         isAfter ? (
           <>
             Green Wednesday {gw.year} was <b>{DAY_LABEL}</b>. The next one is <b>{gw.nextDateLabel}</b>, the day before Thanksgiving.
-            {" "}That morning we&apos;ll check every Central Illinois store&apos;s own site and put every deal on this page.
+            {" "}That morning we&apos;ll check each Central Illinois store&apos;s own site we can read and put every deal we find on this page.
             {" "}Until then, <Link href="/deals/all">see today&apos;s deals →</Link>
           </>
         ) : (
@@ -127,7 +127,7 @@ export default async function GreenWednesdayPage() {
             Green Wednesday is <b>{DAY_LABEL}</b>, the day before Thanksgiving. A lot of dispensaries save their biggest fall sales for it.
             {isDay
               ? " Here's every deal we found on the stores' own sites this morning, biggest saving first."
-              : " That morning we'll check every Central Illinois store's own site and put every deal on this page, biggest saving first, with the price after tax where a store posts one. Bookmark it. You won't have to open twenty tabs."}
+              : " That morning we'll check each Central Illinois store's own site we can read and put every deal we find on this page, biggest saving first, with the price after tax where a store posts one. Bookmark it. You won't have to open twenty tabs."}
           </>
         )
       }
@@ -183,10 +183,10 @@ export default async function GreenWednesdayPage() {
 
       <h2 className="gp-h2">Plan it the calm way</h2>
       <div className="gw-tips">
-        <Link href="/out-the-door"><b>Know the real price</b><span>Tax adds about a quarter to almost half of the shelf price. See deals with tax already added.</span></Link>
+        <Link href="/out-the-door"><b>Know the real price</b><span>Tax adds about a quarter to two-fifths of the shelf price. See deals with tax already added.</span></Link>
         <Link href="/ways-to-buy#compare"><b>Order ahead, skip the line</b><span>Which stores take online orders and curbside, side by side.</span></Link>
         <Link href="/open-late"><b>Who&apos;s open latest</b><span>Every store sorted by tonight&apos;s closing time.</span></Link>
-        <Link href="/medical"><b>Medical card?</b><span>Patients pay 1% state tax instead of the full rate. Stores that serve patients.</span></Link>
+        <Link href="/medical"><b>Medical card?</b><span>Your medical supply at a store licensed for medical: no cannabis taxes, only the lower sales tax on medicine. Stores that serve patients.</span></Link>
       </div>
 
       <h2 className="gp-h2">Deals by town</h2>

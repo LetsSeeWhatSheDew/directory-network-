@@ -53,7 +53,7 @@ export default function ClaimForm({ slug }: { slug: string }) {
       <div style={styles.thanks}>
         <div style={styles.thanksTitle}>Thanks!</div>
         <div style={styles.thanksBody}>
-          We&apos;ll verify and transfer the listing within 24 hours. Check your email.
+          We&apos;ll check that you work for this store, usually within one business day, then email your free, private report link.
         </div>
       </div>
     );

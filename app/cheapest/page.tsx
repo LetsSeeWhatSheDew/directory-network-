@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_UNITS } from "../../lib/menuPrices";
 import { getBoardComparisons } from "../../lib/menuHistory";
+import { getRegionStoreCount, getRegionStoreCountsByCity } from "../../lib/waysToBuy";
 import CheapestView, { faqsFor } from "./CheapestView";
 
 export const revalidate = 900;
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!hasData) {
     return {
       title: "Menu Prices in Central Illinois",
-      description: "Out-the-door menu prices from Central Illinois dispensaries' own menus, when we can read them.",
+      description: "Puff Prices (shelf price plus tax) from Central Illinois dispensaries' own menus, when we can read them.",
       alternates: { canonical: `${brand.url}/cheapest` },
       robots: { index: false, follow: true },
     };
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CheapestPage() {
   const board = await getCheapestBoard();
-  const usual = await getBoardComparisons(board).catch(() => ({}));
+  const [usual, stores, storesByTown] = await Promise.all([getBoardComparisons(board).catch(() => ({})), getRegionStoreCount(), getRegionStoreCountsByCity()]);
   const where = "in Central Illinois";
   const faqs = faqsFor(board, where);
   const url = `${brand.url}/cheapest`;
@@ -57,6 +58,8 @@ export default async function CheapestPage() {
       currentCity={null}
       jsonLd={jsonLd}
       usual={usual}
+      totalStores={stores}
+      storesByTown={storesByTown}
       eyebrow="Menu prices · tax included"
     />
   );

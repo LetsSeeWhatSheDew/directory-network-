@@ -114,7 +114,7 @@ async function main() {
     // migration, it's not a regression — flag in known-flakes below.
     const { html } = await getHtml("/");
     const hasImported = /Imported\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i.test(html);
-    const hasPending = /Verification\s+pending/i.test(html);
+    const hasPending = /(Verification|Check)\s+pending/i.test(html);
     assert(
       hasImported || !hasPending,
       "homepage shows 'Verification pending' on every card — verified_at backfill migration may not have landed yet"

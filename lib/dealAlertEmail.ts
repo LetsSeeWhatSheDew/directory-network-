@@ -4,6 +4,7 @@
 // every line from real data. Footer always carries the 21+ line and a
 // one-click way out.
 import { brand } from "./brand";
+import { mastheadRow, winkSignoff } from "./emailMasthead";
 
 const C = {
   paper: "#F6F4EE",
@@ -27,19 +28,21 @@ export function alertsFrom(): string {
   return process.env.ALERTS_FROM || `${brand.name} <alerts@puffprice.com>`;
 }
 
-function shell(opts: { eyebrow: string; title: string; lede: string; body: string; footer: string }): string {
+function shell(opts: { eyebrow: string; title: string; lede: string; body: string; footer: string; art?: string }): string {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>
 <body style="margin:0;background:${C.paper}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${C.card};border:1px solid ${C.line};border-radius:20px;overflow:hidden">
-  <tr><td style="background:${C.hazeA};background-image:linear-gradient(135deg,${C.hazeA},#F9EFE4,${C.hazeB});padding:24px 24px 20px;font-family:${SANS}">
+  ${mastheadRow(opts.eyebrow.replace(`${brand.name} · `, ""))}
+  <tr><td style="background:#FBF5E8;padding:22px 24px 18px;font-family:${SANS}">
+    ${opts.art ? `<img src="${brand.url}/brand/email/${opts.art}" width="64" height="64" alt="" align="right" style="border:0;margin:0 0 6px 12px">` : ""}
     <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${C.green}">${esc(opts.eyebrow)}</div>
     <div style="font-family:${SERIF};font-size:28px;line-height:1.15;color:${C.ink};margin-top:6px">${esc(opts.title)}</div>
     <div style="font-size:14px;line-height:1.5;color:${C.body};margin-top:8px">${opts.lede}</div>
   </td></tr>
   <tr><td style="padding:8px 24px 24px;font-family:${SANS};color:${C.ink}">
     ${opts.body}
-    <p style="font-size:12px;color:${C.muted};margin:26px 0 0;line-height:1.55;border-top:1px solid ${C.line};padding-top:14px">${opts.footer}</p>
+    <p style="font-size:12px;color:${C.muted};margin:26px 0 0;line-height:1.55;border-top:1px solid ${C.line};padding-top:14px">${winkSignoff()}${opts.footer}</p>
   </td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -84,7 +87,7 @@ export type DigestDeal = {
   store: string;
   city: string;
   save: string | null; // "Save 25%"
-  otd: string | null; // "About $151.80 out the door · $75.90 each"
+  otd: string | null; // "Your Puff Price: $151.80 · $75.90 each"
   href: string; // absolute, with utm
 };
 export type DigestSection = { heading: string; deals: DigestDeal[]; stopUrl: string; stopLabel: string };
@@ -173,7 +176,7 @@ export function renderPriceDropEmail(o: { drops: PriceDrop[]; unsubscribeAllUrl:
   const first = o.drops[0];
   const subject =
     o.drops.length === 1
-      ? `Price drop: the ${first.item} at ${first.store} is now ${first.now} out the door`.slice(0, 120)
+      ? `Price drop: the ${first.item} at ${first.store} is now ${first.now} with tax`.slice(0, 120)
       : `${o.drops.length} prices you're watching dropped`;
   const row = (d: PriceDrop) => `
     <tr><td style="padding:14px 0;border-top:1px solid ${C.line}">
@@ -187,6 +190,7 @@ export function renderPriceDropEmail(o: { drops: PriceDrop[]; unsubscribeAllUrl:
   const html = shell({
     eyebrow: `${brand.name} · ${o.dayLabel}`,
     title: o.drops.length === 1 ? "It dropped." : "A few prices dropped.",
+    art: "drop.png",
     lede: "Menu prices change during the day, so check the store's menu before you go. The counter has the final word.",
     body: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${o.drops.map(row).join("")}</table>`,
     footer: `${FOOT_21}<br><br>You asked us to watch these prices at puffprice.com. ${stops} · <a href="${o.unsubscribeAllUrl}" style="color:${C.muted}">Unsubscribe from all ${brand.name} email</a>`,
@@ -195,7 +199,7 @@ export function renderPriceDropEmail(o: { drops: PriceDrop[]; unsubscribeAllUrl:
     `${brand.name} · ${o.dayLabel}`,
     "",
     ...o.drops.flatMap((d) => [
-      `${d.store}, ${d.city}: cheapest ${d.item} is now ${d.now} out the door (was ${d.was}; ${d.shelf} on the shelf + tax).`,
+      `${d.store}, ${d.city}: cheapest ${d.item} is now ${d.now} with tax (was ${d.was}; ${d.shelf} on the shelf + tax).`,
       `  ${d.product}. Read from the store's own menu ${d.checked} Central.${d.menuUrl ? ` ${d.menuUrl}` : ""}`,
       `  ${d.pageUrl}`,
       `  Stop watching this: ${d.stopUrl}`,

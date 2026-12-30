@@ -26,15 +26,19 @@ const CSS = (size: CardSize) => `
 .cc-sheet{display:flex;gap:0;justify-content:center;margin:0 auto;width:max-content;background:var(--pp-print-paper);box-shadow:0 1px 0 var(--pp-border),0 8px 30px rgba(0,0,0,.08)}
 .cc-card{width:4in;height:6in;box-sizing:border-box;padding:.32in .32in .26in;display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--pp-print-paper);color:var(--pp-print-ink);position:relative}
 .cc-sheet.two .cc-card{outline:1px dashed var(--pp-print-rule);outline-offset:-1px}
-.cc-brand{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9pt;letter-spacing:.16em;text-transform:uppercase;color:var(--pp-print-muted)}
-.cc-dot{width:7px;height:7px;border-radius:50%;background:var(--pp-print-ink)}
+.cc-brand{display:flex;align-items:center;gap:7px;color:var(--pp-print-ink)}
+.cc-brand img{width:.3in;height:.3in}
+.cc-word{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:700;font-size:17pt;letter-spacing:-.01em}
 .cc-store{margin-top:.16in;font-weight:700;font-size:12.5pt;line-height:1.2}
 .cc-head{font-family:var(--font-breath);font-size:24pt;line-height:1.05;margin-top:.06in;max-width:3.3in}
-.cc-qr{width:2.15in;height:2.15in;margin-top:.2in;color:var(--pp-print-ink)}
+.cc-qrrow{display:flex;align-items:flex-end;justify-content:center;gap:.08in;margin-top:.18in}
+.cc-dot-art{width:1.25in;height:auto;margin-bottom:.05in;border-radius:.14in;border:1.5px solid var(--pp-print-ink)}
+.cc-qr{width:1.95in;height:1.95in;color:var(--pp-print-ink)}
 .cc-qr svg{width:100%;height:100%;display:block}
 .cc-scan{font-size:9pt;margin-top:.1in;color:var(--pp-print-muted)}
 .cc-url{font-family:var(--font-mono);font-size:7.5pt;margin-top:.03in;color:var(--pp-print-muted);word-break:break-all;max-width:3.3in}
-.cc-trust{margin-top:auto;padding-top:.1in;border-top:1px solid var(--pp-print-rule);width:100%;font-weight:700;font-size:9.5pt}
+.cc-trust{margin-top:auto;padding-top:.1in;border-top:1px solid var(--pp-print-rule);width:100%;font-weight:700;font-size:9.5pt;display:flex;align-items:center;justify-content:center;gap:6px}
+.cc-trust img{width:.2in;height:.2in}
 .cc-small{font-size:6.5pt;line-height:1.35;color:var(--pp-print-muted);margin-top:.05in;max-width:3.3in}
 .cc-cut{font-size:.8rem;color:var(--pp-muted);text-align:center;margin-top:10px}
 @page{size:${size === "4x6" ? "4in 6in" : "letter portrait"};margin:${size === "4x6" ? "0" : "0.5in 0.25in"}}
@@ -55,6 +59,7 @@ export default function CounterCard({
   url,
   store,
   headline,
+  scanLine = "Psst. Scan to compare deals nearby.",
   smallPrint,
   screenTitle,
   screenText,
@@ -67,6 +72,8 @@ export default function CounterCard({
   url: string;
   store?: string | null;
   headline: string;
+  /** The line under the QR. A store's own card leads with that store (its QR opens the store's page). */
+  scanLine?: string;
   smallPrint: string;
   screenTitle: string;
   screenText: React.ReactNode;
@@ -78,13 +85,26 @@ export default function CounterCard({
   const shown = url.replace(/^https:\/\/(www\.)?/, "").replace(/\?.*$/, "");
   const one = (
     <div className="cc-card">
-      <div className="cc-brand"><span className="cc-dot" aria-hidden="true" />{brand.name}</div>
+      <div className="cc-brand">
+        {/* eslint-disable-next-line @next/next/no-img-element -- print mark */}
+        <img src="/brand/email/mark.png" alt="" width={26} height={26} />
+        <span className="cc-word">{brand.name}</span>
+      </div>
       {store && <div className="cc-store">{store}</div>}
       <div className="cc-head">{headline}</div>
-      <div className="cc-qr" dangerouslySetInnerHTML={{ __html: svg }} />
-      <div className="cc-scan">Point your phone camera here.</div>
+      <div className="cc-qrrow">
+        {/* Dot's job is "look here" (the cast, Dec 27, 2026). */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- print art */}
+        <img className="cc-dot-art" src="/brand/mascot/dot.webp" alt="" width={480} height={392} />
+        <div className="cc-qr" dangerouslySetInnerHTML={{ __html: svg }} />
+      </div>
+      <div className="cc-scan">{scanLine}</div>
       <div className="cc-url">{shown}</div>
-      <div className="cc-trust">Independent. Nobody pays us to rank. 21+.</div>
+      <div className="cc-trust">
+        {/* eslint-disable-next-line @next/next/no-img-element -- print art */}
+        <img src="/brand/mascot/icons/wink.webp" alt="" width={20} height={20} />
+        Independent. Nobody pays us to rank. 21+.
+      </div>
       <div className="cc-small">{smallPrint}</div>
     </div>
   );

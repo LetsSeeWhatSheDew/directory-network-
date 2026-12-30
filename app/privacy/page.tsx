@@ -1,6 +1,9 @@
 // app/privacy/page.tsx
 // Privacy Policy — PuffPrice
-// Stripe Customer Portal links here; this page must not 404.
+// Linked from the footer and every alert email; this page must not 404.
+// Dec 30, 2026: rewritten to match the code (phone alerts are web push; no Stripe;
+// GPS is rounded before it leaves the browser, app/components/LocationAware.tsx coarse();
+// unsubscribing marks an address off, nothing purges it; stores buy reports of totals).
 // Plain-language, under 800 words. Server component (no "use client").
 
 import Link from "next/link";
@@ -9,7 +12,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "PuffPrice Privacy Policy — what we collect (email, phone, ZIP, anonymous location), who we share it with (Stripe, Twilio, Resend, Google Analytics), and how to request deletion.",
+    "PuffPrice Privacy Policy: what we collect (an email for alerts, a phone-alert address, your town or a rounded location), who handles it (Resend, Google Analytics, our host and database), and how to ask us to delete it.",
   alternates: { canonical: "https://www.puffprice.com/privacy" },
 };
 
@@ -23,7 +26,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p style={{ color: "var(--pp-muted)", fontFamily: "var(--font-body)", maxWidth: 520, margin: "0 auto", lineHeight: 1.6, fontSize: "1rem" }}>
-            Last updated: November 19, 2026. Short and specific.
+            Last updated: December 30, 2026. Short and specific.
           </p>
         </header>
       </div>
@@ -33,24 +36,24 @@ export default function PrivacyPage() {
 
           <h2 style={h2}>The short version</h2>
           <p>
-            PuffPrice is free to browse without an account. When you share data with us — by signing up for alerts or emailing us — we only use it for what you asked. We don&apos;t sell your data, and we don&apos;t share it with advertisers.
+            PuffPrice is free to browse without an account. When you share data with us — by signing up for alerts or emailing us — we only use it for what you asked. We don&apos;t sell your personal data, and we don&apos;t share it with advertisers.
           </p>
 
           <h2 style={h2}>What we collect</h2>
           <p>
-            <strong>Nothing identifiable</strong> if you just browse. Anonymous page-view analytics only.
+            <strong>No name or email</strong> if you just browse. We count visits and taps (store and deal views, directions, calls, searches) with Google Analytics and our own counts, using a random browser ID, not your identity. A store can see totals for its own page, never who you are. Details under &ldquo;Cookies and analytics&rdquo; below.
           </p>
           <p>
             <strong>Email</strong> — if you sign up for alerts. We use it to send you the alerts you asked for.
           </p>
           <p>
-            <strong>Phone number</strong> — we don&apos;t collect one for alerts. Phone carriers block cannabis-related text messages, so alerts go by email.
+            <strong>Phone alerts</strong> — no phone number. If you turn on phone alerts, your browser gives us a push subscription from the notification service your browser or device uses (Apple, Google or Mozilla). We store it with the town you picked, only to send those alerts. Phone carriers block cannabis-related text messages, so there are no texts.
           </p>
           <p>
             <strong>ZIP code</strong> — if you set a preferred ZIP to filter deals, we store the 5-digit ZIP. No street address.
           </p>
           <p>
-            <strong>Approximate location</strong> — if you allow browser geolocation, we read it in the browser to rank deals by proximity. Your precise GPS coordinates are not sent to our server.
+            <strong>Approximate location</strong> — if you allow your browser&apos;s location, the exact spot stays in your browser, to sort deals by distance. Our server and the town-name lookup (below) only get it rounded to about half a mile. If you don&apos;t share it, we use your IP address to estimate your town, town level only. Like any website&apos;s host, ours (Vercel) also receives your IP address when you visit.
           </p>
           <p>
             <strong>My savings</strong> — if you tap &ldquo;Add it to my savings&rdquo; on a deal, the deal, the store, the date and the dollar amount (or what you said you paid) are saved in your browser only, for the <Link href="/savings" style={link}>My savings</Link> page. None of it is sent to us. Clearing your site data deletes it.
@@ -67,9 +70,21 @@ export default function PrivacyPage() {
             <li>
               <strong>Resend</strong> — email delivery for the alerts and weekly report you sign up for. Your email is sent to Resend only for sending messages you requested. Resend&apos;s policy: <a href="https://resend.com/legal/privacy-policy" style={link}>resend.com/legal/privacy-policy</a>.
             </li>
+            <li>
+              <strong>Your browser&apos;s push service</strong> (Apple, Google or Mozilla) — carries a phone alert to your device, if you turned them on.
+            </li>
+            <li>
+              <strong>OpenStreetMap</strong> — if you share your location, your rounded spot (about half a mile) is sent to its free lookup to get your town&apos;s name. Its policy: <a href="https://osmfoundation.org/wiki/Privacy_Policy" style={link}>osmfoundation.org/wiki/Privacy_Policy</a>.
+            </li>
+            <li>
+              <strong>Vercel and Supabase</strong> — our host and our database. They run the site and store the alert sign-ups and counts described here.
+            </li>
+            <li>
+              <strong>Google Analytics</strong> — see &ldquo;Cookies and analytics&rdquo; below.
+            </li>
           </ul>
           <p>
-            We do not sell data. We do not share with advertisers or data brokers. We do not use retargeting pixels.
+            We don&apos;t sell your personal data. We don&apos;t share it with advertisers or data brokers, and we use no retargeting pixels. Stores that buy a monthly report from us see totals for their own store (how many views and taps), never who you are.
           </p>
 
           <h2 style={h2}>Cookies and analytics</h2>
@@ -80,7 +95,7 @@ export default function PrivacyPage() {
             We also keep our own simple counts, so we can tell a dispensary how many people looked at its page. When you open a store or deal page, or tap Directions, Call, Website, Order, Share, or a deal, or run a search, your browser sends us the event type, the store and deal it was for, the city, your search words (for searches only), the website you came from (just its name, like google.com), any campaign tag in the link (such as a counter card QR code), whether you&apos;re on a phone or a computer, and a random ID saved in your browser so we can count unique visitors. That ID isn&apos;t linked to your name, email, account, or anything else. We don&apos;t store your IP address or your full browser details with these counts. If your browser sends Do Not Track or Global Privacy Control, we don&apos;t count you at all, and clearing your site data resets the random ID.
           </p>
           <p>
-            Two small cookies make the site work for you, and neither is sent to anyone else: <strong>pp_loc</strong> remembers the town you picked or, if you allowed location, your approximate spot, so deals are sorted by distance; <strong>pp_stars</strong> remembers the stores you added to &quot;My stores&quot; on this device. Starring or un-starring a store is counted the same way as the taps above. Clear your cookies to remove both.
+            Two small cookies make the site work for you, and neither is sent to anyone else: <strong>pp_loc</strong> remembers the town you picked or, if you allowed location, your spot rounded to about half a mile, so deals are sorted by distance (it lasts 30 days); <strong>pp_stars</strong> remembers the stores you added to &quot;My stores&quot; on this device. Starring or un-starring a store is counted the same way as the taps above. Clear your cookies to remove both.
           </p>
           <p>
             We do not use Facebook Pixel, TikTok Pixel, or any third-party advertising or retargeting tags.
@@ -88,13 +103,13 @@ export default function PrivacyPage() {
 
           <h2 style={h2}>How long we keep data</h2>
           <p>
-            Alert-subscription data (email, phone, ZIP) is kept while your subscription is active and for 30 days after you unsubscribe. Stripe billing records are kept per Stripe&apos;s and applicable accounting-law retention (typically 7 years). Analytics data is retained per Google Analytics default (14 months).
+            Alert sign-ups (email, ZIP, phone-alert address) are kept while they&apos;re on. Turning alerts off stops messages at once but keeps an inactive record, so you aren&apos;t signed up again by mistake. If you ask us to delete it, we delete it (see &ldquo;Your rights&rdquo;). Google Analytics keeps event-level data for at most 14 months; its summary reports can stay longer.
           </p>
 
           <h2 style={h2}>Your rights</h2>
           <p>
             You can <strong>ask us to delete everything we have on you</strong> at any time by emailing{" "}
-            <a href="mailto:matthew@jacarandapeoria.com" style={link}>matthew@jacarandapeoria.com</a> from the address we have on file. We delete your alert subscriptions, ZIP, and any support tickets within 14 days. Stripe billing records have their own retention we can&apos;t override.
+            <a href="mailto:matthew@jacarandapeoria.com" style={link}>matthew@jacarandapeoria.com</a> from the address we have on file. We delete your alert email, ZIP, phone-alert subscription and any support tickets within 14 days.
           </p>
           <p>
             You can also <strong>see or correct</strong> what we have on you by emailing the same address. No account required — we&apos;ll verify you via the contact channel you provided.

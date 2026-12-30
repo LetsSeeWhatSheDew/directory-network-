@@ -8,20 +8,27 @@
 // With STORE_LINK_SECRET set, each email carries the store's private report
 // link; without it, a note says to paste the link from /admin/store-links.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { getCheapestBoard, REF_UNITS, REF_DEF, money, type CheapestItem } from "../lib/menuPrices";
+import { getCheapestBoard, REF_UNITS, type CheapestItem } from "../lib/menuPrices";
+import { briefPriceLines } from "../lib/mondayBriefing";
 import { cityCenter, milesBetween } from "../lib/cityProfiles";
 import { storeReportUrl } from "../lib/storeLink";
+import { getStoreActivity, getMovesAndWeek, moveLine } from "../lib/storeIntel";
+import { getRegionStores } from "../lib/waysToBuy";
+import { watchlistFor, watchBlock, watchBlockLines, centralDay, STORE_WATCHLISTS } from "../lib/storeWatchlist";
+import { getWatchObs } from "../lib/storeWatchData";
 
 const RADIUS = 15; // miles, same as the market report
 const outDir = process.argv[2] || "out";
-const slugs = (process.env.STORES || process.argv.slice(3).join(" ")).split(/\s+/).filter(Boolean);
+// Dec 30, 2026: every store with a saved watchlist (a Market Watch customer) gets its
+// draft too, so adding a customer never needs a workflow-file edit.
+const given = (process.env.STORES || process.argv.slice(3).join(" ")).split(/\s+/).filter(Boolean);
+const slugs = [...new Set([...given, ...STORE_WATCHLISTS.map((w) => w.slug)])];
 if (!slugs.length) { console.error("No stores given (STORES env or args)."); process.exit(1); }
 
 const today = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/Chicago" });
-const ord = (n: number) => `#${n}`;
 
 async function main() {
-  const board = await getCheapestBoard();
+  const [board, region] = await Promise.all([getCheapestBoard(), getRegionStores()]);
   if (!board.stores) {
     console.error("No fresh menu prices: the menu reader has nothing from the last 36 hours. Don't send this week.");
     process.exit(1);
@@ -45,52 +52,76 @@ async function main() {
       const c = cityCenter(i.citySlug);
       return !!(center && c && milesBetween(center, c) <= RADIUS);
     };
-    const lines: string[] = [];
-    const facts: string[] = [];
-    for (const ref of REF_UNITS) {
-      const list = board.byRef[ref].filter(near).sort((a, b) => a.otd - b.otd);
-      const me = list.find((i) => i.listingSlug === slug);
-      if (!me || list.length < 2) continue;
-      const cents = (n: number) => Math.round(n * 100);
-      const rank = list.filter((i) => cents(i.otd) < cents(me.otd)).length + 1; // ties share a rank
-      const low = list[0];
-      const label = REF_DEF[ref].label;
-      if (rank === 1) {
-        const tied = list.filter((i) => i !== me && cents(i.otd) === cents(me.otd));
-        const next = list.find((i) => cents(i.otd) > cents(me.otd));
-        lines.push(
-          tied.length
-            ? `- ${label}: you're tied for cheapest of ${list.length} stores at ${money(me.otd)} out the door, with ${tied.map((t) => t.storeName).join(" and ")}.`
-            : `- ${label}: you're the cheapest of ${list.length} stores, ${money(me.otd)} out the door.${next ? ` Next is ${next.storeName} at ${money(next.otd)}.` : ""}`
-        );
-        facts.push(`${label} ${tied.length ? "tied for cheapest" : "cheapest"}`);
-      } else {
-        lines.push(`- ${label}: you're ${ord(rank)} of ${list.length} at ${money(me.otd)}. Cheapest is ${low.storeName} at ${money(low.otd)}, ${money(me.otd - low.otd)} under you.`);
-        facts.push(`${label} ${ord(rank)} of ${list.length}`);
-      }
-    }
+    const brief = briefPriceLines(board, slug, near, (i) => i.storeName);
+    const lines = brief.lines.map((l) => `- ${l}`);
+    const facts = brief.facts;
     if (!lines.length) {
       out.push("", `---`, ``, `## ${mine.storeName} (${slug})`, ``, `Not enough nearby prices to compare this week. Skip it.`);
       continue;
     }
     const link = process.env.STORE_LINK_SECRET ? await storeReportUrl(slug) : null;
+    // Dec 28, 2026: what moved near them this week, and their own shoppers on PuffPrice.
+    const [{ moves, week }, activity] = await Promise.all([getMovesAndWeek(slug, mine.city), getStoreActivity(slug)]);
+    // Dec 30, 2026: Market Watch's watchlist, the stores this customer picked
+    // (lib/storeWatchlist.ts), in its own order, each by name.
+    const watched = watchlistFor(slug);
+    const blocks = await Promise.all(
+      watched.map(async (w) => {
+        const st = region.find((r) => r.slug === w);
+        const item = all.find((i) => i.listingSlug === w);
+        const name = st ? `${st.name} (${st.city})` : item ? `${item.storeName} (${item.city})` : w;
+        return watchBlock({ slug: w, name, items: all, weekItems: week, obs: await getWatchObs(w), today: centralDay() });
+      }),
+    );
+    const watchLines = blocks.length ? [``, `**Your watched stores**`, ...blocks.flatMap((b) => [``, ...watchBlockLines(b)])] : [];
+    const moveLines = (moves ?? []).slice(0, 3).map((m) => `- ${m.undercut ? "Under you: " : ""}${moveLine(m)}`);
+    const act = activity?.last30;
+    // GPT-1 (Dec 30): its own short section, and say what the counts are.
+    // GPT-2 (Dec 30): each kind of tap by its own count; a phone tap isn't a call.
+    const tapParts = (a: NonNullable<typeof act>) =>
+      (
+        [
+          [a.orders, "to open your online menu"],
+          [a.directions, "for directions"],
+          [a.calls, "on your phone number"],
+          [a.website, "to your website"],
+          [a.taps - a.orders - a.directions - a.calls - a.website, "to open one of your deals on PuffPrice"],
+        ] as [number, string][]
+      )
+        .filter(([n]) => n > 0)
+        .map(([n, w]) => `${n} ${w}`)
+        .join(", ");
+    const actLines =
+      act && act.browsers > 0
+        ? [
+            `**Your PuffPrice activity, last 30 days**`,
+            `${act.browsers} browser${act.browsers === 1 ? "" : "s"} viewed ${mine.storeName}'s PuffPrice page or its deals.`,
+            `${act.taps} tap${act.taps === 1 ? "" : "s"}: ${tapParts(act)}.`,
+            `These count taps on PuffPrice, not completed calls, store visits or sales.`,
+          ]
+        : [];
     out.push(
       "",
       `---`,
       ``,
       `## ${mine.storeName} (${slug})`,
       ``,
-      `**Subject:** Your prices vs. ${mine.city} this week (${today})`,
+      // GPT-1 (Dec 30): their own position first, then what changed, then the
+      // stores they watch; a subject that's the same plain line every Monday.
+      `**Subject:** Monday price check: ${mine.storeName} | ${today}`,
       ``,
       `Hi [name],`,
       ``,
-      `Here's where ${mine.storeName} stood this morning against every store within ${RADIUS} miles, out the door with tax:`,
+      `**Your price position this week** (among the stores within ${RADIUS} miles whose menus we read that list that size, out the door with tax)`,
       ``,
       ...lines,
+      ...(moveLines.length ? [``, `**What changed nearby since last Monday**`, ...moveLines] : []),
+      ...watchLines,
+      ...(actLines.length ? [``, ...actLines] : []),
       ``,
-      `Full page: ${link ?? "[paste this store's link from puffprice.com/admin/store-links]"}`,
+      `Full report: ${link ?? "[paste this store's link from puffprice.com/admin/store-links]"}`,
       ``,
-      `Prices come from each store's own online menu, read this morning. Tell me if anything looks off, and what you'd want on here that isn't.`,
+      `Prices come from each store's latest good read of its own online menu in the last 36 hours (the stores you watch show their read times). Which is most useful at the top next Monday: your price position, the changes nearby, or the stores you watch? And tell me if anything looks off.`,
       ``,
       `Matthew`,
       `[your phone]`,

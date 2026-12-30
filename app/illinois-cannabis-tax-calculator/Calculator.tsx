@@ -13,17 +13,20 @@ import {
 } from "../../lib/taxRates";
 
 const TIER_LABELS: Record<ThcTier, { title: string; sub: string }> = {
+  // Dec 29, 2026: infused products are 20%; everything else (flower, vapes,
+  // concentrates) is 10% or 25% by THC (IDOR: adjusted THC = delta-9 +
+  // 0.877 x THCA; vapes by the THC in the solution).
   flower: {
-    title: "Flower / pre-rolls",
-    sub: "≤35% THC · 10% excise",
+    title: "35% THC or less",
+    sub: "Most flower and pre-rolls · 10% excise",
   },
   concentrate: {
-    title: "Concentrate / vape",
-    sub: ">35% THC · 25% excise",
+    title: "Over 35% THC",
+    sub: "Most vapes and concentrates · 25% excise",
   },
   edible: {
-    title: "Edible / drink / topical",
-    sub: "Cannabis-infused · 20% excise",
+    title: "Infused",
+    sub: "Edibles, drinks, topicals · 20% excise",
   },
 };
 
@@ -98,7 +101,7 @@ export default function Calculator({ defaultCitySlug = "peoria" }: { defaultCity
         </label>
 
         <fieldset className="calc-field calc-tier-field">
-          <legend className="calc-label">Product type</legend>
+          <legend className="calc-label">What the label says</legend>
           <div className="calc-tier-row" role="radiogroup">
             {(Object.keys(TIER_LABELS) as ThcTier[]).map((t) => (
               <label
@@ -118,6 +121,9 @@ export default function Calculator({ defaultCitySlug = "peoria" }: { defaultCity
               </label>
             ))}
           </div>
+          <span className="calc-tier-sub" style={{ display: "block", marginTop: 8 }}>
+            Infused products (like edibles, drinks, tinctures and topicals) are 20% whatever the THC. For everything else, flower, pre-rolls, vapes and concentrates, THC decides: 10% at 35% or under, 25% over. Use the THC on the label (with THCA, it&apos;s THC plus 0.877 × THCA). Not on the label? Pick over 35%.
+          </span>
         </fieldset>
 
         <label className="calc-field">
@@ -143,12 +149,12 @@ export default function Calculator({ defaultCitySlug = "peoria" }: { defaultCity
       >
         {!showOutput ? (
           <p className="calc-output-empty">
-            Enter a shelf price to see what you&apos;ll pay at the register.
+            Enter a shelf price to see your total with tax.
           </p>
         ) : (
           <>
             <div className="calc-output-hero">
-              <span className="calc-output-label">Out-the-door</span>
+              <span className="calc-output-label">Your Puff Price</span>
               <span className="calc-output-amount">{formatUsd(result.outTheDoor)}</span>
               <span className="calc-output-effective">
                 {formatPercent(result.effectiveRate, 1)} effective tax

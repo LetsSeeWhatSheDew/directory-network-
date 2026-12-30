@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ pair: str
   if (!p) return { title: "Route not found", robots: { index: false, follow: false } };
   const common = isCommonPair(p.from.slug, p.to.slug);
   const title = `Dispensary Deals Between ${p.from.name} and ${p.to.name}, IL`;
-  const description = `Driving from ${p.from.name} to ${p.to.name}? Every dispensary within ${CORRIDOR_MILES} miles of the way with a live deal, in the order you reach it, with directions that add the stop. Checked on each store's own site; no store pays to rank.`;
+  const description = `Driving from ${p.from.name} to ${p.to.name}? Every dispensary within ${CORRIDOR_MILES} miles of the way with a live deal, in the order you reach it, with directions that add the stop. Read from the stores' own sites; no store pays to rank.`;
   const url = `${brand.url}/route/${pairSlug(p.from.slug, p.to.slug)}`;
   return {
     title,

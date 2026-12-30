@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  CITY_TAX_RATES,
   STATE_EXCISE_RATES,
   STATE_SALES_TAX,
   TAX_RATES_LAST_UPDATED,
@@ -36,6 +37,24 @@ export const metadata = {
 const WORKED_CITY = findCityRates("east-peoria")!;
 const WORKED_PRICE = 35;
 const WORKED_RESULT = calculateOutTheDoor(WORKED_PRICE, "flower", WORKED_CITY);
+// Rows rounded to the cent so they add up to the total shown: the last row
+// takes the remainder (rounding each tax on its own left them a penny apart).
+const cents = (n: number) => Math.round(n * 100) / 100;
+const WORKED_ROWS = (() => {
+  const excise = cents(WORKED_RESULT.cannabisExcise);
+  const state = cents(WORKED_RESULT.stateSalesTax);
+  const county = cents(WORKED_RESULT.countyCannabisTax);
+  const muni = cents(WORKED_RESULT.municipalCannabisTax);
+  const total = cents(WORKED_RESULT.totalTax);
+  return { excise, state, county, muni, local: cents(total - excise - state - county - muni), total };
+})();
+// Local sales tax by town, from the same table, so the prose can't go stale.
+const LOCAL_GROUPS = (() => {
+  const m = new Map<number, string[]>();
+  for (const c of CITY_TAX_RATES) m.set(c.localSalesTax, [...(m.get(c.localSalesTax) ?? []), c.city]);
+  return [...m.entries()].sort((a, b) => b[0] - a[0]);
+})();
+const andList = (xs: string[]) => (xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 // Same shelf price, same city, but bumped to the 25% concentrate tier so
 // the article can show the tier swing without re-deriving by hand.
@@ -210,15 +229,19 @@ export default function IllinoisCannabisTaxPage() {
           </li>
         </ul>
         <p>
+          The 35% line is Illinois&apos; <strong>adjusted THC</strong>: the delta-9 THC plus 0.877 times the THCA
+          (410 ILCS 705/65-5). If a label lists both, add them that way; a vape is judged by the THC in its oil.
+        </p>
+        <p>
           A $35 eighth of 28% THC flower gets a 10% excise tax. A $35 vape cart
           gets a 25% excise tax. The same shelf price isn&apos;t the same
-          out-the-door.
+          Puff Price (your total with tax).
         </p>
 
         <p>
           <strong>State Retailers&apos; Occupation Tax — {formatPercent(STATE_SALES_TAX, 2)}.</strong>{" "}
-          The standard Illinois sales tax. Applies on top of the excise tax,
-          not the shelf price — which means the excise tax gets taxed too.
+          The standard Illinois sales tax, on the shelf price. Like every tax
+          here, it isn&apos;t figured on another tax.
         </p>
 
         <p>
@@ -238,10 +261,11 @@ export default function IllinoisCannabisTaxPage() {
 
         <p>
           <strong>Local sales tax — varies.</strong> An additional municipal
-          sales tax (separate from the cannabis-specific tax) of 2.75%–3.50%
-          across the nine towns we cover with stores, on top of the 6.25% state ROT. Springfield,
-          Bloomington, Normal, and Peoria Heights sit at 3.50%; Peoria and
-          Urbana at 2.75%.
+          sales tax (separate from the cannabis-specific tax) of{" "}
+          {formatPercent(LOCAL_GROUPS[LOCAL_GROUPS.length - 1][0], 2)}–{formatPercent(LOCAL_GROUPS[0][0], 2)}{" "}
+          across the nine towns we cover with stores, on top of the 6.25% state ROT:{" "}
+          {LOCAL_GROUPS.map(([r, towns]) => `${andList(towns)} ${formatPercent(r, 2)}`).join("; ")}. A store outside its
+          town&apos;s business district can pay less; our totals use each store&apos;s own rate where we know it.
         </p>
 
         <h2>Worked example — ${WORKED_PRICE.toFixed(0)} eighth in {WORKED_CITY.city}</h2>
@@ -263,47 +287,51 @@ export default function IllinoisCannabisTaxPage() {
             <tr>
               <td>Cannabis Excise (≤35% THC tier)</td>
               <td className="num">{formatPercent(STATE_EXCISE_RATES.flower, 0)}</td>
-              <td className="num">{formatUsd(WORKED_RESULT.cannabisExcise)}</td>
+              <td className="num">{formatUsd(WORKED_ROWS.excise)}</td>
             </tr>
             <tr>
               <td>State Retailers&apos; Occupation Tax</td>
               <td className="num">{formatPercent(WORKED_CITY.stateSalesTax, 2)}</td>
-              <td className="num">{formatUsd(WORKED_RESULT.stateSalesTax)}</td>
+              <td className="num">{formatUsd(WORKED_ROWS.state)}</td>
             </tr>
             <tr>
               <td>{WORKED_CITY.county} County Cannabis ROT</td>
               <td className="num">{formatPercent(WORKED_CITY.countyCannabisRot, 2)}</td>
-              <td className="num">{formatUsd(WORKED_RESULT.countyCannabisTax)}</td>
+              <td className="num">{formatUsd(WORKED_ROWS.county)}</td>
             </tr>
             <tr>
               <td>{WORKED_CITY.city} Municipal Cannabis ROT</td>
               <td className="num">{formatPercent(WORKED_CITY.municipalCannabisRot, 2)}</td>
-              <td className="num">{formatUsd(WORKED_RESULT.municipalCannabisTax)}</td>
+              <td className="num">{formatUsd(WORKED_ROWS.muni)}</td>
             </tr>
             <tr>
               <td>Local sales tax</td>
               <td className="num">{formatPercent(WORKED_CITY.localSalesTax, 2)}</td>
-              <td className="num">{formatUsd(WORKED_RESULT.localSalesTax)}</td>
+              <td className="num">{formatUsd(WORKED_ROWS.local)}</td>
             </tr>
             <tr className="total">
               <td>Total tax</td>
               <td></td>
-              <td className="num">{formatUsd(WORKED_RESULT.totalTax)}</td>
+              <td className="num">{formatUsd(WORKED_ROWS.total)}</td>
             </tr>
             <tr className="total">
-              <td>Out-the-door</td>
+              <td>Your Puff Price</td>
               <td></td>
               <td className="num">{formatUsd(WORKED_RESULT.outTheDoor)}</td>
             </tr>
           </tbody>
         </table>
+        <p style={{ fontSize: ".85rem", color: "var(--pp-muted)", marginTop: 6 }}>
+          Lines are rounded to the cent, and the last one absorbs the rounding so they add up. A register that rounds each
+          tax on its own can land a cent different.
+        </p>
 
         <p>
           That&apos;s an effective tax rate of{" "}
           <strong>{formatPercent(WORKED_RESULT.effectiveRate, 1)}</strong> on
           flower in {WORKED_CITY.city} — toward the lower end of the spectrum.
           On the same ${WORKED_PRICE} shelf price for a vape cart in the same
-          city, the excise jumps from 10% to 25% and the out-the-door climbs to{" "}
+          city, the excise jumps from 10% to 25% and the Puff Price climbs to{" "}
           <strong>{formatUsd(WORKED_VAPE_RESULT.outTheDoor)}</strong> — an
           effective rate of {formatPercent(WORKED_VAPE_RESULT.effectiveRate, 1)}. Same dispensary,
           same shelf price, completely different total. Cook County (Chicago)
@@ -338,9 +366,10 @@ export default function IllinoisCannabisTaxPage() {
             Illinois Department of Revenue cannabis tax page
           </a>
           ; per-city Municipal and per-county Cannabis ROTs from the IL DOR
-          rate publications and verified against the most recent quarterly
-          bulletin (FY 2026-06, effective Jan 1 2026); per-city general sales
-          tax verified per city via salestaxhandbook.com.
+          rate publications, checked against the Department&apos;s rate-change
+          bulletins through the Jan 1, 2027 changes (FY 2027-06 and FY 2027-14:
+          none for these towns); per-city general sales tax from
+          salestaxhandbook.com, a third-party site (read May 1, 2026).
         </p>
       </main>
 

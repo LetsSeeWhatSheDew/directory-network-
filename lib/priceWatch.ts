@@ -1,6 +1,6 @@
 // lib/priceWatch.ts — "email me when it drops" for one menu item at one
 // store: the cheapest eighth, 1g cart or 100mg gummies a store lists, read
-// twice a day from the store's own online menu (lib/menuPrices.ts).
+// several times a day from the store's own online menu (lib/menuPrices.ts).
 //
 // A watch remembers one reference price (out the door, in cents) on its
 // deal_alerts row as 'ref:<cents>' (lib/dealWatch.ts). Each morning:

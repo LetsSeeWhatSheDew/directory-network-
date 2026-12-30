@@ -5,6 +5,7 @@
 // This page ranks for "[Dispensary] deals" / "[Dispensary] hours" and
 // serves as the bookmark/permalink destination for repeat visitors.
 
+import OrderMenuLink from "../../components/OrderMenuLink";
 import { stripRatingClaims } from "../../../lib/ratingClaims";
 import { getRecentScraperRuns } from "../../../lib/scraperRuns";
 import { storeUnreadable } from "../../../lib/storeReadStatus";
@@ -33,7 +34,7 @@ import type { Metadata } from "next";
 import { brand } from "../../../lib/brand";
 import { estimateSavings, formatSavingsDollars } from "../../../lib/dealScoring";
 import { cleanDealTitle, amountOf, nearestExhale, stripStaleDealClaims } from "../../../lib/exhale";
-import EmptyBreath from "../../components/EmptyBreath";
+import { CastPortrait, Spot } from "../../components/gold/Mascot";
 import OtdLine from "../../components/OtdLine";
 import WatchControl from "../../components/WatchControl";
 import StarStore from "../../components/gold/StarStore";
@@ -46,8 +47,19 @@ import { buildDispensaryLocalBusiness, nameWithCity } from "../../../lib/dispens
 import { getCheapestBoard, REF_UNITS, REF_DEF, money, checkedLabel, type CheapestBoard, type CheapestItem } from "../../../lib/menuPrices";
 import { getBoardComparisons } from "../../../lib/menuHistory";
 import { usualLine, usualTag, usualBasis, type UsualComparison } from "../../../lib/usualPrice";
+import { isStoreVerified } from "../../../lib/claims";
 
-export const revalidate = 300;
+
+/** Unsourced store descriptions stay hidden until each claim has a source (Dec 29, 2026). */
+const SHOW_STORE_PROSE = false;
+export const revalidate = 900;
+
+// Build each page on its first visit, then serve the cached copy until
+// `revalidate` runs out (ISR). Without this list Next renders the page fresh
+// on every request, crawlers included (Dec 27, 2026: Vercel CPU limit).
+export async function generateStaticParams() {
+  return [];
+}
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -117,7 +129,7 @@ async function sbFetch<T>(path: string): Promise<T | null> {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
-      next: { revalidate: 300, tags: ["deals", "listings"] },
+      next: { revalidate: 900, tags: ["deals", "listings"] },
     });
     if (!res.ok) return null;
     return (await res.json()) as T;
@@ -347,7 +359,7 @@ export default async function DispensaryProfilePage({
   ]);
   const waysToBuy = (await getFeaturesForSlug(slug)).filter((r) => r.status === "yes" || r.status === "announced");
   const dealHistory = historyIsMeaningful(dealHistoryRaw) ? dealHistoryRaw : null;
-  const [feedback, accuracy] = await Promise.all([getFeedbackToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals)]);
+  const [feedback, accuracy, verified] = await Promise.all([getFeedbackToday(deals.map((d) => d.id)), getStoreAccuracy(slug, deals), isStoreVerified(slug)]);
   const confirmed: Record<string, number> = Object.fromEntries(Object.entries(feedback).map(([id, t]) => [id, t.yes]));
   const offToday = totalNo(feedback, deals.map((d) => d.id));
   // No deals: did we read the site and find nothing, or not read it at all?
@@ -423,7 +435,7 @@ export default async function DispensaryProfilePage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaLocal) }} />
       <TrackPage type="store_view" slug={slug} city={city} />
 
-      <Band
+      <Band spot="storefront"
         eyebrow={<Link href={citySlugStr ? `/city/${citySlugStr}` : "/deals"} style={{ color: "inherit", textDecoration: "none" }}>{city ? `← ${city} deals` : "← All deals"}</Link>}
         title={name}
         sub={listing.address1 ? `${listing.address1.replace(/,\s*IL\s*\d{5}.*$/, "")}${city && !listing.address1.includes(city) ? `, ${city}` : ""}` : city ? `${city}, IL` : "Illinois"}
@@ -455,9 +467,15 @@ export default async function DispensaryProfilePage({
           )}
           <StarStore slug={slug} name={name} />
         </div>
+        {verified && (
+          <p className="g-verified">
+            <Spot name="shield" size={26} />
+            <span><b>Store-verified.</b> {name} confirmed this listing is theirs. It doesn&apos;t change the ranking: nobody pays to rank.</span>
+          </p>
+        )}
         {heroPick && (
           <NewTag isNew={isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)}>
-            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Best everyday deal here" status={{ isOpen: status.open, label: status.label }} />
+            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Today's top pick here" status={{ isOpen: status.open, label: status.label }} />
           </NewTag>
         )}
         {newCount > 0 && <NewTodayStyles />}
@@ -491,7 +509,9 @@ export default async function DispensaryProfilePage({
             <div className="g-eyebrow">On their own site today</div>
             <h2 className="g-display">{restDeals.length > 0 ? (heroPick ? "More deals here" : "Today's deals") : deals.length > 0 ? "That's the one deal today" : cantRead ? "Check their menu" : "No deal today"}</h2>
             {cantRead ? (
-              <div className="g-answer">
+              <div className="g-answer g-empty">
+                <CastPortrait who="dot" size={88} />
+                <div>
                 We can&apos;t read this store&apos;s deals automatically.{" "}
                 {menuHref ? (
                   <a href={menuHref} target="_blank" rel="noopener noreferrer" data-track="website_tap" data-track-slug={slug} data-track-from="store-unreadable">
@@ -504,14 +524,18 @@ export default async function DispensaryProfilePage({
                   {citySlugStr && <Link href={`/city/${citySlugStr}`}>See deals in {city}</Link>}
                   <Link href="/deals">Every deal today</Link>
                 </div>
+                </div>
               </div>
             ) : deals.length === 0 ? (
-              <div className="g-answer">
-                {name} doesn&apos;t have a deal on its own site today. We check every morning; watch this store below and we&apos;ll
+              <div className="g-answer g-empty">
+                <CastPortrait who="pops" size={88} />
+                <div>
+                {name} doesn&apos;t have a deal on its own site today. We check daily; watch this store below and we&apos;ll
                 email you when one posts.
                 <div className="g-near" style={{ marginTop: 12 }}>
                   {citySlugStr && <Link href={`/city/${citySlugStr}`}>See deals in {city}</Link>}
                   <Link href="/deals">Every deal today</Link>
+                </div>
                 </div>
               </div>
             ) : restDeals.length > 0 ? (
@@ -557,7 +581,7 @@ export default async function DispensaryProfilePage({
           {shelf.items.length > 0 && (
             <section className="g-block" aria-label="Shelf prices here today">
               <div className="g-eyebrow">On their menu today · tax included</div>
-              <h2 className="g-display">Is it actually a deal?</h2>
+              <h2 className="g-display">Is it a deal?</h2>
               <div className="g-hours">
                 {shelf.items.map((it) => {
                   const c = shelf.cmp[`${it.ref}|${slug}`];
@@ -566,6 +590,8 @@ export default async function DispensaryProfilePage({
                       <span>
                         Cheapest {REF_DEF[it.ref].short} <span>({REF_DEF[it.ref].size})</span>
                         {c && <><br /><b style={{ fontSize: ".85rem" }}>{usualTag(c)}</b></>}
+                        <br />
+                        <OrderMenuLink it={it} from="store" />
                       </span>
                       <span style={{ textAlign: "right" }}>
                         {c ? usualLine(c) : `${money(it.otd)} today`}
@@ -575,7 +601,7 @@ export default async function DispensaryProfilePage({
                 })}
               </div>
               <p className="g-note">
-                Out the door with tax, from {name}&apos;s own online menu, read {checkedLabel(shelf.items[0].checkedAt)} Central.{" "}
+                Puff Prices, tax in, from {name}&apos;s own online menu, read {checkedLabel(shelf.items[0].checkedAt)} Central.{" "}
                 {(() => {
                   const c = shelf.items.map((it) => shelf.cmp[`${it.ref}|${slug}`]).find(Boolean);
                   return c ? usualBasis(c) : "We don't have enough days of this store's menu yet to say what's usual, so we don't.";
@@ -606,7 +632,10 @@ export default async function DispensaryProfilePage({
             </section>
           )}
 
-          {(listing.long_description || listing.short_description) && (
+          {/* Dec 29, 2026 (Matthew: "Hide them"): the written store descriptions
+              (parking, payment, pre-order...) aren't sourced or re-checked, so
+              they're off the page; the text stays in master_listings. */}
+          {SHOW_STORE_PROSE && (listing.long_description || listing.short_description) && (
             <section className="g-block" aria-label={`About ${name}`}>
               <div className="g-eyebrow">The store</div>
               <h2 className="g-display">About {name}</h2>

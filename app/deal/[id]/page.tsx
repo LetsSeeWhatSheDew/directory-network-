@@ -6,7 +6,7 @@
 // is on file, or to Google Maps directions otherwise.
 
 import Link from "next/link";
-import { Band, StoreCard } from "../../components/gold/Kit";
+import { Band, StoreCard, OtdTag } from "../../components/gold/Kit";
 import StoreAvatar from "../../components/StoreAvatar";
 import { storeImageUrl } from "../../../lib/storeImage";
 import { computeOpenStatus, formatTime, nowInCT, type HoursRow } from "../../../lib/hours";
@@ -25,10 +25,21 @@ import { getFeedbackToday } from "../../../lib/confirmations";
 import { isInCentralIL } from "../../../lib/visibility";
 import { isDealActiveNow, describeActiveDays } from "../../../lib/dealActiveFilter";
 import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/exhale";
-import { otdFor, usd } from "../../../lib/otd";
+import { otdFor, usd, payShareFor, ratesFor, cheapestLabel } from "../../../lib/otd";
+import OtdCalc from "../../components/OtdCalc";
+import { ctDay as ctDayLabel } from "../../../lib/home/goldData";
 import TrackPage from "../../components/TrackPage";
+import { withMenuTotals } from "../../../lib/menuDealTotals";
+import PushToggle from "../../alerts/PushToggle";
 
-export const revalidate = 60;
+export const revalidate = 900;
+
+// Build each page on its first visit, then serve the cached copy until
+// `revalidate` runs out (ISR). Without this list Next renders the page fresh
+// on every request, crawlers included (Dec 27, 2026: Vercel CPU limit).
+export async function generateStaticParams() {
+  return [];
+}
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -84,7 +95,7 @@ async function getDeal(id: string): Promise<Deal | null> {
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
-        next: { revalidate: 60, tags: ["deals"] },
+        next: { revalidate: 900, tags: ["deals"] },
       }
     );
     if (!res.ok) return null;
@@ -346,6 +357,14 @@ export default async function DealPage({
   const city = rawCity; // null when we don't have a real city — avoid "Illinois" sentinel
   // Out-the-door price when the deal states a real price ("$120 OZ", "2 for $60").
   const otd = otdFor({ title: deal.title, category: deal.category, listing_slug: deal.listing_slug }, rawCity);
+  // Percent deals (most of them): what a tag rings up, tax in (lib/otd payShareFor).
+  const payShare = otd ? null : payShareFor({ ...deal, deal_title: deal.title }, rawCity);
+  const dealRates = payShare ? ratesFor(rawCity, deal.listing_slug) : null;
+  // Dec 28: a percent deal on a named product, priced from the store's own menu.
+  const menuOtd = payShare
+    ? (await withMenuTotals([{ deal_title: deal.title, discount_value: deal.discount_value, discount_unit: deal.discount_unit, discount_type: deal.discount_type, listing_slug: deal.listing_slug }]))[0]?.menu_otd ?? null
+    : null;
+  const pctLabel = (n: number) => `${(Math.round(n * 1000) / 10).toFixed(1)}%`;
   const cityLabel = rawCity ? `${rawCity}, IL` : "IL";
 
   // Store box: everything a shopper in a parking lot needs to get there.
@@ -457,10 +476,19 @@ export default async function DealPage({
           .sv-sub{animation:pp-land calc(1.2s * var(--pp-pace)) calc(.8s * var(--pp-pace)) cubic-bezier(.2,.7,.2,1) both}
         }
         @keyframes pp-land{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+        .otd-head{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--g-gold-ink,#7a5214);margin:0 0 4px}
+        .otd-big{font-size:.98rem;line-height:1.4;margin:10px 0 6px;color:var(--pp-ink);font-weight:600}
         .otd-box{border:1px solid var(--pp-border);border-radius:14px;padding:12px 14px;margin:0 0 16px;background:var(--pp-paper);font-family:var(--font-body)}
         .otd-row{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;color:var(--pp-body);padding:5px 0}
         .otd-row b{font-family:var(--font-mono);font-weight:500;color:var(--pp-ink);white-space:nowrap}
         .otd-row.total{border-top:1px solid var(--pp-border);margin-top:4px;padding-top:9px;color:var(--pp-ink);font-weight:600}
+        .otd-receipt{position:relative;background:#fffdf6;border:none;border-radius:2px;padding:14px 16px 12px;box-shadow:0 1px 0 rgba(16,41,28,.08),0 6px 16px rgba(16,41,28,.08);
+          -webkit-mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x;
+          mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x}
+        .otd-receipt .otd-row{font-family:var(--font-mono);font-size:.82rem}
+        .otd-receipt .otd-row.total{border-top:2px dashed var(--pp-border-2,#c9bfa8);font-size:.95rem;text-transform:uppercase;letter-spacing:.06em}
+        .otd-rhead{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--pp-muted);border-bottom:1px dashed var(--pp-border);padding:4px 0 8px;margin-bottom:4px;min-height:28px}
+        .otd-stamp{width:40px;height:40px;transform:rotate(10deg);opacity:.9;margin:-10px -4px -10px 0}
         .otd-note{font-size:.78rem;color:var(--pp-muted);margin:8px 0 0;line-height:1.5}
         .otd-note a{color:var(--pp-mark)}
         .sv-label{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pp-muted);font-family:var(--font-body);margin-bottom:2px}
@@ -482,7 +510,7 @@ export default async function DealPage({
       `}</style>
 
             <TrackPage type="deal_view" slug={deal.listing_slug} dealId={id} city={city} />
-      <Band
+      <Band spot="coupon"
         eyebrow={
           <Link href={city ? `/city/${city.toLowerCase().trim().replace(/\s+/g, "-")}` : "/deals/all"} style={{ color: "inherit", textDecoration: "none" }}>
             ← {city ? `${city} deals` : "All deals"}{deal.category ? ` · ${deal.category}` : ""}
@@ -541,21 +569,21 @@ export default async function DealPage({
           )}
           {exhaleBig ? (
             <div className="sv-exhale">
-              <div className="sv-label">You&rsquo;re saving{exhaleUpTo ? " up to" : ""}</div>
+              <div className="sv-label">Advertised{exhaleUpTo ? " up to" : ""}</div>
               <div className="sv-amt" id="pp-arrive">
                 <b>{exhaleBig}</b>
               </div>
               <p className="sv-line">Best bud for your buck$.</p>
-              <p className="sv-sub">{deal.source === "store_submitted" ? "Posted by the store and checked by PuffPrice." : "Seen on the store\u2019s own site."} The counter always has the final word.</p>
+              <p className="sv-sub">{deal.source === "store_submitted" ? "Posted by the store and shown on its own site." : "Seen on the store\u2019s own site."} The counter always has the final word.</p>
             </div>
           ) : otd ? (
             <div className="sv-exhale">
-              <div className="sv-label">Out the door in {otd.city}</div>
+              <div className="sv-label">{brand.otd.name} · {otd.city}</div>
               <div className="sv-amt">
                 <b>{usd(otd.total)}</b>
               </div>
               <p className="sv-line">
-                {otd.each ? `That's ${usd(otd.each)} each, tax included.` : "Tax included. No surprise at the counter."}
+                {otd.each ? `That's ${usd(otd.each)} each, tax included.` : "Tax included. The counter has the final word."}
               </p>
               <p className="sv-sub">
                 {usd(otd.shelf)} on the shelf + {usd(otd.tax)} Illinois and {otd.city} tax. The counter always has the final word.
@@ -570,14 +598,41 @@ export default async function DealPage({
             )
           )}
           {otd && (
-            <div className="otd-box">
+            <div className="otd-box otd-receipt" aria-label={`${brand.otd.name} receipt`}>
+              <div className="otd-rhead" aria-hidden="true">
+                <span>PuffPrice · {otd.city}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- the wink stamp */}
+                {ctDayLabel((deal as ExDeal).verified_at) === "today" && <img src="/brand/mascot/icons/wink.webp" alt="" width={40} height={40} className="otd-stamp" />}
+              </div>
               <div className="otd-row"><span>Shelf price</span><b>{usd(otd.shelf)}</b></div>
               <div className="otd-row"><span>Cannabis excise ({Math.round((otd.excise / otd.shelf) * 100)}%, {otd.tier === "flower" ? "flower and pre-rolls" : otd.tier === "edible" ? "edibles" : "vapes and concentrates"})</span><b>{usd(otd.excise)}</b></div>
               <div className="otd-row"><span>Sales and local cannabis taxes, {otd.city}</span><b>{usd(Math.round((otd.tax - otd.excise) * 100) / 100)}</b></div>
-              <div className="otd-row total"><span>Out the door</span><b>{usd(otd.total)}</b></div>
+              <div className="otd-row total"><span>Your Puff Price</span><b>{usd(otd.total)}</b></div>
               <p className="otd-note">
                 Figured from the deal&apos;s own price and {otd.city}&apos;s tax rates. Flower above 35% THC is taxed at 25%; medical patients pay 1%.{" "}
-                <Link href="/illinois-cannabis-tax">How Illinois cannabis tax works →</Link>
+                <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
+              </p>
+            </div>
+          )}
+          {payShare && dealRates && (
+            <div className="otd-box" id="out-the-door">
+              <div className="otd-head">{brand.otd.name} · {payShare.city}</div>
+              {menuOtd?.cheapest ? (
+                <p className="otd-big">
+                  <b>Your Puff Price: from {usd(menuOtd.low)}</b>, deal and tax in. That&apos;s the cheapest {menuOtd.cheapest.brand} item we read on {disp}&apos;s own menu: {cheapestLabel(menuOtd.cheapest)} (read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). We read eighths, 1g carts and 100mg gummies, so other sizes aren&apos;t in it. Different item on the shelf? Type its price:
+                </p>
+              ) : menuOtd ? (
+                <p className="otd-big">
+                  <b>Your Puff Price: {menuOtd.high - menuOtd.low < 0.01 ? usd(menuOtd.low) : `${usd(menuOtd.low)} to ${usd(menuOtd.high)}`}</b>, deal and tax in, from the price{menuOtd.items === 1 ? "" : "s"} on {disp}&apos;s own menu ({menuOtd.items} matching item{menuOtd.items === 1 ? "" : "s"}, read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). Different item on the shelf? Type its price:
+                </p>
+              ) : (
+                <p className="otd-big">
+                  The store didn&rsquo;t post a price. Type the one on the shelf and we&rsquo;ll show your real total, deal and tax in.
+                </p>
+              )}
+              <OtdCalc rates={dealRates} pct={payShare.pct} tier={payShare.tier} />
+              <p className="otd-note">
+                Medical card holders buying their medical supply at a store licensed for medical pay no cannabis taxes, only the lower sales tax on medicine (1% state, plus any local share; Illinois Revenue, since Sept 10, 2026). <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
               </p>
             </div>
           )}
@@ -698,6 +753,12 @@ export default async function DealPage({
               dealId={id}
               label="Price wrong or expired? Report it"
             />
+          </div>
+          {/* The right moment to ask (Dec 27, 2026): they just found a deal worth opening. */}
+          <div className="deal-ping">
+            <p className="deal-ping-h"><b>Want the next one sent to you?</b> One phone ping when there&apos;s a new best deal near you, once a day at most.</p>
+            <PushToggle defaultCity={rawCity} />
+            <p className="deal-ping-alt">Rather email? <Link href="/alerts">Get the Monday report</Link>.</p>
           </div>
         </div>
       </main>

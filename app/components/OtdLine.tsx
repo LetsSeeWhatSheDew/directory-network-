@@ -1,16 +1,19 @@
-// One quiet line under a deal: what it really costs at the register.
-// Renders nothing unless the deal states a real price and we know the
-// product type and the store's city (lib/otd.ts). No guesses.
-import { otdFor, usd } from "../../lib/otd";
+// A deal's Out-the-Door Price, as the same tag the deal cards use (Dec 27,
+// 2026): the real total when the deal states a price, else nothing (percent
+// deals post no price). Needs the store's city tax rates (lib/otd.ts). No guesses.
+import { otdFor, usd, otdParts } from "../../lib/otd";
+import { OtdTag } from "./gold/Kit";
 
-type DealLike = { deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; slug?: string | null; listing_slug?: string | null };
+type DealLike = { deal_title?: string | null; title?: string | null; category?: string | null; city?: string | null; slug?: string | null; listing_slug?: string | null; discount_unit?: string | null; discount_type?: string | null; discount_value?: number | string | null };
 
 export default function OtdLine({ deal, city, className = "" }: { deal: DealLike; city?: string | null; className?: string }) {
+  const p = otdParts(deal, city);
+  if (!p) return null;
   const o = otdFor(deal, city);
-  if (!o) return null;
+  const title = o ? `${usd(o.shelf)} on the shelf + ${usd(o.tax)} Illinois and ${o.city} tax` : undefined;
   return (
-    <span className={`pp-otd ${className}`} title={`${usd(o.shelf)} on the shelf + ${usd(o.tax)} Illinois and ${o.city} tax`}>
-      About <b>{usd(o.total)}</b> out the door{o.each ? <> · {usd(o.each)} each</> : null}
+    <span className={`pp-otd ${className}`}>
+      <OtdTag value={p.value} note={p.note} title={title} />
     </span>
   );
 }

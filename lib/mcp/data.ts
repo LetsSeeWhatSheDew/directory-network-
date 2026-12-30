@@ -17,7 +17,7 @@ import { REGION_CITIES, getRegionStores, getFeatureRows, FEATURE_LABEL, type Fea
 import { CENTRAL_IL_CITIES } from "../constants/regions";
 import { capPerStore, STORE_CAP } from "../storeCap";
 import { effectiveCategory } from "../inferCategory";
-import { otdFor, usd } from "../otd";
+import { otdJson } from "../otd";
 import { nowInCT, formatTime } from "../hours";
 import { getDealIndex } from "../dealIndex";
 import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, TAX_RATES_LAST_UPDATED, type ThcTier } from "../taxRates";
@@ -100,7 +100,7 @@ export async function liveDeals(): Promise<{ ok: boolean; rows: DealRow[] }> {
   try {
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=${DEAL_SELECT}&city=in.${encodeURIComponent(inList)}&order=discount_value.desc.nullslast&limit=1000`,
-      { headers: H(), next: { revalidate: 300, tags: ["deals"] } }
+      { headers: H(), next: { revalidate: 900, tags: ["deals"] } }
     );
     if (!r.ok) return { ok: false, rows: [] };
     const rows: DealRow[] = await r.json();
@@ -158,7 +158,6 @@ export async function findDeals(args: { city: string | null; category: DealCateg
   const shown = kept.slice(0, args.max);
   const deals = shown.map((d) => {
     const slug = d.slug || d.listing_slug || "";
-    const otd = otdFor(d);
     return {
       store: d.name,
       city: d.city,
@@ -168,16 +167,7 @@ export async function findDeals(args: { city: string | null; category: DealCateg
       category: effectiveCategory(d),
       recurring_days: d.is_recurring && d.recurring_days?.length ? d.recurring_days : null,
       expires_at: d.expires_at,
-      out_the_door: otd
-        ? {
-            line: `About ${usd(otd.total)} out the door in ${otd.city}${otd.each ? ` (${usd(otd.each)} each)` : ""}, including ${Math.round(otd.rate * 1000) / 10}% tax`,
-            shelf_price: otd.shelf,
-            quantity: otd.qty,
-            total: otd.total,
-            each: otd.each,
-            tax: otd.tax,
-          }
-        : null,
+      out_the_door: otdJson(d, u),
       verified_at: d.verified_at,
       deal_url: `${u}/deal/${d.deal_id}`,
       store_url: `${u}/dispensary/${slug}`,

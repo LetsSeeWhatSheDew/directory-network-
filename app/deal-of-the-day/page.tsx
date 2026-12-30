@@ -18,7 +18,7 @@ export const revalidate = 900;
 const URL_ = `${brand.url}/deal-of-the-day`;
 
 function describe(r: DotdResult): string {
-  if (r.status !== "ok") return "The biggest real saving at a Central Illinois dispensary today, checked on the store's own site every morning. No store pays to be picked.";
+  if (r.status !== "ok") return "The biggest real saving at a Central Illinois dispensary today, checked on the store's own site daily. No store pays to be picked.";
   const c = dotdCopy(r.pick);
   return `${c.saving} ${c.product} at ${c.store}: the biggest everyday saving among ${r.live} live Central Illinois dispensary deals today. Checked on the store's own site. No store pays to be picked.`;
 }
@@ -76,7 +76,7 @@ export default async function DealOfTheDayPage() {
           ? `${c.saving} ${c.product} at ${c.store}${checked ? `, checked on the store's own site ${checked} Central` : ""}. It's the biggest everyday saving among ${r.live} live deals at ${r.stores} Central Illinois stores today.`
           : r.status === "none"
           ? `No deal clears the bar today: ${r.live} deals are live, but none is an everyday amount off that we've re-checked in the last week. Every live deal is on the deals page.`
-          : "We couldn't read today's deals just now. Every deal is checked on the stores' own sites each morning; try again shortly.",
+          : "We couldn't read today's deals just now. Every deal is checked on the stores' own sites every day; try again shortly.",
     },
     {
       q: "How is the deal of the day picked?",
@@ -122,6 +122,7 @@ export default async function DealOfTheDayPage() {
 
   return (
     <GuideShell
+      spot="ribbon"
       crumbs={[{ href: "/deals/all", label: "Deals" }]}
       eyebrow={`Deal of the day · ${todayLabel()}`}
       title="Today's biggest real saving"
@@ -154,7 +155,7 @@ export default async function DealOfTheDayPage() {
           <p className="dt-prod">
             {r.status === "none"
               ? `${r.live} deals are live at ${r.stores} stores, but none is an everyday amount off that we've re-checked this week. Nothing gets promoted just to fill the spot.`
-              : "Every deal is checked on the stores' own sites each morning. Give it a minute and refresh."}
+              : "Every deal is checked on the stores' own sites every day. Give it a minute and refresh."}
           </p>
           <div className="dt-acts"><Link href="/deals/all">Every deal today →</Link></div>
         </section>

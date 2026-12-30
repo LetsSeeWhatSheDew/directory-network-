@@ -113,6 +113,9 @@
 .g-head-nav a.g-hl { display: none; font-size: 14px; font-weight: 600; text-decoration: none; padding: 8px 12px; border-radius: 999px; color: var(--g-cream); opacity: .85; }
 .g-head-nav a.g-hl:hover { opacity: 1; background: rgba(244,234,213,.08); }
 @media (min-width: 760px) { .g-head-nav a.g-hl { display: inline-block; } }
+/* Puff Price stays in the header on phones too (Dec 29, 2026), in gold. */
+.g-head-nav a.g-hl.g-hl-pp { display: inline-block; color: var(--g-gold-hi); opacity: 1; border: 1px solid rgba(217,172,79,.55); padding: 6px 11px; }
+@media (max-width: 420px) { .g-head-nav a.g-hl.g-hl-pp { font-size: 13px; padding: 5px 9px; } }
 .g-city {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 14px; font-weight: 600; text-decoration: none;
@@ -122,6 +125,15 @@
 }
 .g-city { font-family: inherit; cursor: pointer; }
 .g-city svg { width: 14px; height: 14px; color: var(--g-gold); }
+/* Dec 30, 2026: on the smallest phones (375px) both pills wrapped onto two lines each. */
+.g-head-nav a.g-hl.g-hl-pp, .g-city { white-space: nowrap; }
+@media (max-width: 380px) {
+  .g-head-in { gap: 8px; }
+  .g-head-nav { gap: 4px; }
+  .g-head-nav a.g-hl.g-hl-pp { font-size: 12.5px; padding: 5px 8px; }
+  .g-city { font-size: 12.5px; padding: 6px 9px; gap: 4px; }
+  .g-city svg { width: 12px; height: 12px; }
+}
 .g-menu { position: relative; }
 .g-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--g-cream); }
 .g-menu summary::-webkit-details-marker { display: none; }
@@ -474,6 +486,13 @@ a.g-line:hover { background: var(--g-cream); }
   --g-art-fill: #d9ac4f; --g-art-leaf: #9cc9a6; --g-art-hair: #d8673f; --g-art-body: #fbf5e8; }
 .g-band-art svg { width: 64px; height: 64px; }
 .g-band:has(.g-band-art) h1 { padding-right: 100px; }
+/* Dec 29: on a phone the 92px seal ran past a one-line title into the lede (One stop, Good price). Smaller there. */
+@media (max-width: 600px) {
+  .g-band-art { width: 66px; height: 66px; top: 22px; }
+  .g-band-art svg { width: 46px; height: 46px; }
+  .g-band-spot img { width: 50px; height: 50px; }
+  .g-band:has(.g-band-art) h1 { padding-right: 74px; }
+}
 .g-cat-switch { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 16px calc(var(--g-gutter) * -1) 0; padding: 2px var(--g-gutter); }
 .g-cat-switch::-webkit-scrollbar { display: none; }
 .g-cat-switch a { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 15px; font-weight: 700; text-decoration: none; color: var(--g-cream); border: 1px solid var(--g-line); background: rgba(244,234,213,.05); }
@@ -529,3 +548,220 @@ a.g-line:hover { background: var(--g-cream); }
 
 /* "New since yesterday" tag inside a deal line (Kit DealLine, is_new). */
 .g-line-new { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--g-gold); color: var(--g-forest); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; vertical-align: 2px; }
+
+/* ==========================================================================
+   MASCOT + SPOT ICONS (Dec 14, 2026). The 1950s ad-man direction:
+   the Deal Guy pitches the best deal (home hero), his wink seals the #1
+   ticket, the Tip Gal sells the Monday email, and hand-inked spot icons
+   mark page bands and trust lines. Art: public/brand/mascot/.
+   Rules: docs/brand/2026-12-14-mascot-direction.md.
+   ========================================================================== */
+.g-spot { display: block; object-fit: contain; }
+
+/* A: Deal Guy pitch in the home hero */
+.g-pitch { display: flex; align-items: center; gap: 12px; margin: 18px auto 4px; max-width: 420px; text-align: left; }
+.g-pitch-guy { flex: none; width: 112px; height: auto; border-radius: 14px; border: 2px solid var(--g-gold); background: var(--g-cream); }
+.g-pitch-say { position: relative; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--g-cream); color: var(--g-ink);
+  font-family: var(--g-display); font-size: 17px; line-height: 1.2; box-shadow: 0 3px 0 var(--g-gold); }
+.g-pitch-say::before { content: ""; position: absolute; left: -9px; top: 50%; margin-top: -9px; border: 9px solid transparent; border-right-color: var(--g-cream); border-left: 0; }
+@media (min-width: 900px) {
+  .g-hero-copy .g-pitch { max-width: 480px; }
+  .g-pitch-guy { width: 170px; }
+  .g-pitch-say { font-size: 20px; }
+}
+
+/* B: the Deal Guy's seal on the best-deal ticket */
+.g-ticket-wrap { position: relative; }
+.g-seal { position: absolute; z-index: 3; top: -20px; right: -6px; width: 74px; height: 74px; border-radius: 50%;
+  background: var(--g-cream); border: 3px solid var(--g-gold); display: grid; place-items: center; transform: rotate(8deg);
+  box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.g-seal img { width: 60px; height: 60px; object-fit: contain; }
+.g-ticket-wrap .g-ticket-label { padding-right: 58px; }
+
+/* C: the Tip Gal, a newspaper-ad panel */
+.g-tipgal { margin: 0; display: grid; grid-template-columns: 46% 1fr; gap: 12px; align-items: end; background: #fffaf0; color: var(--g-ink);
+  border: 3px double var(--g-ink); border-radius: 6px; padding: 12px; }
+.g-tipgal img { width: 100%; height: auto; display: block; }
+.g-tipgal figcaption { padding-bottom: 6px; }
+.g-tipgal-say { display: block; font-family: var(--g-display); font-size: 20px; line-height: 1.15; }
+.g-tipgal small { display: block; margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--g-ink-2); }
+.g-band .g-tipgal { margin-top: 22px; max-width: 520px; }
+.g-band-split .g-band-aside .g-tipgal { margin-top: 0; }
+/* compact: inside the forest alert card */
+.g-tipgal-compact { grid-template-columns: 96px 1fr; align-items: center; background: none; border: 0; padding: 0; margin-bottom: 14px; color: var(--g-cream); }
+.g-tipgal-compact img { border-radius: 12px; border: 2px solid var(--g-gold); background: var(--g-cream); }
+.g-tipgal-compact .g-tipgal-say { font-size: 19px; color: var(--g-gold); padding: 0; }
+
+/* spot icon in the page band medallion */
+.g-band-spot img { width: 70px; height: 70px; }
+
+/* trust lines on the home page */
+.g-trust-item { grid-template-columns: 56px 1fr; }
+.g-trust-item img { width: 52px; height: 52px; }
+
+/* The Out-the-Door Price tag (Dec 27, 2026): PuffPrice's signature for any
+   tax-in number. A two-part stub: the name on forest, the number on paper.
+   Quiet next to the saving (the saving stays the one hero). */
+.g-otdtag { display: inline-flex; align-items: stretch; max-width: 100%; border-radius: 9px; overflow: hidden; border: 1px solid var(--g-gold); line-height: 1; vertical-align: middle; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g-otdtag-k { display: flex; align-items: center; padding: 5px 7px 5px 8px; font-size: 9.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; background: var(--g-forest); color: var(--g-gold-hi); position: relative; }
+.g-otdtag-k::after { content: ""; position: absolute; right: -1px; top: 3px; bottom: 3px; border-right: 1.5px dashed var(--g-gold); }
+.g-otdtag-v { display: flex; align-items: baseline; gap: 5px; padding: 5px 8px; background: #fffaf0; color: var(--g-ink); }
+.g-otdtag-v b { font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; }
+.g-otdtag-v small { font-size: 11px; font-weight: 600; color: var(--g-ink-2); }
+.g-otdtag-forest .g-otdtag-k { background: var(--g-gold); color: var(--g-forest); }
+.g-otdtag-forest .g-otdtag-k::after { border-color: var(--g-forest); }
+.g-otdtag-forest .g-otdtag-v { background: var(--g-forest-2); color: var(--g-cream); }
+.g-otdtag-forest .g-otdtag-v small { color: rgba(244,234,213,.78); }
+.g-otdtag-md .g-otdtag-k { font-size: 11px; padding: 8px 10px; }
+.g-otdtag-md .g-otdtag-v { padding: 7px 12px; }
+.g-otdtag-md .g-otdtag-v b { font-size: 19px; }
+.g-otdtag-md .g-otdtag-v small { font-size: 12.5px; }
+.g-otd { display: inline-flex; }
+.g-otd-hero { grid-column: 1 / -1; justify-self: start; margin: 8px 0 0; }
+.g-otd-mini { justify-self: start; margin: -2px 0 2px; }
+/* In a deal line the tag gets its own row under the name and the pill, so a
+   narrow phone never cuts it off. */
+.g-otd-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+.g-line-noart .g-otd-line { grid-column: 1 / -1; }
+@media (max-width: 380px) { .g-otd-line { grid-column: 1 / -1; } }
+/* "Check your Puff Price" on percent deals with no total (Dec 29, 2026). */
+.g-pcheck { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--g-forest); text-decoration: none; border-bottom: 1.5px dashed var(--g-gold); padding-bottom: 1px; line-height: 1.2; }
+a.g-pcheck:hover, .g-line:hover .g-pcheck { border-bottom-style: solid; }
+.g-pcheck-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+.g-line-noart .g-pcheck-line { grid-column: 1 / -1; }
+@media (max-width: 380px) { .g-pcheck-line { grid-column: 1 / -1; } }
+.g-pcheck-hero { grid-column: 1 / -1; justify-self: start; margin-top: 4px; color: inherit; position: relative; z-index: 1; }
+
+/* "mark" card style (Dec 27, 2026; lib/brand.ts storeCardStyle): every card
+   in our own forest/cream/gold, no store colours or watermarks. The store is
+   still recognisable: its logo as a small one-colour mark beside its name
+   (gold on forest, gold-ink on cream). */
+.g-smark { display: none; }
+html[data-brand="mark"] .g-smark {
+  display: inline-block; flex: none; width: 17px; height: 17px; margin-right: 7px; vertical-align: -3px;
+  background: var(--g-gold-ink);
+  -webkit-mask: var(--brand-mark) center / contain no-repeat; mask: var(--brand-mark) center / contain no-repeat;
+}
+html[data-brand="mark"] .g-mini .g-smark { background: var(--g-gold); width: 15px; height: 15px; }
+html[data-brand="mark"] .g-branded .g-wm { display: none; }
+html[data-brand="mark"] .g-mini { box-shadow: inset 0 3px 0 var(--g-gold); }
+html[data-brand="mark"] .g-mini.g-branded { background: var(--g-forest); }
+html[data-brand="mark"] .g-mini.g-branded:hover { background: var(--g-forest-2); }
+html[data-brand="mark"] .g-ticket { box-shadow: inset 0 6px 0 var(--g-gold); }
+html[data-brand="mark"] .g-ticket.g-branded .g-ticket-top { background: none; }
+html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
+/* Where the tag stands alone as a promise (home hero, price board) it links
+   to the feature's home page, /out-the-door. */
+.g-hero-otd, .pb-otd-tag { display: inline-flex; margin-top: 12px; text-decoration: none; border-radius: 9px; }
+.g-hero-otd:hover .g-otdtag, .pb-otd-tag:hover .g-otdtag { box-shadow: 0 0 0 3px rgba(217,172,79,.35); }
+.g-hero-otd:focus-visible, .pb-otd-tag:focus-visible { outline: 2px solid var(--g-gold); outline-offset: 3px; }
+
+/* Out-the-Door Price calculator (OtdCalc, OtdCityCalc): deal pages and /out-the-door. */
+.otd-calc{border-top:1px solid var(--g-line-ink);margin-top:10px;padding-top:10px}
+.otd-calc-label{display:block;font-size:.82rem;font-weight:700;color:var(--g-ink);margin:0 0 6px}
+.otd-calc-row{display:flex;align-items:center;gap:6px;max-width:180px;border:1px solid var(--g-line-ink);border-radius:12px;padding:8px 12px;background:#fffaf0}
+.otd-calc-row span{font-weight:700;color:var(--g-ink)}
+.otd-calc-row input{border:0;outline:0;background:transparent;font:inherit;font-size:1.1rem;font-weight:700;width:100%;color:var(--g-ink)}
+.otd-calc-row:focus-within{box-shadow:0 0 0 3px rgba(217,172,79,.45)}
+.otd-calc-tiers{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.otd-calc-tiers button{font:inherit;font-size:.8rem;font-weight:700;border-radius:999px;padding:6px 12px;border:1px solid var(--g-line-ink);background:#fffaf0;color:var(--g-ink);cursor:pointer}
+.otd-calc-tiers button.on{background:#10291c;color:#f4ead5;border-color:#10291c}
+.otd-calc-out{font-size:.9rem;line-height:1.45;color:var(--g-ink-2);margin:10px 0 0}
+.otd-calc-out b{color:var(--g-ink)}
+.otd-calc-math{display:grid;gap:4px;max-width:340px;font-variant-numeric:tabular-nums}
+.otd-calc-math > span{display:flex;justify-content:space-between;gap:12px;padding-bottom:4px;border-bottom:1px dashed var(--g-line-ink,#c9bfa8)}
+.otd-calc-math i{font-style:normal}
+.otd-calc-math > .tot{border-bottom:0;font-size:1.05rem;align-items:center;padding-top:2px}
+.otd-citycalc { border: 1px solid var(--g-line-ink); border-radius: var(--g-r-tile); background: #fffaf0; padding: 16px; }
+.otd-citycalc .otd-calc { border-top: 0; margin-top: 12px; padding-top: 0; }
+.otd-citycalc-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.otd-citycalc-row label { display: flex; flex-direction: column; gap: 6px; font-size: .82rem; font-weight: 700; color: var(--g-ink); }
+.otd-citycalc-row select { font: inherit; font-weight: 600; font-size: .95rem; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--g-line-ink); background: #fff; color: var(--g-ink); }
+
+/* The cast (Dec 27, 2026): round portraits for empty states and page bands. */
+.g-cast { display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden;
+  background: var(--g-cream); border: 3px solid var(--g-gold); box-shadow: 0 0 0 3px var(--g-cream); }
+.g-cast img { width: 118%; height: auto; display: block; margin-top: 12%; }
+.g-empty { display: flex; gap: 16px; align-items: flex-start; }
+.g-empty > div { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .g-empty { flex-direction: column; align-items: center; text-align: center; } .g-empty .g-near { justify-content: center; } }
+.pp-held-cast { margin-bottom: 2px; }
+.nf-cast { margin: 0 auto 16px; }
+.g-band-cast { background: none; transform: rotate(-4deg); }
+.g-band-cast .g-cast { box-shadow: 0 4px 14px rgba(0,0,0,.28); }
+/* Footer sign-off: a tiny wink, like the fine print at the foot of an old ad. */
+.g-foot-sign { display: inline-flex; align-items: center; gap: 8px; }
+.g-foot-sign img { width: 22px; height: 22px; border-radius: 50%; background: var(--g-cream); padding: 1px; }
+
+/* The rays flash once when the best-deal seal first appears (Dec 27, 2026).
+   The price never moves; anyone who turned motion off sees a still page. */
+@media (prefers-reduced-motion: no-preference) {
+  .g-seal { animation: g-ting 900ms cubic-bezier(.2,.9,.3,1.4) 250ms; }
+  @keyframes g-ting {
+    0% { transform: rotate(-14deg) scale(.7); }
+    60% { transform: rotate(14deg) scale(1.08); }
+    100% { transform: rotate(8deg) scale(1); }
+  }
+}
+/* A tiny icon in a cream medallion, for use on forest (icons sit on cream only). */
+.g-mini-medal { flex: none; border-radius: 50%; background: var(--g-cream); padding: 2px; object-fit: contain; box-shadow: 0 0 0 1.5px var(--g-gold); }
+/* The one star divider on the home page, above "Why trust it". */
+.g-divider { width: 150px; height: auto; margin: -8px auto 18px; opacity: .9; }
+/* Star a store right from a deal list (Dec 27, 2026): starred stores lead the home page. */
+.g-group-head { align-items: center; }
+.g-star-mini { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 2px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%; }
+.g-star-mini:hover, .g-star-mini:focus-visible { background: rgba(217,172,79,.16); }
+.g-star-mini.is-on svg path { fill: var(--g-gold); }
+.g-star-hint { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: .88rem; color: var(--g-ink-2, #3c4a40); }
+/* Store-verified line on a store page (an approved claim in /admin/claims). */
+.g-verified { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: .9rem; color: inherit; }
+.g-verified img { flex: none; border-radius: 50%; background: var(--g-cream); padding: 2px; }
+/* Deal page: ask for alerts right after a deal (Dec 27, 2026). */
+.deal-ping { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--g-cream, #f4ead5); border: 1px solid rgba(16,41,28,.14); color: #14231a; }
+.deal-ping-h { margin: 0 0 10px; font-size: .93rem; line-height: 1.45; }
+.deal-ping-alt { margin: 10px 0 0; font-size: .85rem; }
+.deal-ping .push-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.deal-ping .push-city { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .9rem; }
+.deal-ping .push-city select { font: inherit; font-size: 16px; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(16,41,28,.25); background: #fff; color: inherit; }
+.deal-ping .push-msg { margin: 0; font-size: .9rem; flex-basis: 100%; }
+
+/* The Puff Price line (homepage, /puff-price), Dec 29, 2026: quiet, no card. */
+.g-pp { padding: 6px 0 34px; }
+.g-pp-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 32px; align-items: center; border-top: 1px solid rgba(217,172,79,.28); padding-top: 26px; }
+.g-pp .g-eyebrow { color: var(--g-gold-hi); }
+.g-pp-h { margin: 6px 0 4px; font-family: var(--font-gold-display), Georgia, serif; font-size: clamp(22px, 2.6vw, 28px); line-height: 1.1; font-weight: 700; color: var(--g-cream); }
+.g-pp-copy p { margin: 0; font-size: 15px; color: rgba(244,234,213,.8); }
+.g-pp-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.g-pp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.g-pp-k { font-size: 13px; font-weight: 600; color: rgba(244,234,213,.8); margin-right: 4px; }
+.g-pp-amt { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(217,172,79,.5); color: var(--g-cream); font-weight: 700; font-size: 14px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.g-pp-amt.on { background: var(--g-cream); color: var(--g-ink); border-color: var(--g-cream); }
+.g-pp-amt:hover { border-color: var(--g-gold-hi); }
+.g-pp-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--g-gold-hi); color: var(--g-ink); font-weight: 800; font-size: 15px; text-decoration: none; }
+.g-pp-go:hover { filter: brightness(1.05); }
+.g-pp-more { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13.5px; }
+.g-pp-more a { color: rgba(244,234,213,.85); text-decoration: underline; text-decoration-color: rgba(217,172,79,.6); text-underline-offset: 3px; }
+@media (max-width: 720px) { .g-pp-in { grid-template-columns: 1fr; } }
+/* On cream pages (/puff-price) the line sits on paper. */
+.g-page .g-pp .g-eyebrow, .gp-wrap .g-pp .g-eyebrow { color: var(--g-gold-ink); }
+.gp-wrap .g-pp { padding: 18px 0 8px; }
+.gp-wrap .g-pp-in { border-top-color: var(--g-line-ink); }
+.gp-wrap .g-pp-h { color: var(--g-ink); }
+.gp-wrap .g-pp-copy p, .gp-wrap .g-pp-k, .gp-wrap .g-pp-more a { color: var(--g-ink-2); }
+.gp-wrap .g-pp-amt { color: var(--g-ink); border-color: var(--g-line-ink); }
+.gp-wrap .g-pp-amt.on { background: var(--g-forest); color: var(--g-cream); border-color: var(--g-forest); }
+
+/* Dec 29, 2026: "Order on their menu" (app/components/OrderMenuLink.tsx). */
+.pp-order { display: inline-block; font-size: .8rem; font-weight: 700; color: #1F4A33; text-decoration: underline; text-underline-offset: 2px; }
+.pp-order:hover { color: #10291C; }
+
+/* Dec 29, 2026: the stacked Puff Price stub (budget rows): name on top, number below. */
+.g-otdtag-stub { flex-direction: column; text-align: center; }
+.g-otdtag-stub .g-otdtag-k { justify-content: center; padding: 4px 8px; font-size: 9px; }
+.g-otdtag-stub .g-otdtag-k::after { left: 3px; right: 3px; top: auto; bottom: -1px; border-right: 0; border-bottom: 1.5px dashed var(--g-gold); }
+.g-otdtag-stub .g-otdtag-v { justify-content: center; padding: 4px 8px 5px; }
+
+/* Round 8 (Dec 29, 2026): trust line and town chips in the home hero. */
+.g-hero-trust { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: rgba(244,234,213,.78); letter-spacing: .01em; }
+.g-hero-towns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.g-hero-towns-q { width: 100%; font-size: 14px; font-weight: 600; color: var(--g-cream); }

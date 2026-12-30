@@ -84,7 +84,7 @@ test("report pages check the link before reading any data, and stay noindex", ()
     const gate = src.indexOf('if (access !== "ok") return <LockedReport');
     assert.ok(gate > 0, `${f} gates on verifyStoreLink`);
     const body = src.slice(src.indexOf("export default async function"));
-    const firstFetch = body.search(/getRegionStores\(|fetch\(/);
+    const firstFetch = body.search(/getRegionStores\(|fetch\(|<MarketReportView/); // the view reads the data (Dec 29)
     assert.ok(body.indexOf('if (access !== "ok")') < firstFetch, `${f} reads data before the gate`);
     assert.match(src, /index: false, follow: false/);
     assert.match(src, /dynamic = "force-dynamic"/);

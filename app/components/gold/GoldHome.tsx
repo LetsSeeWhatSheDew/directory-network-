@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Leaf, CategoryArt, Grain } from "./Art";
+import { CategoryArt, Grain } from "./Art";
+import { DealGuyPitch, TipGal, Spot, CAST, hostOfDay } from "./Mascot";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
-import { HeroTicket, MiniTicket, Arrow, Check } from "./Kit";
+import { HeroTicket, MiniTicket, Arrow } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
+import PuffPriceBox from "./PuffPriceBox";
 import { pickDealOfTheDay, type LiveDeal } from "../../../lib/dealOfTheDay";
 import { NewTodayStyles, NewTodayCount, NewTag } from "./NewToday";
 import {
@@ -23,6 +25,7 @@ import {
 import { effectiveCategory } from "../../../lib/inferCategory";
 import { CENTRAL_IL_PUBLIC_CITIES } from "../../../lib/constants/regions";
 import { ctTime, ctDay, pickOpenFirst, type GoldHome as Data, type GoldDeal } from "../../../lib/home/goldData";
+import { preferRecent } from "../../../lib/dealFreshness";
 
 const CATS: { slug: string; label: string }[] = [
   { slug: "flower", label: "Flower" },
@@ -44,12 +47,17 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
   const mineWith = mine.filter((m) => m.deal);
   const mineWithout = mine.filter((m) => !m.deal);
   // Open stores first: the best deal at a store you can walk into right now.
-  const near = pickOpenFirst(data.pool, origin, data.open);
+  // Seen in the last two reads wins, as long as it doesn't send you farther away (round 13).
+  const nearAll = pickOpenFirst(data.pool, origin, data.open);
+  const recentPool = preferRecent(data.pool);
+  const nearRecent = recentPool === data.pool ? nearAll : pickOpenFirst(recentPool, origin, data.open);
+  const near = nearRecent && nearAll && nearRecent.scope === nearAll.scope ? nearRecent : nearAll;
   // No location: the hero is exactly today's Deal of the Day (same rules,
   // same tie rotation), so the two pages never name different "best" deals.
   const dotd = near?.scope === "region" ? pickDealOfTheDay(data.all as LiveDeal[]) : null;
   const pick = dotd?.status === "ok" ? { deal: dotd.pick, miles: null, scope: "region" as const } : near;
   const hero = (pick?.deal as GoldDeal) || null;
+  const host = hostOfDay();
   // With a GPS point, the row is literally the closest stores; otherwise the
   // biggest savings in town.
   const nearest = gps && origin?.lat != null && origin?.lng != null;
@@ -70,14 +78,28 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <h1 id="g-h1" className="g-display">
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
-            <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores · all of Central IL</div>
+            <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores with deals today · across Central IL</div>
+            {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else. */}
+            <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · You order and pay the store directly</p>
             <NewTodayCount deals={data.fresh} />
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">
                 {gwDays === 0 ? "Green Wednesday is today" : gwDays === 1 ? "Green Wednesday is tomorrow" : "Green Wednesday · Nov 25"} <Arrow />
               </Link>
             )}
+            <DealGuyPitch
+              who={host}
+              line={hero ? CAST[host].found(city || "Central Illinois", !!city && !!hero.city && hero.city !== city) : CAST[host].none}
+            />
             <GoldLocate serverCity={city} serverGps={gps} />
+            {!city && towns.length > 0 && (
+              <nav className="g-hero-towns" aria-label="Pick your town">
+                <span className="g-hero-towns-q">Where are you shopping today?</span>
+                {towns.map((t) => (
+                  <Link key={t.slug} className="g-town" href={`/city/${t.slug}`}>{t.name}</Link>
+                ))}
+              </nav>
+            )}
           </div>
           {hero ? (
             <NewTag isNew={fresh.has(hero.deal_id)}>
@@ -88,6 +110,8 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           )}
         </div>
       </section>
+
+      <PuffPriceBox town={city} />
 
       {mine.length > 0 && (
         <section className="g-sec" aria-labelledby="g-mine">
@@ -127,7 +151,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <div className="g-sec-head">
               <div>
                 <div className="g-eyebrow">{nearest ? "Nearest stores, best deal at each" : "Also worth the trip"}</div>
-                <h2 id="g-more" className="g-display">{nearest ? "Closest to you" : `More near ${city || "you"}`}</h2>
+                <h2 id="g-more" className="g-display">{nearest ? "Closest to you" : city ? `More near ${city}` : "More across Central Illinois"}</h2>
               </div>
               <Link className="g-more" href="/deals">All {data.total}</Link>
             </div>
@@ -138,6 +162,12 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
                 </NewTag>
               ))}
             </div>
+            {mine.length === 0 && (
+              <p className="g-star-hint">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5 6.6 19.4l1.2-5.9L3.4 9.4l6-.7L12 3.2Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+                Got a regular store? Tap its star on any deal list and it shows up first here. Saved on this phone, no account.
+              </p>
+            )}
           </div>
         </section>
       )}
@@ -188,11 +218,11 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
       <section className="g-sec" aria-labelledby="g-alert">
         <div className="g-wrap">
           <div className="g-alert">
-            <Leaf tone="ghost" className="g-alert-leaf" />
             <div>
-              <div className="g-eyebrow">Free. Email only.</div>
+              <TipGal compact tip="Psst. I'll send you the good ones." />
+              <div className="g-eyebrow">Free. No account.</div>
               <h2 id="g-alert" className="g-display">Your town&rsquo;s best deals, <span className="g-italic g-gold-text">every Monday.</span></h2>
-              <p>One email a week. Unsubscribe in one tap.</p>
+              <p>One email a week. Unsubscribe in one tap. Rather a ping on your phone? <Link href="/alerts">Turn on phone alerts</Link>.</p>
             </div>
             <GoldSignup defaultCity={city} />
           </div>
@@ -201,6 +231,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
 
       <section className="g-sec g-sec-paper" aria-labelledby="g-trust">
         <div className="g-wrap">
+          <Spot name="divider" size={150} className="g-divider" />
           <div className="g-sec-head">
             <div>
               <div className="g-eyebrow">Why trust it</div>
@@ -210,15 +241,15 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           </div>
           <div className="g-trust">
             <div className="g-trust-item">
-              <Check />
-              <div><b>The stores&rsquo; own sites</b><span>Every deal is read off the dispensary&rsquo;s website or menu. Never Leafly or Weedmaps.</span></div>
+              <Spot name="glass" size={52} />
+              <div><b>Straight from the stores</b><span>Every deal is on the store&apos;s own website or menu: we read it there, or the store sends it and we check it there first. Never Leafly or Weedmaps.</span></div>
             </div>
             <div className="g-trust-item">
-              <Check />
-              <div><b>Checked every morning</b><span>Last check {ctDay(data.lastSeen) || "today"}{ctTime(data.lastSeen) ? ` at ${ctTime(data.lastSeen)}` : ""}. Old deals drop off on their own.</span></div>
+              <Spot name="clipboard" size={52} />
+              <div><b>Checked daily</b><span>Last check {ctDay(data.lastSeen) || "today"}{ctTime(data.lastSeen) ? ` at ${ctTime(data.lastSeen)}` : ""}. Old deals drop off on their own.</span></div>
             </div>
             <div className="g-trust-item">
-              <Check />
+              <Spot name="shield" size={52} />
               <div><b>Nobody pays to rank</b><span>The biggest saving near you goes first. Stores can&rsquo;t buy a spot.</span></div>
             </div>
           </div>

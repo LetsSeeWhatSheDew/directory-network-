@@ -39,7 +39,7 @@ import {
 } from "@/lib/dealWatch";
 import { renderDigestEmail, alertsFrom, type DigestDeal, type DigestSection } from "@/lib/dealAlertEmail";
 import { effectiveCategory } from "@/lib/inferCategory";
-import { otdFor, usd } from "@/lib/otd";
+import { otdParts } from "@/lib/otd";
 import { saveLabel, cleanDealTitle } from "@/lib/exhale";
 import { displayCity } from "@/lib/cityNormalize";
 import { isInCentralIL } from "@/lib/visibility";
@@ -130,14 +130,15 @@ function matches(w: WatchRow, d: LiveDeal): boolean {
 function toDigest(d: LiveDeal): DigestDeal {
   const title = cleanDealTitle(d.deal_title) || "New deal";
   const city = displayCity(d);
-  const o = otdFor({ deal_title: title, category: d.category, city, discount_unit: d.discount_unit, discount_type: d.discount_type, listing_slug: d.listing_slug || d.slug });
+  // The Out-the-Door Price, same words as the site's tag (Dec 27, 2026): priced deals and percent deals.
+  const o = otdParts({ deal_title: title, category: d.category, city, discount_unit: d.discount_unit, discount_type: d.discount_type, discount_value: d.discount_value, listing_slug: d.listing_slug || d.slug });
   return {
     id: d.deal_id,
     title,
     store: String(d.name || d.slug || d.listing_slug || "Dispensary").replace(/^nuera\b/i, "nuEra"),
     city,
     save: saveLabel({ deal_title: title, discount_value: d.discount_value, discount_unit: d.discount_unit, discount_type: d.discount_type }),
-    otd: o ? `About ${usd(o.total)} out the door${o.each ? ` · ${usd(o.each)} each` : ""}` : null,
+    otd: o ? `Your Puff Price: ${o.value}${o.note === "tax in" ? ", tax in" : ` · ${o.note}`}` : null,
     href: `${brand.url}/deal/${d.deal_id}?utm_source=alert&utm_medium=email&utm_campaign=deal-watch`,
   };
 }

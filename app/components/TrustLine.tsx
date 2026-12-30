@@ -26,7 +26,7 @@ export default function TrustLine({
       }}
     >
       <span className="pp-breathe-dot" aria-hidden="true" style={{ width: 7, height: 7, marginRight: 7, verticalAlign: "1px" }} />
-      Checked on each store&apos;s own site · No store pays to rank
+      Read from the stores&apos; own sites · No store pays to rank
       {updatedLabel ? ` · ${updatedLabel}` : ""} ·{" "}
       <Link href="/how-we-rank" style={{ color: link, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>
         How we rank

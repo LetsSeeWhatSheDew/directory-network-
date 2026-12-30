@@ -73,7 +73,7 @@ export default function FeedbackWidget({
     return (
       <p className="fbw fbw-done" role="status">
         {mode === "deal" && reason && reason !== "confirmed"
-          ? "Thanks for the heads-up. We re-check the store's own site every morning."
+          ? "Thanks for the heads-up. We re-check the store's own site daily."
           : "Thanks — that helps keep every price honest."}
       </p>
     );

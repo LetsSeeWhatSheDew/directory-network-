@@ -8,7 +8,7 @@ import { Band, HeroTicket, StoreDeals } from "../../components/gold/Kit";
 import { getOpenBySlug, pickOpenFirst } from "../../../lib/home/goldData";
 import { CategoryArt } from "../../components/gold/Art";
 import { amountOf, saveLabel, cleanDealTitle, directionsHref, EXHALE_LINES, nearestExhale, milesLabel } from "../../../lib/exhale";
-import EmptyBreath from "../../components/EmptyBreath";
+import { CastPortrait } from "../../components/gold/Mascot";
 import OtdLine from "../../components/OtdLine";
 import { effectiveCategory } from "../../../lib/inferCategory";
 import { redirect } from "next/navigation";
@@ -25,6 +25,7 @@ import { brand } from "../../../lib/brand";
 import { getNewDealTimes } from "../../../lib/newDeals";
 import { citySlug } from "../../../lib/cityProfiles";
 import { CENTRAL_IL_PUBLIC_CITY_SLUGS } from "../../../lib/constants/regions";
+import { withMenuTotals } from "../../../lib/menuDealTotals";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://hnbjufmtmrhexmdrfubw.supabase.co';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300';
@@ -133,7 +134,7 @@ async function getDeals(category: string, city?: string | null) {
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
-        cache: "no-store",
+        next: { revalidate: 900, tags: ["deals"] },
       }
     );
 
@@ -183,7 +184,7 @@ async function getDeals(category: string, city?: string | null) {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
-      cache: "no-store",
+      next: { revalidate: 900, tags: ["deals"] },
     }
   );
 
@@ -323,7 +324,7 @@ export async function generateMetadata({
   const description = city
     ? `Browse today's best dispensary deals in ${city}, Illinois. Save money on cannabis with live offers.`
     : category === "all"
-      ? "Every active dispensary deal in Central Illinois, biggest everyday savings first. Checked on each store's own site every morning."
+      ? "Every active dispensary deal in Central Illinois, biggest everyday savings first. Read from the stores' own sites daily."
       : `Find the cheapest ${label.toLowerCase()} deals at Central Illinois dispensaries right now. Real prices, real savings.`;
   // Canonical never carries ?city= (Search Console, Oct 29-Nov 25, 2026:
   // /deals/all?city=Peoria, /deals/flower?city=Peoria etc. were indexed as
@@ -357,7 +358,9 @@ export async function generateMetadata({
   };
 }
 
-export const dynamic = "force-dynamic"; // Force SSR, never cache
+// Dec 27, 2026 (Vercel CPU): not force-dynamic any more. force-dynamic also
+// turned off the cache on every data read below. The page still renders per visit
+// (it reads ?city= and the location cookie); the deal list is cached 15 min.
 
 function buildItemListSchema(deals: Deal[], categoryLabel: string, category: string) {
   // Plain list items, not Product: most deals are "% off" with no single
@@ -414,6 +417,13 @@ function buildBreadcrumbSchema(categoryLabel: string, category: string) {
 }
 
 const VALID_CATEGORIES = new Set(["flower", "edibles", "vapes", "concentrate", "all"]);
+const CATEGORY_ALIASES: Record<string, string> = {
+  concentrates: "concentrate", dabs: "concentrate", dab: "concentrate", wax: "concentrate", "dabs-wax": "concentrate", "dabs-and-wax": "concentrate", extracts: "concentrate", rosin: "concentrate", "live-resin": "concentrate",
+  vape: "vapes", carts: "vapes", cart: "vapes", cartridges: "vapes", cartridge: "vapes", "vape-carts": "vapes",
+  edible: "edibles", gummies: "edibles", gummy: "edibles",
+  bud: "flower", flowers: "flower", eighths: "flower", eighth: "flower",
+  deals: "all", everything: "all",
+};
 
 export default async function DealsPage({
   params,
@@ -431,6 +441,14 @@ export default async function DealsPage({
   // city name as a city filter instead, and redirect to /deals/all?city=X.
   // Heuristic: alphabetic + hyphens + short (<= 40 chars), not a recognized
   // category slug.
+  // Dec 29, 2026: near-miss category words ("concentrates", "dabs", "vape")
+  // were read as a town ("No deals within 15 miles of Concentrates, IL").
+  // Send them to the real category first; only then try the town guess.
+  const alias = CATEGORY_ALIASES[category.toLowerCase()];
+  if (alias) {
+    const c = Array.isArray(sp?.city) ? sp.city[0] : sp?.city;
+    redirect(`/deals/${alias}${c ? `?city=${encodeURIComponent(c)}` : ""}`);
+  }
   if (!VALID_CATEGORIES.has(category)) {
     const looksLikeCity =
       category.length <= 40 && /^[a-z][a-z-]*$/i.test(category);
@@ -447,7 +465,7 @@ export default async function DealsPage({
   const city = cityFromUrl || (cookieLoc?.city ? toCityCase(cookieLoc.city) : null);
 
   const [{ deals: rawDeals, source }, firstSeen] = await Promise.all([getDeals(category, city), getNewDealTimes()]);
-  const deals = dedupeDeals(filterExpired(rawDeals));
+  const deals = await withMenuTotals(dedupeDeals(filterExpired(rawDeals)));
   const slugs = Array.from(
     new Set(
       deals
@@ -551,7 +569,7 @@ export default async function DealsPage({
               miles={topPick && topPick.deal === topDeal ? topPick.miles : null}
               scope={topScope as "near" | "widened" | "region"}
               status={openBySlug[(topDeal.slug || topDeal.listing_slug) as string] || null}
-              label={topScope === "region" ? `Best everyday ${category === "all" ? "deal" : categoryLabel.toLowerCase() + " deal"} · Central IL` : `Best everyday ${category === "all" ? "deal" : categoryLabel.toLowerCase() + " deal"} near ${city}`}
+              label={topScope === "region" ? `Today's top ${category === "all" ? "pick" : categoryLabel.toLowerCase() + " pick"} · Central IL` : `Today's top ${category === "all" ? "pick" : categoryLabel.toLowerCase() + " pick"} near ${city}`}
             />
           ) : undefined
         }
@@ -597,21 +615,24 @@ export default async function DealsPage({
                 </p>
               )}
               <p className="g-note">
-                Checked on each store&apos;s own site. No store pays to rank. <Link href="/how-we-rank">How we rank</Link> ·{" "}
+                Read from the stores&apos; own sites. No store pays to rank. <Link href="/how-we-rank">How we rank</Link> ·{" "}
                 <Link href="/deals/submit">Submit your deal</Link>
               </p>
             </div>
           ) : (
-            <div className="g-block">
+            <div className="g-block g-empty">
+              <CastPortrait who="dot" size={88} />
+              <div>
               <p className="g-answer">
                 {noLocalMatches
                   ? `No ${categoryLabel.toLowerCase()} deals within 15 miles of ${city} right now. A wider look usually turns one up.`
-                  : `No ${categoryLabel.toLowerCase()} deals posted on a store's own site right now. Stores post overnight; we check every morning.`}
+                  : `No ${categoryLabel.toLowerCase()} deals posted on a store's own site right now. Stores post overnight; we check daily.`}
               </p>
               <div className="g-near" style={{ marginTop: 12 }}>
                 {noLocalMatches && <Link href={`/deals/${category}`}>See all Central IL deals</Link>}
                 {category !== "all" && !noLocalMatches && <Link href="/deals/all">See every deal today</Link>}
                 <Link href="/alerts">Get free alerts</Link>
+              </div>
               </div>
             </div>
           )}

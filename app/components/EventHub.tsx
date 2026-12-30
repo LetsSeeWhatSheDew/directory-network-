@@ -96,7 +96,7 @@ export default async function EventHub({ ev, extraFaqs = [] }: { ev: SaleEvent; 
         <>
           {past ? <>{ev.name} was <b>{ev.dateLabel}</b>. The next one is <b>{nextLabel}</b>.</> : <>{ev.name} is <b>{ev.dateLabel}</b>. {ev.what}</>}{" "}
           {isDay
-            ? "Here's every live deal from the stores' own sites, biggest saving first. We re-check them every morning."
+            ? "Here's every live deal from the stores' own sites, biggest saving first. We re-check them daily."
             : past
             ? "Until then, here are today's best deals from the stores' own sites."
             : "This page is ready and waiting. That morning it fills with every deal we find, so you won't have to open twenty tabs."}
@@ -138,7 +138,7 @@ export default async function EventHub({ ev, extraFaqs = [] }: { ev: SaleEvent; 
 
       <h2 className="gp-h2">How we&apos;ll track the day</h2>
       <ol className="ev-steps">
-        <li>That morning we read every Central Illinois dispensary&apos;s own website and official posts. Never Weedmaps, Leafly or other aggregators.</li>
+        <li>That morning we read every Central Illinois dispensary&apos;s own website and online menu. Never Weedmaps, Leafly or other aggregators.</li>
         <li>Every deal goes on this page, biggest everyday saving first. First-time, &ldquo;up to&rdquo; and buy-several deals are listed, just not on top.</li>
         <li>Where a store posts a price, we add Illinois and local tax so you see what it costs at the register.</li>
         <li>No store can pay for a spot, and no store can take more than {STORE_CAP.cityList} rows. <Link href="/how-we-rank">How we rank</Link>.</li>

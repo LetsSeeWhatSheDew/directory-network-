@@ -12,7 +12,7 @@ export const revalidate = 600;
 export const metadata: Metadata = {
   title: "Ways to Buy Cannabis in Central Illinois — Drive-Thru, Medical, Order Ahead",
   description:
-    "Every Central Illinois dispensary side by side: who has drive-thru, who sells medical, who lets you order ahead or pick up curbside, and who's open latest tonight. Checked on each store's own site.",
+    "Every Central Illinois dispensary side by side: who has drive-thru, who sells medical, who lets you order ahead or pick up curbside, and who's open latest tonight. Read from the stores' own sites.",
   alternates: { canonical: `${brand.url}/ways-to-buy` },
 };
 

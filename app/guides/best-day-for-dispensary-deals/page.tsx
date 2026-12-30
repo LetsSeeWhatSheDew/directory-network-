@@ -154,7 +154,7 @@ export default async function BestDayPage() {
 
       <h2 className="gp-h2">Deals live by weekday</h2>
       <p className="gp-p">
-        Every morning we count the deals live across Central Illinois. Here is the average by weekday since {fmtDay(DAILY_LOG_START)} ({loggedDays.length} day{loggedDays.length === 1 ? "" : "s"} logged).
+        Every day we count the deals live across Central Illinois. Here is the average by weekday since {fmtDay(DAILY_LOG_START)} ({loggedDays.length} day{loggedDays.length === 1 ? "" : "s"} logged).
         {!comparable && ` We only compare weekdays once each one has at least ${MIN_DAYS_PER_WEEKDAY} logged days, around ${fmtDay(readyDate)}.`}
       </p>
       <div className="gp-table-wrap">
@@ -176,7 +176,7 @@ export default async function BestDayPage() {
 
       <h2 className="gp-h2">How to get the best price any day</h2>
       <ul className="gp-ul">
-        <li>Check <Link href="/out-the-door">out-the-door prices</Link>. Illinois taxes add a lot at the register, and a smaller discount in a lower-tax town can win.</li>
+        <li>Check <Link href="/puff-price">your Puff Price</Link>. Illinois taxes add a lot at the register, and a smaller discount in a lower-tax town can win.</li>
         <li>Ask about <Link href="/guides/dispensary-first-time-discounts-central-illinois">first-time, veteran and senior discounts</Link>. They often beat the posted deal.</li>
         <li>Medical card holders pay far less tax. See <Link href="/guides/illinois-medical-cannabis-card-2026">whether a card is worth it</Link>.</li>
         <li>Mark the big <Link href="/sale-days">sale days</Link> on your calendar: New Year&apos;s, 4/20, 7/10 and Green Wednesday, the day before Thanksgiving.</li>

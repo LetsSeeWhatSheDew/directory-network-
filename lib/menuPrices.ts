@@ -20,7 +20,9 @@
 // page shows an honest empty state.
 // =============================================================================
 
+import { unstable_cache } from "next/cache";
 import { cityCenter, milesBetween } from "./cityProfiles";
+import { menuOtd } from "./otd";
 import { CENTRAL_IL_CITIES } from "./constants/regions";
 
 export type RefUnit = "eighth" | "cart_1g" | "gummies_100mg";
@@ -61,7 +63,7 @@ export const REF_DEF: Record<
     thcTier: "non_infused_gt_35",
     taxTier: "concentrate",
     band: [10, 80],
-    taxNote: "taxed as a concentrate (25% state excise); disposables and pods are left out",
+    taxNote: "taxed at the 25% state excise tier for over 35% THC; carts the menu lists at 35% or under are left out, and a cart with no THC listed is assumed over 35%; disposables and pods are left out",
   },
   gummies_100mg: {
     label: "100mg of gummies",
@@ -80,7 +82,7 @@ export const REF_DEF: Record<
 export const RUNG_LABEL = "Same size, any brand — lowest price per store";
 
 /** How long a store's latest menu read counts as "today". The reader runs
- *  twice a day; 36h tolerates one missed run, never shows last week. */
+ *  several times a day; 36h tolerates one missed run, never shows last week. */
 export const MENU_FRESH_HOURS = 36;
 
 /** Stores within this many miles of a city count as "near" it. */
@@ -122,7 +124,8 @@ type MenuRow = {
   is_on_sale: boolean | null;
   price_pretax: number | null;
   price_out_the_door: number | null;
-  raw_payload: { puffprice_ref?: string; listing_slug?: string; source_url?: string } | null;
+  thc_pct?: number | null;
+  raw_payload: { puffprice_ref?: string; listing_slug?: string; source_url?: string; platform?: string; platform_product_id?: string } | null;
 };
 
 type ListingRow = { slug: string; name: string | null; city: string | null; lat?: number | null; lng?: number | null };
@@ -145,7 +148,18 @@ export type CheapestItem = {
   milesFrom?: number;        // set when scoped to a city or an origin point
   lat?: number | null;       // the store's own point, when the listing has one
   lng?: number | null;
+  /** The menu's THC % (carts/flower). null = the menu lists none; undefined = not read. */
+  thcPct?: number | null;
+  /** The store's menu system (dutchie, jane, treez...) and its id for the product. */
+  platform?: string | null;
+  productId?: string | null;
 };
+
+/** Dec 29, 2026: a cart whose menu lists no THC is taxed as over 35% (25%); say so on the row. */
+export function thcAssumed(it: Pick<CheapestItem, "ref" | "thcPct">): boolean {
+  return it.ref === "cart_1g" && it.thcPct === null;
+}
+export const THC_ASSUMED_LABEL = "THC not listed: taxed as over 35%";
 
 export type CheapestBoard = {
   byRef: Record<RefUnit, CheapestItem[]>; // one row per store, cheapest first
@@ -175,13 +189,17 @@ type SlimRow = Omit<MenuRow, "raw_payload" | "dispensary_id" | "raw_sale_price">
   slug: string | null;
   ref: string | null;
   src: string | null;
+  plat?: string | null;
+  pid?: string | null;
 };
 
 const ROW_SELECT =
-  `select=snapshot_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,is_on_sale,price_pretax,price_out_the_door,` +
-  `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url` +
+  `select=snapshot_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,is_on_sale,price_pretax,price_out_the_door,thc_pct,` +
+  `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url,plat:raw_payload->>platform,pid:raw_payload->>platform_product_id` +
   `&raw_payload->>puffprice_ref=in.(${REF_UNITS.join(",")})` +
   `&price_out_the_door=not.is.null`;
+// The slow fallback view may not carry thc_pct: read it without.
+const VIEW_SELECT = ROW_SELECT.replace("price_out_the_door,thc_pct,", "price_out_the_door,");
 const ROW_ORDER = `&order=snapshot_id.asc,raw_name.asc,raw_weight.asc,price_out_the_door.asc`;
 
 function freshSince(): string {
@@ -197,11 +215,15 @@ function freshSince(): string {
  * snapshot_id) index: ~0.1 s instead of a timeout. Same rows the page used:
  * the board only ever kept each store's newest snapshot.
  */
-async function readRowsBySnapshot(key: string, strict = false): Promise<MenuRow[] | null> {
+async function readRowsBySnapshot(key: string, strict = false, until?: Date): Promise<MenuRow[] | null> {
   try {
+    // With `until`, the window is the 36 hours before that moment (a past read).
+    const from = until ? new Date(until.getTime() - MENU_FRESH_HOURS * HOUR).toISOString() : freshSince();
     const r = await fetch(
       `${SUPABASE_URL}/rest/v1/menu_snapshots?select=id,dispensary_id,scraped_at&status=eq.ok` +
-        `&scraped_at=gte.${encodeURIComponent(freshSince())}&order=scraped_at.desc&limit=1000`,
+        `&scraped_at=gte.${encodeURIComponent(from)}` +
+        (until ? `&scraped_at=lte.${encodeURIComponent(until.toISOString())}` : "") +
+        `&order=scraped_at.desc&limit=1000`,
       { headers: { apikey: key, Authorization: `Bearer ${key}` }, next: { revalidate: 900, tags: ["menu-prices"] } }
     );
     if (!r.ok) return null;
@@ -225,7 +247,7 @@ async function readRowsBySnapshot(key: string, strict = false): Promise<MenuRow[
 /** The view path: anon can read it, but it times out at today's table size. */
 async function readRows(key: string, strict = false): Promise<MenuRow[] | null> {
   const base =
-    `${SUPABASE_URL}/rest/v1/latest_menu_items?${ROW_SELECT}` +
+    `${SUPABASE_URL}/rest/v1/latest_menu_items?${VIEW_SELECT}` +
     `&scraped_at=gte.${encodeURIComponent(freshSince())}` +
     ROW_ORDER;
   return readPaged(base, key, strict);
@@ -252,7 +274,7 @@ async function readPaged(base: string, key: string, strict = false): Promise<Men
     ...s,
     dispensary_id: "",
     raw_sale_price: null,
-    raw_payload: { listing_slug: s.slug || undefined, puffprice_ref: s.ref || undefined, source_url: s.src || undefined },
+    raw_payload: { listing_slug: s.slug || undefined, puffprice_ref: s.ref || undefined, source_url: s.src || undefined, platform: s.plat || undefined, platform_product_id: s.pid || undefined },
   });
   try {
     const first = await page(0, true);
@@ -293,17 +315,22 @@ async function readListings(slugs: string[]): Promise<ListingRow[]> {
   }
 }
 
+/** One store's cheapest item per reference unit, before any distance filter. */
+export type StoreBest = Omit<CheapestItem, "milesFrom">;
+
 /**
- * Lowest out-the-door price per store for each reference unit, from each
- * store's most recent menu read (within MENU_FRESH_HOURS). With `nearCity`,
- * only stores within NEAR_MILES of that city are included.
+ * The heavy part of the board: read every fresh menu row (thousands, several
+ * pages), keep each store's newest snapshot, and pick the lowest out-the-door
+ * price per (unit, store). The answer is small (stores x 3 units) and the same
+ * for every visitor, so it is cached for 15 minutes (tag "menu-prices"); the
+ * per-visitor distance filter in getCheapestBoard is cheap. Dec 27, 2026: the
+ * home page ran the full read on every visit and pushed the Vercel Hobby
+ * account past its Fluid Active CPU limit (site paused Dec 19).
  */
-export async function getCheapestBoard(
-  opts: { nearCity?: string; origin?: { lat: number; lng: number } | null; strict?: boolean } = {}
-): Promise<CheapestBoard> {
-  let rows = SERVICE ? await readRowsBySnapshot(SERVICE, opts.strict) : null;
-  if (rows === null || rows.length === 0) rows = await readRows(ANON, opts.strict);
-  if (!rows || rows.length === 0) return EMPTY;
+async function computeStoreBests(strict = false, until?: Date): Promise<StoreBest[]> {
+  let rows = SERVICE ? await readRowsBySnapshot(SERVICE, strict, until) : null;
+  if (!until && (rows === null || rows.length === 0)) rows = await readRows(ANON, strict);
+  if (!rows || rows.length === 0) return [];
 
   // Only each store's newest snapshot: an item missing from the latest read
   // is sold out or delisted, and latest_menu_items would otherwise keep
@@ -318,16 +345,7 @@ export async function getCheapestBoard(
   const listings = await readListings([...newestSnap.keys()]);
   const listingBySlug = new Map(listings.map((l) => [l.slug, l]));
 
-  // With `origin` (a phone's GPS point or a city center), distance runs from
-  // that point to the store's own lat/lng (city center when the store has
-  // none): the same points lib/exhale.ts milesTo uses for deals, so a store
-  // shows the same miles everywhere on a page. Without it, `nearCity` keeps
-  // the older city-center-to-city-center filter the /cheapest pages use.
-  const origin = opts.origin ?? null;
-  const center = origin ? null : opts.nearCity ? cityCenter(opts.nearCity) : null;
-  if (!origin && opts.nearCity && !center) return EMPTY;
-
-  const best = new Map<string, CheapestItem>(); // `${ref}|${slug}`
+  const best = new Map<string, StoreBest>(); // `${ref}|${slug}`
   for (const r of rows) {
     const slug = r.raw_payload?.listing_slug;
     const ref = r.raw_payload?.puffprice_ref as RefUnit | undefined;
@@ -335,26 +353,15 @@ export async function getCheapestBoard(
     if (newestSnap.get(slug)?.id !== r.snapshot_id) continue;
     const l = listingBySlug.get(slug);
     if (!l || !l.name || !l.city) continue; // not a live PuffPrice store
+    // Dec 29, 2026: a cart listed at 35% THC or under is taxed at 10%, not 25%.
+    if (ref === "cart_1g" && r.thc_pct != null && Number(r.thc_pct) <= 35) continue;
     const pretax = Number(r.price_pretax);
-    const otd = Number(r.price_out_the_door);
+    // Refigured from the shelf price with today's tax rule (lib/otd menuOtd).
+    const otd = menuOtd(pretax, REF_DEF[ref].taxTier, l.city, slug, Number(r.price_out_the_door)) ?? NaN;
     const regular = Number(r.raw_price);
     const [lo, hi] = REF_DEF[ref].band;
     if (!(pretax >= lo && pretax <= hi) || !(otd > pretax) || !(regular >= pretax)) continue; // belt and braces
-    let milesFrom: number | undefined;
-    if (origin) {
-      const p = l.lat != null && l.lng != null && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))
-        ? { lat: Number(l.lat), lng: Number(l.lng) }
-        : cityCenter(citySlugOf(l.city));
-      if (!p) continue;
-      milesFrom = Math.round(milesBetween(origin, p) * 10) / 10;
-      if (milesFrom > NEAR_MILES) continue;
-    } else if (center) {
-      const c = cityCenter(citySlugOf(l.city));
-      if (!c) continue;
-      milesFrom = Math.round(milesBetween(center, c) * 10) / 10;
-      if (milesFrom > NEAR_MILES) continue;
-    }
-    const item: CheapestItem = {
+    const item: StoreBest = {
       ref,
       listingSlug: slug,
       storeName: l.name,
@@ -369,7 +376,9 @@ export async function getCheapestBoard(
       onSale: !!r.is_on_sale && pretax < regular,
       checkedAt: r.scraped_at,
       sourceUrl: r.raw_payload?.source_url || null,
-      milesFrom,
+      thcPct: r.thc_pct === undefined ? undefined : r.thc_pct == null ? null : Number(r.thc_pct),
+      platform: r.raw_payload?.platform || null,
+      productId: r.raw_payload?.platform_product_id || null,
       lat: l.lat != null && Number.isFinite(Number(l.lat)) ? Number(l.lat) : null,
       lng: l.lng != null && Number.isFinite(Number(l.lng)) ? Number(l.lng) : null,
     };
@@ -377,11 +386,81 @@ export async function getCheapestBoard(
     const cur = best.get(k);
     if (!cur || item.otd < cur.otd) best.set(k, item);
   }
+  return [...best.values()];
+}
+
+// The shared, cached copy. `strict` reads (the monthly Price Check freeze)
+// skip it and always read fresh. An empty answer (a failed read) is not kept
+// for 15 minutes: it is re-read on the next request.
+const cachedStoreBests = unstable_cache(
+  async () => {
+    const out = await computeStoreBests(false);
+    if (out.length === 0) throw new Error("menu read empty");
+    return out;
+  },
+  ["menu-store-bests-v1"],
+  { revalidate: 900, tags: ["menu-prices"] }
+);
+
+/** Each store's cheapest eighth / cart / gummies as its menu read in the 36
+ *  hours before `until` (e.g. a week ago). Service key only; [] if none. */
+export async function getStoreBestsAt(until: Date): Promise<StoreBest[]> {
+  try {
+    return await computeStoreBests(false, until);
+  } catch {
+    return [];
+  }
+}
+
+async function getStoreBests(strict = false): Promise<StoreBest[]> {
+  if (strict) return computeStoreBests(true);
+  try {
+    return await cachedStoreBests();
+  } catch {
+    return computeStoreBests(false);
+  }
+}
+
+/**
+ * Lowest out-the-door price per store for each reference unit, from each
+ * store's most recent menu read (within MENU_FRESH_HOURS). With `nearCity`,
+ * only stores within NEAR_MILES of that city are included.
+ */
+export async function getCheapestBoard(
+  opts: { nearCity?: string; origin?: { lat: number; lng: number } | null; strict?: boolean } = {}
+): Promise<CheapestBoard> {
+  const bests = await getStoreBests(opts.strict);
+  if (bests.length === 0) return EMPTY;
+
+  // With `origin` (a phone's GPS point or a city center), distance runs from
+  // that point to the store's own lat/lng (city center when the store has
+  // none): the same points lib/exhale.ts milesTo uses for deals, so a store
+  // shows the same miles everywhere on a page. Without it, `nearCity` keeps
+  // the older city-center-to-city-center filter the /cheapest pages use.
+  const origin = opts.origin ?? null;
+  const center = origin ? null : opts.nearCity ? cityCenter(opts.nearCity) : null;
+  if (!origin && opts.nearCity && !center) return EMPTY;
+
+  const all: CheapestItem[] = [];
+  for (const b of bests) {
+    let milesFrom: number | undefined;
+    if (origin) {
+      const p = b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : cityCenter(b.citySlug);
+      if (!p) continue;
+      milesFrom = Math.round(milesBetween(origin, p) * 10) / 10;
+      if (milesFrom > NEAR_MILES) continue;
+    } else if (center) {
+      const c = cityCenter(b.citySlug);
+      if (!c) continue;
+      milesFrom = Math.round(milesBetween(center, c) * 10) / 10;
+      if (milesFrom > NEAR_MILES) continue;
+    }
+    all.push({ ...b, milesFrom });
+  }
 
   const byRef = { eighth: [], cart_1g: [], gummies_100mg: [] } as Record<RefUnit, CheapestItem[]>;
-  for (const it of best.values()) byRef[it.ref].push(it);
+  for (const it of all) byRef[it.ref].push(it);
   for (const k of REF_UNITS) byRef[k].sort((a, b) => a.otd - b.otd || a.storeName.localeCompare(b.storeName));
-  const all = [...best.values()];
   const storeSet = new Set(all.map((i) => i.listingSlug));
   const times = all.map((i) => i.checkedAt).sort();
   return { byRef, stores: storeSet.size, newest: times[times.length - 1] || null, oldest: times[0] || null };

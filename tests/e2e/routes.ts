@@ -29,7 +29,9 @@ export const isDynamic = (route: string) => route.includes("[");
  *  Answer routes list a well-covered city, a thin one and a city with no
  *  store of its own, so empty states get rendered too. */
 export const DYNAMIC_SAMPLES: Record<string, string[]> = {
+  "/admin/brands/[id]": ["/admin/brands/cresco"],
   "/brand/[slug]": ["/brand/cresco"],
+  "/for-brands/[id]": ["/for-brands/cresco"],
   "/cannabis/missouri/[slug]": ["/cannabis/missouri/st-louis"],
   "/city/[city]": ["/city/peoria", "/city/springfield"],
   "/claim/[slug]": ["/claim/noxx-east-peoria"],

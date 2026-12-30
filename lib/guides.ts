@@ -43,7 +43,7 @@ export const EXISTING_GUIDES: { href: string; title: string; blurb: string }[] =
   { href: "/cannabis/illinois/first-time-guide", title: "First time at a dispensary", blurb: "What to bring and what to expect at the counter." },
   { href: "/cannabis/illinois/laws", title: "Illinois cannabis laws", blurb: "Age, possession limits, where you can use it, what changed in 2026." },
   { href: "/illinois-cannabis-tax", title: "Illinois cannabis tax explained", blurb: "Why the shelf price isn't the price." },
-  { href: "/illinois-cannabis-tax-calculator", title: "Tax calculator", blurb: "Your out-the-door price by city and product." },
+  { href: "/illinois-cannabis-tax-calculator", title: "Tax calculator", blurb: "Your Puff Price by city and product." },
   { href: "/illinois-medical-card-calculator", title: "Medical card calculator", blurb: "A year of tax, adult-use vs medical, minus the card fee." },
   { href: "/cheapest", title: "Cheapest eighth, cart and gummies today", blurb: "Lowest menu price per store, tax included, from each store's own menu." },
   { href: "/out-the-door", title: "Out-the-door prices", blurb: "Today's deals with tax already added." },

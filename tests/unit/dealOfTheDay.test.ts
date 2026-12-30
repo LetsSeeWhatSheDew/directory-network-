@@ -92,3 +92,18 @@ test("honest empty states", () => {
   assert.equal(none.status, "none");
   assert.equal(none.status === "none" && none.live, 1);
 });
+
+// Round 13 (Dec 29, 2026): the top pick must have been seen in the last two reads (9 h) when any deal was.
+test("a deal seen in the last two reads beats a bigger one last seen a day ago", () => {
+  const r = pickDealOfTheDay(
+    [deal({ slug: "old", discount_value: 40, verified_at: new Date(NOW - 26 * 3600_000).toISOString() }), deal({ slug: "new", discount_value: 25 })],
+    { now: NOW, day: "2026-09-27" }
+  );
+  assert.equal(r.status === "ok" && r.pick.slug, "new");
+  assert.equal(r.status === "ok" && r.eligible, 2);
+});
+
+test("when nothing was seen in the last two reads, the 7-day rule still gives a pick", () => {
+  const r = pickDealOfTheDay([deal({ slug: "old", discount_value: 40, verified_at: new Date(NOW - 26 * 3600_000).toISOString() })], { now: NOW, day: "2026-09-27" });
+  assert.equal(r.status === "ok" && r.pick.slug, "old");
+});

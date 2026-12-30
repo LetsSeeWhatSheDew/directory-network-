@@ -33,6 +33,11 @@
 //            reader opens the store's Flower / Vapes / Edibles pages (links
 //            found on the store page, never guessed) and reads each product
 //            card on its own, line by line. Up to 4 page loads per store.
+//   cresco   Cresco Labs' ordering app (sunnyside.shop, cloud9dispensaries.shop):
+//            the menu page's own GET api.crescolabs.com/p/inventory/op/browse
+//            (store in a `store_id` header, the app's own public client
+//            headers read from that request), replayed with only the category
+//            and offset changed. Added 2026-12-29.
 //
 // Platform check at run time: every page load watches for all the platforms'
 // data calls. If a store's menu has moved (e.g. Jane → Dutchie) and its
@@ -54,8 +59,12 @@ import type { Frame, Page } from "playwright-core";
 import { REF_DEF, REF_UNITS, type RefUnit } from "../menuPrices";
 import { calculateOutTheDoor } from "../taxRates";
 import { ratesFor } from "../otd";
+import {
+  StoreProductSet, mapSafely, dutchieProducts, sweedProducts, jointProducts, leafbridgeProducts, crescoProducts, janeProducts,
+  htmlCardProducts, type StoreProduct,
+} from "./storeProducts";
 
-export type MenuPlatform = "dutchie" | "sweed" | "joint" | "jane" | "treez" | "leafbridge";
+export type MenuPlatform = "dutchie" | "sweed" | "joint" | "jane" | "treez" | "leafbridge" | "cresco";
 
 export type MenuSource = {
   platform: MenuPlatform;
@@ -79,6 +88,9 @@ export type MenuSource = {
   /** treez: …and must NOT name this other store there (a header that lists
    *  both stores can't tell us which one is selected). */
   notLabel?: RegExp;
+  /** cresco: the store id the menu's own product call must carry (its
+   *  `store_id` header and every record). Anything else is not read. */
+  crescoStoreId?: number;
 };
 
 const TRINITY_GLEN = /\bglen(?:\s+ave(?:nue)?)?\b/i;
@@ -89,6 +101,8 @@ const TRINITY_UNIVERSITY = /(?<!\d+\s+(?:n\.?|north)\s+)\buniversity(?:\s+st(?:r
 // evidence and the stores not covered yet (and why).
 export const MENU_SOURCES: Record<string, MenuSource> = {
   // Dutchie embedded menus — the flower page filtered to 1/8oz, cheapest first.
+  // NOXX reads from the Mac (202 items, 2026-12-29) but Cloudflare answers
+  // GitHub's runners with a bot check; the run records it and moves on.
   "noxx-east-peoria": { platform: "dutchie", url: "https://noxx.com/stores/noxx-peoria/products/flower?sortby=pricelowtohigh&weight=1-8oz" },
   "ascend-cannabis-downtown-springfield": { platform: "dutchie", url: "https://letsascend.com/stores/springfield-adams-street-illinois/products/flower?sortby=pricelowtohigh&weight=1-8oz" },
   "ascend-cannabis-horizon-drive": { platform: "dutchie", url: "https://letsascend.com/stores/springfield-horizon-drive-illinois/products/flower?sortby=pricelowtohigh&weight=1-8oz" },
@@ -101,7 +115,11 @@ export const MENU_SOURCES: Record<string, MenuSource> = {
   "ivy-hall-dispensary": { platform: "sweed", url: "https://ivyhalldispensary.com/locations/peoria/menu/recreational", dispensarySlug: "ivy-hall-peoria-heights" },
   // LeafBridge (WordPress plugin over Dutchie data): the home page's own
   // admin-ajax "wizard_show_products" call (robots.txt allows admin-ajax.php).
-  // Found 2026-12-13 from GitHub's runners.
+  // Found 2026-12-13 from GitHub's runners. It read every run since, but no
+  // save worked: the database's menu_platform list has no 'leafbridge'
+  // (sql/migrations/2026-12-13-menu-platform-leafbridge.sql, not applied).
+  // Since 2026-12-29 the rows are saved as 'other' until it is (see
+  // withPlatformFallback).
   "share-springfield": { platform: "leafbridge", url: "https://everyoneshares.com/" },
   // Joint (WordPress) storefronts.
   "cookies-bloomington": { platform: "joint", url: "https://bloomington.cookies.co/" },
@@ -135,19 +153,28 @@ export const MENU_SOURCES: Record<string, MenuSource> = {
   // so a bare street name after a house number never counts as the store.
   "trinity-on-glen": { platform: "treez", url: "https://www.trinitydispensaries.com/", storeLink: TRINITY_GLEN, storeLabel: TRINITY_GLEN, notLabel: TRINITY_UNIVERSITY },
   "trinity-on-university": { platform: "treez", url: "https://www.trinitydispensaries.com/", storeLink: TRINITY_UNIVERSITY, storeLabel: TRINITY_UNIVERSITY, notLabel: TRINITY_GLEN },
+  // Cresco Labs' ordering app (added 2026-12-29, read from the Mac; the Sept
+  // cloud check saw 0 products). The store's own menu link picks the store;
+  // the ids are the app's own (api.crescolabs.com/p/stores: 974 = 406 W Camp
+  // St, East Peoria; 970 = 3128 S Dirksen Pkwy, Springfield; 86 = Sunnyside
+  // Champaign). Shangri-La Springfield's own domain (shangrila-springfield.shop)
+  // now redirects to Cloud9 Springfield, the same address as the listing.
+  "cloud-9-east-peoria": { platform: "cresco", url: "https://www.cloud9dispensaries.shop/menu/cloud9-east-peoria/products/flower", crescoStoreId: 974 },
+  "shangri-la-springfield": { platform: "cresco", url: "https://www.cloud9dispensaries.shop/menu/cloud9-springfield/products/flower", crescoStoreId: 970 },
+  "sunnyside-champaign": { platform: "cresco", url: "https://www.sunnyside.shop/menu/champaign-il/products/flower", crescoStoreId: 86 },
 };
 
-// Central IL stores with no menu reader yet, and why (checked 2026-09-25 from a
-// cloud browser; see docs/ops/2026-09-25-menu-prices-dryrun.log). Printed on every run
-// so the gap stays visible. Move a store into MENU_SOURCES once it reads clean.
+// Central IL stores with no menu reader, and why (rechecked 2026-12-29 from the
+// Mac; docs/session-reports/2026-12-29-menus-read.md). Printed on every run so
+// the gap stays visible. Move a store into MENU_SOURCES once it reads clean.
+// (Configured stores that can't be read are in MENU_SOURCES with their reason:
+// noxx-east-peoria — Cloudflare blocks GitHub's runners; ivy-hall-dispensary —
+// its data host's robots.txt disallows everything.)
 export const MENU_NOT_COVERED: Record<string, string> = {
-  "cloud-9-east-peoria": "Cresco/Sunnyside storefront: its inventory call (api.crescolabs.com) returned 0 products for store 974 from the cloud; not parsed until a Mac run shows real rows",
-  "sunnyside-champaign": "Cresco/Sunnyside storefront: inventory call returned 0 products from the cloud (same as Cloud 9)",
-  "shangri-la-springfield": "Cresco/Sunnyside storefront: inventory call returned 0 products for store 970 from the cloud",
-  "beyond-hello-peoria": "Bloom Wellness on risecannabis.com — Cloudflare Turnstile blocks the cloud",
-  "ayr-wellness-normal": "Bloom Wellness on risecannabis.com — Cloudflare Turnstile blocks the cloud",
-  "revolution-dispensary-normal": "Bloom Wellness on risecannabis.com — Cloudflare Turnstile blocks the cloud",
-  "the-dispensary-champaign": "no store website of its own (see docs/ops/2026-09-25-scraper-coverage.md)",
+  "beyond-hello-peoria": "Bloom Wellness on risecannabis.com — Cloudflare bot check (\"Just a moment...\") even from the Mac on 2026-12-29; never solved",
+  "ayr-wellness-normal": "Bloom Wellness on risecannabis.com, the same site where Beyond Hello Peoria got Cloudflare's bot check even from the Mac on 2026-12-29 (this store's own page not loaded); never solved",
+  "revolution-dispensary-normal": "Bloom Wellness on risecannabis.com, the same site where Beyond Hello Peoria got Cloudflare's bot check even from the Mac on 2026-12-29 (this store's own page not loaded); never solved",
+  "the-dispensary-champaign": "no store website of its own: thedispensarychampaign.com redirects to The Dispensary Fulton, whose site lists only Fulton and East Dubuque (2026-12-29)",
 };
 
 // ---------------------------------------------------------------------------
@@ -193,6 +220,7 @@ export const ADAPTER_VERSION: Record<MenuPlatform, string> = {
   jane: "rendered-jane@1.1.0", // 1.1: Bloom route data + dmerch search (Algolia kept as a fallback)
   treez: "rendered-treez-html@1.0.0",
   leafbridge: "rendered-leafbridge@1.0.0",
+  cresco: "rendered-cresco@1.0.0",
 };
 
 /** One product at one reference size, as the store's menu lists it. */
@@ -222,6 +250,12 @@ export type StoreMenuResult = {
   dataCalls: number;
   durationMs: number;
   sourceUrl: string;
+  /** Every product and size seen on the menu this run (lib/scraper/storeProducts.ts). */
+  products?: StoreProduct[];
+  /** How much of the rest of the menu (beyond the three reference types) was read. */
+  productsNote?: string;
+  /** Time spent on the rest of the menu (so the run's pace counts only the reference reads). */
+  restMs?: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -255,6 +289,10 @@ export function rejectReason(c: MenuCandidate): string | null {
     if (c.thcPct != null && c.thcPct > 35) return "THC above 35% (taxed at the 25% tier)";
   }
   if (c.ref === "cart_1g" && NOT_CART.test(`${c.name} ${c.category}`)) return "disposable / pod, not a cartridge";
+  // Dec 29, 2026: a cart the menu lists at 35% THC or under is taxed at the
+  // 10% tier, not the 25% we use for carts (IDOR: vapes are taxed by the THC
+  // in the solution). Leave it out rather than show a wrong total.
+  if (c.ref === "cart_1g" && c.thcPct != null && c.thcPct <= 35) return "THC 35% or under (taxed at the 10% tier)";
   if (c.ref === "gummies_100mg" && RATIO.test(c.name)) return "CBD/ratio product";
   return null;
 }
@@ -288,7 +326,17 @@ export function otdPrice(pretax: number, ref: RefUnit, city: string, storeSlug?:
 
 // `target` is where data calls run: the page itself, or the embedded menu
 // frame that made the call we replay (same origin as that call).
-type Ctx = { page: Page; target?: Page | Frame; deadline: number; calls: { n: number } };
+type Ctx = {
+  page: Page; target?: Page | Frame; deadline: number; calls: { n: number };
+  /** Every product seen in any answer (all sizes), for store_products. */
+  products?: StoreProductSet;
+  /** Answers already read ("sweed:<cat>:<page>" → total), so the rest-of-menu pass skips them. */
+  seen?: Map<string, number>;
+  /** Time the rest-of-menu pass may use (0 = this run has none to spare). */
+  fullMenuMs?: number;
+  restNote?: string;
+  restMs?: number;
+};
 
 function left(ctx: Ctx): number {
   return ctx.deadline - Date.now();
@@ -371,6 +419,7 @@ const DUTCHIE_IDENTITY_KEYS = new Set(["dispensaryId", "pricingType", "Status", 
 async function readDutchie(ctx: Ctx, fpUrl: string | null, firstPage: DutchieProduct[] | null, generic = false): Promise<MenuCandidate[]> {
   if (!fpUrl) throw new Error("menu never requested FilteredProducts (menu did not load or layout changed)");
   const out: MenuCandidate[] = [];
+  ctx.products?.add(mapSafely(firstPage, dutchieProducts));
   if (!generic) for (const p of firstPage || []) { const c = dutchieCandidates(p, "eighth"); if (c) out.push(c); }
   const base = new URL(fpUrl);
   const vars = JSON.parse(base.searchParams.get("variables") || "{}");
@@ -394,6 +443,7 @@ async function readDutchie(ctx: Ctx, fpUrl: string | null, firstPage: DutchiePro
     };
     const fp = j?.data?.filteredProducts;
     if (!fp) throw new Error("FilteredProducts returned no data");
+    ctx.products?.add(mapSafely(fp.products, dutchieProducts));
     return { products: fp.products || [], totalPages: fp.queryInfo?.totalPages || 1 };
   };
   if (generic) {
@@ -430,6 +480,37 @@ async function readDutchie(ctx: Ctx, fpUrl: string | null, firstPage: DutchiePro
     if (page + 1 >= g.totalPages) break;
   }
   return out;
+}
+
+/** Every product on a Dutchie menu: the page's own query with only the store identity kept, every page. */
+async function restDutchie(ctx: Ctx, fpUrl: string): Promise<string> {
+  const base = new URL(fpUrl);
+  const vars = JSON.parse(base.searchParams.get("variables") || "{}");
+  if (!vars.productsFilter?.dispensaryId) return "not read: the menu's query names no store id";
+  for (const k of Object.keys(vars.productsFilter)) if (!DUTCHIE_IDENTITY_KEYS.has(k)) delete vars.productsFilter[k];
+  let page = 0;
+  let totalPages = 1;
+  try {
+    for (; page < totalPages && page < 40; page++) {
+      const v = JSON.parse(JSON.stringify(vars));
+      v.productsFilter.sortBy = "price";
+      v.productsFilter.sortDirection = 1;
+      v.page = page;
+      v.perPage = 100;
+      const u = new URL(base.toString());
+      u.searchParams.set("variables", JSON.stringify(v));
+      const j = (await inPageJson(ctx, u.toString(), { method: "GET", headers: { "content-type": "application/json" } })) as {
+        data?: { filteredProducts?: { products?: DutchieProduct[]; queryInfo?: { totalPages?: number } } };
+      };
+      const fp = j?.data?.filteredProducts;
+      if (!fp) throw new Error("FilteredProducts returned no data");
+      ctx.products?.add(mapSafely(fp.products, dutchieProducts));
+      totalPages = fp.queryInfo?.totalPages || 1;
+    }
+  } catch (e) {
+    return `read ${page} of ${totalPages} pages of the whole menu (${(e as Error).message.slice(0, 60)})`;
+  }
+  return `whole menu read (${totalPages} page${totalPages === 1 ? "" : "s"})`;
 }
 
 // ---- Sweed -----------------------------------------------------------------
@@ -499,11 +580,41 @@ async function readSweed(ctx: Ctx, storeId: string | null, apiBase: string | nul
     for (let page = 1; page <= 3; page++) {
       const body = JSON.stringify({ filters: { category: [catId] }, page, pageSize: 100, sortingMethodId: 7, searchTerm: "", platformOs: "web", sourcePage: 0 });
       const j = (await inPageJson(ctx, `${apiBase}Products/GetProductList`, { method: "POST", headers, body })) as { list?: SweedProduct[]; total?: number };
+      ctx.products?.add(mapSafely(j.list, sweedProducts));
+      ctx.seen?.set(`sweed:${catId}:${page}`, j.total || 0);
       for (const p of j.list || []) out.push(...sweedCandidates(p, ref));
       if (!j.list || page * 100 >= (j.total || 0)) break;
     }
   }
   return out;
+}
+
+/** Every category on a Sweed menu, every page (pages already read are skipped). */
+async function restSweed(ctx: Ctx, storeId: string, apiBase: string): Promise<string> {
+  const headers = { "content-type": "application/json", storeid: storeId, ssr: "false" };
+  const cats = (await inPageJson(ctx, `${apiBase}Products/GetProductCategoryList`, { method: "POST", headers, body: "{}" })) as Array<{ id: number; name?: string }>;
+  if (!Array.isArray(cats)) return "not read: category list changed shape";
+  const short: string[] = [];
+  let done = 0;
+  for (const c of cats) {
+    try {
+      for (let page = 1; page <= 30; page++) {
+        let total = ctx.seen?.get(`sweed:${c.id}:${page}`);
+        if (total == null) {
+          const body = JSON.stringify({ filters: { category: [c.id] }, page, pageSize: 100, sortingMethodId: 7, searchTerm: "", platformOs: "web", sourcePage: 0 });
+          const j = (await inPageJson(ctx, `${apiBase}Products/GetProductList`, { method: "POST", headers, body })) as { list?: SweedProduct[]; total?: number };
+          ctx.products?.add(mapSafely(j.list, sweedProducts));
+          total = j.total || 0;
+          if (!j.list?.length) break;
+        }
+        if (page * 100 >= total) break;
+      }
+      done++;
+    } catch (e) {
+      short.push(`${c.name || c.id}: ${(e as Error).message.slice(0, 50)}`);
+    }
+  }
+  return `${done} of ${cats.length} categories read in full${short.length ? ` · not finished: ${short.join("; ")}` : ""}`;
 }
 
 // ---- Joint -----------------------------------------------------------------
@@ -565,9 +676,44 @@ async function readJoint(ctx: Ctx, businessId: string | null): Promise<MenuCandi
       body: JSON.stringify(q),
     })) as { hits?: { hits?: Array<{ _source?: JointSource }> } };
     if (!j?.hits) throw new Error("product search changed shape");
+    ctx.products?.add(mapSafely((j.hits.hits || []).map((h) => h._source).filter((x): x is JointSource => !!x), jointProducts));
     for (const h of j.hits.hits || []) if (h._source) out.push(...jointCandidates(h._source, ref));
   }
   return out;
+}
+
+/** Every product on a Joint menu: the same search with no category, paged. */
+async function restJoint(ctx: Ctx, businessId: string): Promise<string> {
+  let read = 0;
+  let total: number | null = null;
+  try {
+    for (let from = 0, i = 0; i < 20; i++, from += 300) {
+      const q = {
+        size: 300,
+        from,
+        query: { bool: { filter: [
+          { bool: { should: [{ term: { businessId } }] } },
+          { bool: { should: [{ term: { menuType: "RECREATIONAL" } }] } },
+          { bool: { must_not: [{ term: { isDeleted: true } }] } },
+        ] } },
+      };
+      const j = (await inPageJson(ctx, "/wp-json/joint-ecommerce/v1/products/ecommerce-production/_search", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(q),
+      })) as { hits?: { total?: number | { value?: number }; hits?: Array<{ _source?: JointSource }> } };
+      if (!j?.hits) throw new Error("product search changed shape");
+      const hits = j.hits.hits || [];
+      const t = j.hits.total;
+      total = typeof t === "number" ? t : typeof t?.value === "number" ? t.value : total;
+      ctx.products?.add(mapSafely(hits.map((h) => h._source).filter((x): x is JointSource => !!x), jointProducts));
+      read += hits.length;
+      if (!hits.length || (total != null && read >= total)) break;
+    }
+  } catch (e) {
+    return `read ${read}${total != null ? ` of ${total}` : ""} products (${(e as Error).message.slice(0, 60)})`;
+  }
+  return total != null && read < total ? `read ${read} of ${total} products` : `whole menu read (${read} products)`;
 }
 
 // ---- LeafBridge (WordPress plugin) ------------------------------------------
@@ -645,9 +791,290 @@ async function readLeafBridge(ctx: Ctx, postData: string | null): Promise<MenuCa
       body: q.toString(),
     })) as { success?: boolean; data?: { products_list?: LeafBridgeProduct[] } };
     if (!j?.success || !Array.isArray(j.data?.products_list)) throw new Error("product call changed shape");
+    ctx.products?.add(mapSafely(j.data!.products_list!, leafbridgeProducts));
     for (const p of j.data!.products_list!) out.push(...leafbridgeCandidates(p, ref));
   }
   return out;
+}
+
+// Dutchie's category values (LeafBridge passes them through). Which ones a
+// store uses is read from the answers: an empty or failed category is reported.
+const LEAFBRIDGE_ALL = ["FLOWER", "PRE_ROLLS", "VAPORIZERS", "CONCENTRATES", "EDIBLES", "TINCTURES", "TOPICALS", "CBD", "ACCESSORIES"];
+const LEAFBRIDGE_ASK = 500;
+
+/** Every category on a LeafBridge menu, asking for up to LEAFBRIDGE_ASK products each. */
+async function restLeafBridge(ctx: Ctx, postData: string): Promise<string> {
+  const base = new URLSearchParams(postData);
+  for (const k of [...base.keys()]) if (/^(prod_categories|filter_attributes)\[/.test(k)) base.delete(k);
+  const got: string[] = [];
+  const failed: string[] = [];
+  for (const cat of LEAFBRIDGE_ALL) {
+    try {
+      const q = new URLSearchParams(base);
+      for (const g of ["prod_categories", "filter_attributes"]) {
+        q.set(`${g}[fetch_prod_count]`, String(LEAFBRIDGE_ASK));
+        q.set(`${g}[categories]`, cat);
+        q.set(`${g}[sort_order]`, "PRICE_ASC");
+        q.set(`${g}[prod_slider]`, "true");
+        q.set(`${g}[today_specials_only]`, "false");
+      }
+      const j = (await inPageJson(ctx, "/wp-admin/admin-ajax.php", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8" },
+        body: q.toString(),
+      })) as { success?: boolean; data?: { products_list?: LeafBridgeProduct[] } };
+      if (!j?.success || !Array.isArray(j.data?.products_list)) throw new Error("no product list");
+      ctx.products?.add(mapSafely(j.data!.products_list!, leafbridgeProducts));
+      got.push(`${cat.toLowerCase()} ${j.data!.products_list!.length}${j.data!.products_list!.length >= LEAFBRIDGE_ASK ? "+" : ""}`);
+    } catch (e) {
+      failed.push(`${cat.toLowerCase()} (${(e as Error).message.slice(0, 40)})`);
+    }
+  }
+  return `categories: ${got.join(", ") || "none"}${failed.length ? ` · not read: ${failed.join(", ")}` : ""}`;
+}
+
+// ---- Cresco (Sunnyside / Cloud9 storefronts) -------------------------------
+//
+// sunnyside.shop and cloud9dispensaries.shop are Cresco Labs' own ordering
+// app. The store's menu page (/menu/<store>/products/flower) picks the store
+// and asks the app's own API for the product list:
+//   GET https://api.crescolabs.com/p/inventory/op/browse?category=flower&limit=50&offset=…&usage_type=recreational…
+// with the store in a `store_id` header next to the app's public client
+// headers (ordering_app_id, x-api-key, x-client-version). Those headers are
+// read from the page's own request at run time, never hard-coded, and the
+// call is replayed from inside the page with only the category and offset
+// changed. Shape captured from the three stores' own menus on 2026-12-29
+// (tests/fixtures/cresco-browse.synthetic.json).
+//
+// Each record is one batch of one product at this store: price_rec is the
+// shelf price; discounted_price is the price after the one special the app
+// applied (applied_special). Only a plain special counts as today's price:
+// percent off, dollar off or a set price on ONE item, with no cart minimum,
+// no bundle or "buy N", no promo code, audience or loyalty tier, running now,
+// and the app's discounted price must be that special's own math.
+
+type CrescoSpecial = {
+  id?: number | null; title?: string | null;
+  discount_type?: string | null; discount_level?: string | null;
+  discount_percent?: number | null; discount_dollar?: number | null; set_price?: number | null;
+  minimum_cart_grand_total?: number | null; usage_type?: string | null;
+  is_active?: boolean | null; dev_disabled?: boolean | null;
+  start_date_utc?: string | null; end_date_utc?: string | null;
+  store_ids?: number[] | null; tier_id?: unknown; uses_per_customer?: number | null;
+  promo_codes?: unknown[] | null; customer_ids?: unknown[] | null; audience_keys?: unknown[] | null; aiq_audience_ids?: unknown[] | null;
+  targets?: Array<{ quantity?: number | null } | null> | null;
+};
+
+export type CrescoRecord = {
+  id?: number | null; sku_id?: number | null; product_id?: number | null; store_id?: number | null;
+  name?: string | null; ecomm_display_name?: string | null; brand?: string | null;
+  hidden?: boolean | null; usage_type?: string | null;
+  bt_weight?: number | null; bt_potency_thc_total?: number | null; potency_thc_total?: number | null;
+  usable_thc?: number | null; usable_total?: number | null;
+  price?: number | null; price_rec?: number | null; discounted_price?: number | null;
+  remaining_sellable_qty?: number | null; total_remaining_sellable_qty?: number | null;
+  applied_special_id?: number | null; applied_special?: CrescoSpecial | null;
+  sku?: {
+    hidden?: boolean | null;
+    product?: {
+      name?: string | null; category?: string | null; sub_category?: string | null;
+      weight?: string | null; weight_in_g?: number | null;
+      usable_thc?: number | null; usable_total?: number | null; usable_cbd?: number | null; cbd_thc_ratio?: string | null;
+      brand?: { name?: string | null } | null;
+    } | null;
+  } | null;
+};
+
+/** What we need to replay the menu page's own product call. */
+export type CrescoHandle = { url: string; headers: Record<string, string>; storeId: number };
+
+const CRESCO_HOST = /(^|\.)crescolabs\.com$/i;
+// The page's own headers we send back: the store and the app's public client
+// ids. Nothing else (no cookies; the call is made with credentials omitted).
+const CRESCO_KEEP = ["store_id", "ordering_app_id", "x-api-key", "x-client-version", "accept"];
+
+/** The page's own inventory/op/browse request → handle (store and keys from the page, never from code). */
+export function parseCrescoBrowseRequest(url: string, headers: Record<string, string>): CrescoHandle | null {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== "https:" || !CRESCO_HOST.test(u.host) || !/\/p\/inventory\/op\/browse$/.test(u.pathname)) return null;
+  const h: Record<string, string> = {};
+  for (const [k, v] of Object.entries(headers || {})) h[k.toLowerCase()] = v;
+  const storeId = Number(h["store_id"]);
+  if (!Number.isInteger(storeId) || storeId <= 0) return null;
+  const keep: Record<string, string> = {};
+  for (const k of CRESCO_KEEP) if (h[k]) keep[k] = h[k];
+  return { url: u.toString(), headers: keep, storeId };
+}
+
+/** One browse answer → its records and the menu's total. */
+export function crescoBrowseRecords(j: unknown): { records: CrescoRecord[]; total: number | null } {
+  const data = (j as { data?: unknown } | null)?.data;
+  if (!Array.isArray(data)) throw new Error("Cresco browse answer changed shape (no data[])");
+  return { records: data as CrescoRecord[], total: num((j as { total_rows?: unknown }).total_rows) };
+}
+
+const CRESCO_PLAIN = new Set(["percent_off", "dollar_off", "set_price"]);
+
+/** The record's sale price when its applied special is plain and its numbers agree; else null. */
+export function crescoSalePrice(r: CrescoRecord, regular: number, storeId: number, now = Date.now()): number | null {
+  const s = r.applied_special;
+  const dp = num(r.discounted_price);
+  if (!s || dp == null || !(dp > 0 && dp < regular)) return null;
+  if (r.applied_special_id != null && s.id != null && Number(r.applied_special_id) !== Number(s.id)) return null;
+  if (!CRESCO_PLAIN.has(String(s.discount_type || ""))) return null; // bundles, "buy N", tiers
+  if (s.discount_level && s.discount_level !== "inventory") return null; // cart-level specials
+  if (num(s.minimum_cart_grand_total)) return null;
+  if (s.usage_type && !/rec|adult/i.test(s.usage_type)) return null;
+  if (s.is_active === false || s.dev_disabled) return null;
+  if (s.tier_id != null || num(s.uses_per_customer)) return null; // loyalty tier, first-time / once-per-customer
+  for (const k of ["promo_codes", "customer_ids", "audience_keys", "aiq_audience_ids"] as const) {
+    const v = s[k];
+    if (Array.isArray(v) && v.length) return null;
+  }
+  if ((s.targets || []).some((t) => t?.quantity != null && t.quantity > 1)) return null;
+  if (Array.isArray(s.store_ids) && s.store_ids.length && !s.store_ids.map(Number).includes(storeId)) return null;
+  const from = Date.parse(s.start_date_utc || "");
+  const to = Date.parse(s.end_date_utc || "");
+  if ((Number.isFinite(from) && now < from) || (Number.isFinite(to) && now > to)) return null;
+  const pct = num(s.discount_percent);
+  const off = num(s.discount_dollar);
+  const want = s.discount_type === "percent_off" ? (pct != null ? regular * (1 - pct / 100) : null)
+    : s.discount_type === "dollar_off" ? (off != null ? regular - off : null)
+    : num(s.set_price);
+  if (want == null || Math.abs(want - dp) > 0.011) return null;
+  return dp;
+}
+
+/** One Cresco inventory record → candidates for one reference unit (0 or 1). */
+export function crescoCandidates(r: CrescoRecord, ref: RefUnit, storeId: number, now = Date.now()): MenuCandidate[] {
+  if (Number(r.store_id) !== storeId) return [];
+  if (r.hidden || r.sku?.hidden) return [];
+  if (r.usage_type && !/rec|adult|both/i.test(r.usage_type)) return [];
+  if (num(r.total_remaining_sellable_qty ?? r.remaining_sellable_qty) === 0) return [];
+  const p = r.sku?.product || {};
+  const cat = clean(p.category).toLowerCase();
+  const sub = clean(p.sub_category).toLowerCase();
+  const name = clean(r.ecomm_display_name) || clean(r.name) || clean(p.name);
+  const full = `${clean(r.name)} ${clean(p.name)}`;
+  const grams = num(p.weight_in_g) ?? num(r.bt_weight);
+  const weight = clean(p.weight);
+  if (ref === "eighth") {
+    if (cat !== "flower" || /pre.?roll/.test(sub)) return [];
+    if (!(grams === 3.5 || /^3\.5\s?g$/i.test(weight))) return [];
+  } else if (ref === "cart_1g") {
+    if (cat !== "vapes" || !/cart/.test(sub) || /dispos|all.?in.?one|\baio\b|pod/.test(sub)) return [];
+    if (!(grams === 1 || /^1(?:\.0)?\s?g$/i.test(weight))) return [];
+  } else {
+    if (cat !== "edibles" || !/gumm|chew/i.test(`${sub} ${name}`)) return [];
+    const mg = num(r.usable_thc) ?? num(p.usable_thc);
+    const total = num(r.usable_total) ?? num(p.usable_total);
+    if (mg !== 100) return [];
+    // THC only: the app lists any CBD / CBN / CBG in usable_total or a ratio.
+    if (p.cbd_thc_ratio || num(p.usable_cbd) || (total != null && total !== mg)) return [];
+    // "10mg x 10" style names are fine only when every mg number says 100.
+    if ([...`${full} ${name}`.matchAll(/\b(\d+(?:\.\d+)?)\s?mg\b/gi)].some((m) => Number(m[1]) !== 100)) return [];
+  }
+  const regular = num(r.price_rec) ?? num(r.price);
+  if (regular == null) return [];
+  const thcPct = ref === "gummies_100mg" ? null : num(r.bt_potency_thc_total) ?? num(r.potency_thc_total);
+  return [{
+    ref,
+    name,
+    brand: clean(r.brand) || clean(p.brand?.name) || null,
+    category: [cat, sub].filter(Boolean).join(" / "),
+    weight: ref === "gummies_100mg" ? "100mg" : weight || `${grams}g`,
+    regular,
+    sale: crescoSalePrice(r, regular, storeId, now),
+    thc: ref === "gummies_100mg" ? "100mg" : thcPct != null ? `${thcPct}%` : null,
+    thcPct,
+    productId: r.sku_id != null ? String(r.sku_id) : r.product_id != null ? String(r.product_id) : r.id != null ? String(r.id) : null,
+  }];
+}
+
+const CRESCO_PLAN: Array<[RefUnit, string]> = [["eighth", "flower"], ["cart_1g", "vapes"], ["gummies_100mg", "edibles"]];
+
+async function readCresco(ctx: Ctx, h: CrescoHandle): Promise<{ raw: MenuCandidate[]; missing: string[] }> {
+  const raw: MenuCandidate[] = [];
+  const missing: string[] = [];
+  const base = new URL(h.url);
+  const limit = Math.min(100, Math.max(10, Number(base.searchParams.get("limit")) || 50));
+  for (const [ref, category] of CRESCO_PLAN) {
+    // One category failing keeps what the others read.
+    try {
+      let read = 0;
+      let total: number | null = null;
+      for (let page = 0; page < 12; page++) {
+        const u = new URL(base.toString());
+        u.searchParams.set("category", category);
+        u.searchParams.set("limit", String(limit));
+        if (page) u.searchParams.set("offset", String(page * limit));
+        else u.searchParams.delete("offset");
+        const j = await inPageJson(ctx, u.toString(), { method: "GET", headers: h.headers, credentials: "omit" });
+        const b = crescoBrowseRecords(j);
+        ctx.products?.add(mapSafely(b.records, crescoProducts));
+        total = b.total ?? total;
+        read += b.records.length;
+        for (const r of b.records) raw.push(...crescoCandidates(r, ref, h.storeId));
+        if (b.records.length < limit || (total != null && read >= total)) break;
+      }
+      if (total != null && read < total) missing.push(`${category}: read ${read} of ${total} products`);
+    } catch (e) {
+      missing.push(`${category}: ${(e as Error).message.slice(0, 80)}`);
+    }
+  }
+  return { raw, missing };
+}
+
+// The app's other category values. Which ones a store uses is read from the
+// answers: a category that returns nothing is reported, never assumed.
+const CRESCO_OTHER = ["pre-rolls", "concentrates", "tinctures", "topicals", "accessories", "beverages", "capsules"];
+
+/** The category values the store's own menu links to (/menu/<store>/products/<category>). */
+async function crescoMenuCategories(page: Page): Promise<string[]> {
+  const hrefs = await Promise.race([
+    page.evaluate(() => Array.from(document.querySelectorAll("a[href]")).map((a) => (a as HTMLAnchorElement).href)).catch(() => [] as string[]),
+    new Promise<string[]>((r) => setTimeout(() => r([]), 5000)),
+  ]);
+  const cats = new Set<string>();
+  for (const h of hrefs) {
+    const m = h.match(/\/menu\/[^/?#]+\/products\/([a-z0-9_-]{2,40})(?:[/?#]|$)/i);
+    if (m) cats.add(m[1].toLowerCase());
+  }
+  return [...cats];
+}
+
+/** The rest of a Cresco menu: the other categories, every page. */
+async function restCresco(ctx: Ctx, h: CrescoHandle): Promise<string> {
+  const base = new URL(h.url);
+  const limit = Math.min(100, Math.max(10, Number(base.searchParams.get("limit")) || 50));
+  const got: string[] = [];
+  const short: string[] = [];
+  // The store's own category links when the page has them; else the app's known values.
+  const linked = (await crescoMenuCategories(ctx.page)).filter((c) => !CRESCO_PLAN.some(([, k]) => k === c));
+  const from = linked.length ? "the store's menu links" : "the app's known category names";
+  for (const category of linked.length ? linked : CRESCO_OTHER) {
+    let read = 0;
+    let total: number | null = null;
+    try {
+      for (let page = 0; page < 20; page++) {
+        const u = new URL(base.toString());
+        u.searchParams.set("category", category);
+        u.searchParams.set("limit", String(limit));
+        if (page) u.searchParams.set("offset", String(page * limit));
+        else u.searchParams.delete("offset");
+        const b = crescoBrowseRecords(await inPageJson(ctx, u.toString(), { method: "GET", headers: h.headers, credentials: "omit" }));
+        ctx.products?.add(mapSafely(b.records, crescoProducts));
+        total = b.total ?? total;
+        read += b.records.length;
+        if (b.records.length < limit || (total != null && read >= total)) break;
+      }
+      if (read) got.push(`${category} ${read}${total != null && read < total ? ` of ${total}` : ""}`);
+    } catch (e) {
+      short.push(`${category} (${(e as Error).message.slice(0, 40)})`);
+    }
+  }
+  return `other categories (from ${from}): ${got.join(", ") || "none returned products"}${short.length ? ` · not read: ${short.join(", ")}` : ""}`;
 }
 
 // ---- Jane (iHeartJane) via Algolia ------------------------------------------
@@ -847,11 +1274,38 @@ async function readJane(ctx: Ctx, h: AlgoliaHandle, storeId: number): Promise<Me
       })) as { results?: Array<{ hits?: JaneRecord[]; nbPages?: number }> };
       const r0 = j?.results?.[0];
       if (!r0 || !Array.isArray(r0.hits)) throw new Error("Algolia answer changed shape (no results[0].hits)");
+      ctx.products?.add(mapSafely(r0.hits.filter((x) => Number(x.store_id) === storeId), janeProducts));
       out.push(...janeHitsToCandidates(r0.hits, storeId, ref));
       if (page + 1 >= (r0.nbPages || 1)) break;
     }
   }
   return out;
+}
+
+/** Every product in the store's Algolia index: the store clause alone, every page. */
+async function restAlgolia(ctx: Ctx, h: AlgoliaHandle, storeId: number): Promise<string> {
+  const clause = h.storeClause && new RegExp(`\\b${storeId}\\b`).test(h.storeClause) ? h.storeClause : `store_id:${storeId}`;
+  const url = `https://${h.host}/1/indexes/*/queries?x-algolia-api-key=${encodeURIComponent(h.apiKey)}&x-algolia-application-id=${encodeURIComponent(h.appId)}`;
+  let page = 0;
+  let pages = 1;
+  try {
+    for (; page < pages && page < 10; page++) {
+      const params = new URLSearchParams({ query: "", filters: clause, hitsPerPage: "1000", page: String(page) }).toString();
+      const j = (await inPageJson(ctx, url, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: JSON.stringify({ requests: [{ indexName: h.indexName, params }] }),
+        credentials: "omit",
+      })) as { results?: Array<{ hits?: JaneRecord[]; nbPages?: number }> };
+      const r0 = j?.results?.[0];
+      if (!r0 || !Array.isArray(r0.hits)) throw new Error("Algolia answer changed shape");
+      ctx.products?.add(mapSafely(r0.hits.filter((x) => Number(x.store_id) === storeId), janeProducts));
+      pages = r0.nbPages || 1;
+    }
+  } catch (e) {
+    return `read ${page} of ${pages} pages of the whole menu (${(e as Error).message.slice(0, 60)})`;
+  }
+  return `whole menu read (${pages} page${pages === 1 ? "" : "s"})`;
 }
 
 // ---- Jane without Algolia (2026-11-10) ---------------------------------------
@@ -940,6 +1394,7 @@ async function readJaneDmerch(ctx: Ctx, h: JaneSmartHandle, storeId: number): Pr
       records.push(...janeSmartToRecords(pj));
     }
     if (i < rest.length) missing.push(`${kind}: read ${records.length} of ${records.length + rest.length - i} products`);
+    ctx.products?.add(mapSafely(records.filter((x) => Number(x.store_id) === storeId), janeProducts));
     raw.push(...janeHitsToCandidates(records, storeId, ref));
   }
   return { raw, missing };
@@ -959,52 +1414,118 @@ async function bloomStoreId(page: Page): Promise<number | null> {
   return isBloom ? id : null;
 }
 
-async function readJaneBloom(ctx: Ctx, storeId: number, isAllowed: (url: string) => Promise<boolean>): Promise<{ raw: MenuCandidate[]; missing: string[] }> {
+/** One Bloom category route's products, read through the page's own router (its `<category>.data` call). */
+async function bloomCategory(
+  ctx: Ctx, storeId: number, kind: string, currentPage: number, isAllowed: (url: string) => Promise<boolean>
+): Promise<{ records: JaneRecord[]; total: number | null }> {
   const { page } = ctx;
   const origin = new URL(page.url()).origin;
+  if (left(ctx) < 5000) throw new Error("store menu budget used up");
+  const bloomBase = await page.evaluate(() => (window as unknown as { __reactRouterDataRouter?: { basename?: string } }).__reactRouterDataRouter?.basename || "");
+  if (!(await isAllowed(`${origin}${bloomBase.replace(/\/+$/, "")}/store/${storeId}/${kind}.data`))) throw new Error("robots.txt disallows the menu data path");
+  ctx.calls.n++;
+  const ms = Math.max(2000, Math.min(25_000, left(ctx) - 2000));
+  const got = await Promise.race([
+    page.evaluate(
+      async ([path, k, t]) => {
+        // (No named helper functions in here: tsx wraps them in __name().)
+        const router = (window as unknown as { __reactRouterDataRouter: { navigate: (to: string) => Promise<void>; state: { navigation: { state: string }; loaderData: Record<string, Record<string, unknown> | null> } } }).__reactRouterDataRouter;
+        await router.navigate(path as string);
+        const until = Date.now() + (t as number);
+        while (router.state.navigation.state !== "idle" && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
+        for (const [id, d] of Object.entries(router.state.loaderData || {})) {
+          if (new RegExp(`\\.${k}\\._index$`).test(id) && d && typeof d.recommendedSortResults === "string") return { route: id, s: d.recommendedSortResults as string };
+        }
+        return { route: null, s: null };
+      },
+      [`/store/${storeId}/${kind}?currentPage=${currentPage}`, kind, ms] as const
+    ),
+    new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`category page timeout ${ms}ms`)), ms + 2000)),
+  ]);
+  if (new URL(page.url()).pathname.match(/\/store\/(\d+)\//)?.[1] !== String(storeId)) throw new Error(`menu switched store (${page.url()})`);
+  return bloomResultsToRecords(got.s);
+}
+
+/** A Bloom category in full: 15 + 60·19 = 1155 products first, a second, bigger read if the menu is longer. */
+async function bloomCategoryAll(
+  ctx: Ctx, storeId: number, kind: string, isAllowed: (url: string) => Promise<boolean>
+): Promise<{ records: JaneRecord[]; total: number | null }> {
+  let currentPage = 20;
+  for (let attempt = 0; ; attempt++) {
+    const r = await bloomCategory(ctx, storeId, kind, currentPage, isAllowed);
+    if (attempt === 0 && r.total != null && r.records.length < r.total) {
+      currentPage = Math.min(60, 1 + Math.ceil((r.total - 15) / 60));
+      if (currentPage > 20) continue;
+    }
+    ctx.products?.add(mapSafely(r.records.filter((x) => Number(x.store_id) === storeId), janeProducts));
+    return r;
+  }
+}
+
+async function readJaneBloom(ctx: Ctx, storeId: number, isAllowed: (url: string) => Promise<boolean>): Promise<{ raw: MenuCandidate[]; missing: string[] }> {
   const raw: MenuCandidate[] = [];
   const missing: string[] = [];
   for (const [ref, kind] of JANE_PLAN) {
     try {
-      let currentPage = 20; // 15 + 60·19 = 1155 products; a second, bigger read if the menu is longer
-      for (let attempt = 0; attempt < 2; attempt++) {
-        if (left(ctx) < 5000) throw new Error("store menu budget used up");
-        const bloomBase = await page.evaluate(() => (window as unknown as { __reactRouterDataRouter?: { basename?: string } }).__reactRouterDataRouter?.basename || "");
-        if (!(await isAllowed(`${origin}${bloomBase.replace(/\/+$/, "")}/store/${storeId}/${kind}.data`))) throw new Error("robots.txt disallows the menu data path");
-        ctx.calls.n++;
-        const ms = Math.max(2000, Math.min(25_000, left(ctx) - 2000));
-        const got = await Promise.race([
-          page.evaluate(
-            async ([path, k, t]) => {
-              // (No named helper functions in here: tsx wraps them in __name().)
-              const router = (window as unknown as { __reactRouterDataRouter: { navigate: (to: string) => Promise<void>; state: { navigation: { state: string }; loaderData: Record<string, Record<string, unknown> | null> } } }).__reactRouterDataRouter;
-              await router.navigate(path as string);
-              const until = Date.now() + (t as number);
-              while (router.state.navigation.state !== "idle" && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
-              for (const [id, d] of Object.entries(router.state.loaderData || {})) {
-                if (new RegExp(`\\.${k}\\._index$`).test(id) && d && typeof d.recommendedSortResults === "string") return { route: id, s: d.recommendedSortResults as string };
-              }
-              return { route: null, s: null };
-            },
-            [`/store/${storeId}/${kind}?currentPage=${currentPage}`, kind, ms] as const
-          ),
-          new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`category page timeout ${ms}ms`)), ms + 2000)),
-        ]);
-        if (new URL(page.url()).pathname.match(/\/store\/(\d+)\//)?.[1] !== String(storeId)) throw new Error(`menu switched store (${page.url()})`);
-        const { records, total } = bloomResultsToRecords(got.s);
-        if (total != null && records.length < total && attempt === 0) {
-          currentPage = Math.min(60, 1 + Math.ceil((total - 15) / 60));
-          if (currentPage > 20) continue;
-        }
-        raw.push(...janeHitsToCandidates(records, storeId, ref));
-        if (total != null && records.length < total) missing.push(`${kind}: read ${records.length} of ${total} products`);
-        break;
-      }
+      const { records, total } = await bloomCategoryAll(ctx, storeId, kind, isAllowed);
+      raw.push(...janeHitsToCandidates(records, storeId, ref));
+      if (total != null && records.length < total) missing.push(`${kind}: read ${records.length} of ${total} products`);
     } catch (e) {
       missing.push(`${kind}: ${(e as Error).message.slice(0, 80)}`);
     }
   }
   return { raw, missing };
+}
+
+// Jane's other product kinds. Which ones a store has is read from its answers:
+// a kind it doesn't carry is reported, never assumed.
+const JANE_OTHER = ["pre-roll", "extract", "tincture", "topical", "gear", "merch"];
+
+function kindNote(got: string[], short: string[]): string {
+  return `other kinds: ${got.join(", ") || "none returned products"}${short.length ? ` · not read: ${short.join(", ")}` : ""}`;
+}
+
+/** The rest of a Bloom menu: Jane's other kinds, each in full. */
+async function restBloom(ctx: Ctx, storeId: number, isAllowed: (url: string) => Promise<boolean>): Promise<string> {
+  const got: string[] = [];
+  const short: string[] = [];
+  for (const kind of JANE_OTHER) {
+    try {
+      const { records, total } = await bloomCategoryAll(ctx, storeId, kind, isAllowed);
+      got.push(`${kind} ${records.length}${total != null && records.length < total ? ` of ${total}` : ""}`);
+    } catch (e) {
+      short.push(`${kind} (${(e as Error).message.slice(0, 40)})`);
+    }
+  }
+  return kindNote(got, short);
+}
+
+/** The rest of a dmerch menu: Jane's other kinds, and the reference kinds past the first 660 products. */
+async function restDmerch(ctx: Ctx, h: JaneSmartHandle, storeId: number): Promise<string> {
+  const pageUrl = h.url.replace(/\/v2\/smart\?/, "/v2/smartpage?");
+  const post = (url: string, body: unknown) =>
+    inPageJson(ctx, url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "omit" });
+  const got: string[] = [];
+  const short: string[] = [];
+  const kinds: Array<[string, number]> = [...JANE_OTHER.map((k) => [k, 0] as [string, number]), ...JANE_PLAN.map(([, k]) => [k, 600] as [string, number])];
+  for (const [kind, from] of kinds) {
+    try {
+      const j = await post(h.url, { ...h.body, store_ids: [storeId], search_filter: `root_types:"${kind}"`, search_query: "", max_products: 1000, page_size: 1000, disable_ads: true });
+      const records = from ? [] : janeSmartToRecords(j);
+      const rest = janeSmartMissingIds(j);
+      if (from && rest.length <= from) continue; // that kind was read in full already
+      let i = from;
+      for (; i < rest.length && left(ctx) > 5000; i += 60) {
+        const pj = await post(pageUrl, { app_mode: h.body.app_mode, jane_device_id: h.body.jane_device_id, object_ids: rest.slice(i, i + 60), search_attributes: ["*"] });
+        records.push(...janeSmartToRecords(pj));
+      }
+      ctx.products?.add(mapSafely(records.filter((x) => Number(x.store_id) === storeId), janeProducts));
+      if (records.length || rest.length) got.push(`${kind}${from ? " (past 660)" : ""} ${records.length}${i < rest.length ? ` (${rest.length - i} more not read)` : ""}`);
+    } catch (e) {
+      short.push(`${kind} (${(e as Error).message.slice(0, 40)})`);
+    }
+  }
+  return kindNote(got, short);
 }
 
 // ---- Treez / GapCommerce (server-rendered HTML) ----------------------------
@@ -1240,13 +1761,56 @@ async function readTreez(
         cards.push(...(await htmlCards(page)).filter((c) => !seenHref.has(c.href)));
       }
       if (!cards.length) missing.push(`${cat}: no product cards found`);
+      ctx.products?.add(cards.flatMap((c) => htmlCardProducts(c, cat, page.url())));
       for (const c of cards) raw.push(...htmlCardCandidates(c, ref, cat));
     } catch (e) {
       missing.push(`${cat}: ${(e as Error).message.slice(0, 80)}`);
     }
   }
+  // 4. The rest of the menu: the store's other category links, while this run has time to spare.
+  if (ctx.fullMenuMs && ctx.fullMenuMs > 0) {
+    const saved = ctx.deadline;
+    const restStart = Date.now();
+    ctx.deadline = Math.min(ctx.deadline, restStart + ctx.fullMenuMs);
+    const done = new Set(plan.map((x) => x[2]).filter(Boolean));
+    const extra = [...new Map(links.filter((l) => TREEZ_OTHER.test(l.text) && !done.has(l.href)).map((l) => [l.href, l])).values()];
+    const got: string[] = [];
+    const short: string[] = [];
+    for (const l of extra) {
+      try {
+        await go(l.href);
+        if (picked) await checkStore(`${l.text} page`);
+        for (let i = 0; i < 3 && left(ctx) > 10_000; i++) {
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)).catch(() => {});
+          await page.waitForTimeout(700);
+        }
+        const cards = await htmlCards(page);
+        for (let pg = 0; pg < 3 && cards.length && left(ctx) > 15_000; pg++) {
+          const here = new URL(page.url());
+          const next = (await linksByText(page)).find((x) => /^next$/i.test(x.text) && new URL(x.href).pathname === here.pathname && new URL(x.href).search !== here.search);
+          if (!next) break;
+          await go(next.href);
+          if (picked) await checkStore(`${l.text} page`);
+          const seenHref = new Set(cards.map((c) => c.href));
+          cards.push(...(await htmlCards(page)).filter((c) => !seenHref.has(c.href)));
+        }
+        ctx.products?.add(cards.flatMap((c) => htmlCardProducts(c, l.text.toLowerCase(), page.url())));
+        got.push(`${l.text.toLowerCase()} ${cards.length}`);
+      } catch (e) {
+        short.push(`${l.text.toLowerCase()} (${(e as Error).message.slice(0, 40)})`);
+      }
+    }
+    ctx.deadline = saved;
+    ctx.restMs = Date.now() - restStart;
+    ctx.restNote = extra.length
+      ? `other categories: ${got.join(", ") || "none read"}${short.length ? ` · not read: ${short.join(", ")}` : ""}`
+      : "no other category links on the store's menu page";
+  }
   return { raw, missing };
 }
+
+// The store's other category links, by visible text (which ones a store has is read from its page).
+const TREEZ_OTHER = /^(pre-?rolls?|prerolls?|concentrates?|extracts?|dabs|tinctures?|topicals?|drinks?|beverages?|accessories|gear|cbd|capsules?|disposables?|vape pens?)$/i;
 
 // ---------------------------------------------------------------------------
 // Entry point: load the store's menu page once and read all three units.
@@ -1260,15 +1824,19 @@ export async function captureStoreMenu(opts: {
   navTimeoutMs: number;
   passAgeGate: (p: Page) => Promise<boolean>;
   isAllowed: (url: string) => Promise<boolean>;
+  /** Time this store may spend on the rest of the menu after the three reference reads (0 or unset = none). */
+  fullMenuMs?: number;
 }): Promise<StoreMenuResult> {
   const { page, slug, source } = opts;
   const t0 = Date.now();
-  const ctx: Ctx = { page, deadline: t0 + opts.budgetMs, calls: { n: 0 } };
+  const ctx: Ctx = { page, deadline: t0 + opts.budgetMs, calls: { n: 0 }, products: new StoreProductSet(), seen: new Map() };
+  let restMs = 0;
   const base: Omit<StoreMenuResult, "status" | "items" | "dropped"> = {
     slug, platform: source.platform, pageLoads: 0, dataCalls: 0, durationMs: 0, sourceUrl: source.url,
   };
+  // Every product read is kept, whatever happens after (an error later in the store keeps what came before).
   const done = (r: Partial<StoreMenuResult> & { status: StoreMenuResult["status"] }): StoreMenuResult => ({
-    ...base, items: [], dropped: [], ...r, dataCalls: ctx.calls.n, durationMs: Date.now() - t0,
+    ...base, items: [], dropped: [], ...r, products: ctx.products!.list(), dataCalls: ctx.calls.n, durationMs: Date.now() - t0,
   });
 
   if (!(await opts.isAllowed(source.url))) return done({ status: "error", error: "robots.txt disallows the menu page" });
@@ -1286,11 +1854,14 @@ export async function captureStoreMenu(opts: {
   const janeSmart: JaneSmartHandle[] = [];
   let janeDmerch = false;
   let leafbridgePost: string | null = null;
+  let cresco = null as CrescoHandle | null;
   const onRequest = (r: import("playwright-core").Request) => {
     const u = r.url();
     try {
       if (!leafbridgePost && r.method() === "POST" && /\/wp-admin\/admin-ajax\.php$/.test(u.split("?")[0]) && /(?:^|&)action=wizard_show_products(?:&|$)/.test(r.postData() || "")) {
         leafbridgePost = r.postData();
+      } else if (CRESCO_HOST.test(new URL(u).host)) {
+        if (!cresco && r.method() === "GET") cresco = parseCrescoBrowseRequest(u, r.headers());
       } else if (/[?&]operationName=FilteredProducts\b/.test(u)) {
         if (!dutchieUrl && /"option":"1\/8oz"|%22option%22%3A%221%2F8oz%22/.test(u)) dutchieUrl = u;
         if (!dutchieAny) dutchieAny = { url: u, frame: r.frame() };
@@ -1345,9 +1916,13 @@ export async function captureStoreMenu(opts: {
     if (source.platform === "leafbridge") {
       for (let i = 0; i < 40 && !leafbridgePost && left(ctx) > 20_000; i++) await page.waitForTimeout(500);
     }
+    // So can the Cresco app (after its store and specials calls).
+    if (source.platform === "cresco") {
+      for (let i = 0; i < 40 && !cresco && left(ctx) > 20_000; i++) await page.waitForTimeout(500);
+    }
     const seen: Partial<Record<MenuPlatform, boolean>> = {
       dutchie: !!(dutchieUrl || dutchieAny), sweed: !!sweedStore, joint: !!jointBusiness, jane: algolia.length > 0 || janeSmart.length > 0 || bloomId != null, treez: true,
-      leafbridge: !!leafbridgePost,
+      leafbridge: !!leafbridgePost, cresco: !!cresco,
     };
     let platform: MenuPlatform = source.platform;
     if (!seen[platform] && source.alsoTry && seen[source.alsoTry]) platform = source.alsoTry;
@@ -1358,11 +1933,16 @@ export async function captureStoreMenu(opts: {
 
     let raw: MenuCandidate[] = [];
     let missing: string[] = [];
+    // The rest of the menu for this platform (every category), run after the reference reads.
+    let rest: (() => Promise<string>) | null = null;
     if (platform === "dutchie") {
       const generic = !dutchieUrl && !!dutchieAny;
       const fpUrl = dutchieUrl ?? dutchieAny?.url ?? null;
       if (!fpUrl) return done({ status: "error", error: notSeen("menu never requested FilteredProducts (menu did not load or layout changed)") });
-      const first = !generic && dutchieFirst ? await Promise.race([dutchieFirst, new Promise<null>((r) => setTimeout(() => r(null), 5000))]) : null;
+      // (Typed by hand: it is set inside the response handler, which the
+      // compiler's narrowing can't follow once this function grows.)
+      const firstCall = dutchieFirst as Promise<DutchieProduct[] | null> | null;
+      const first: DutchieProduct[] | null = !generic && firstCall ? await Promise.race([firstCall, new Promise<null>((r) => setTimeout(() => r(null), 5000))]) : null;
       if (!(await opts.isAllowed(fpUrl))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
       // Replay from the frame that made the call (the page itself, or the
       // store's embedded menu frame) — same origin as the original call.
@@ -1372,16 +1952,29 @@ export async function captureStoreMenu(opts: {
         ctx.target = frame;
       }
       raw = await readDutchie(ctx, fpUrl, first, generic);
+      rest = () => restDutchie(ctx, fpUrl);
     } else if (platform === "sweed") {
       if (sweedApi && !(await opts.isAllowed(`${sweedApi}Products/GetProductList`))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
       raw = await readSweed(ctx, sweedStore, sweedApi);
+      if (sweedStore && sweedApi) { const id = sweedStore, api = sweedApi; rest = () => restSweed(ctx, id, api); }
     } else if (platform === "joint") {
       if (!(await opts.isAllowed(new URL("/wp-json/joint-ecommerce/v1/products/", page.url()).toString()))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
       raw = await readJoint(ctx, jointBusiness);
+      if (jointBusiness) { const b = jointBusiness; rest = () => restJoint(ctx, b); }
     } else if (platform === "leafbridge") {
       if (!leafbridgePost) return done({ status: "error", error: notSeen("LeafBridge: the page never asked for products (wizard_show_products)") });
       if (!(await opts.isAllowed(new URL("/wp-admin/admin-ajax.php", page.url()).toString()))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
       raw = await readLeafBridge(ctx, leafbridgePost);
+      const post: string = leafbridgePost;
+      rest = () => restLeafBridge(ctx, post);
+    } else if (platform === "cresco") {
+      const h = cresco;
+      if (!h) return done({ status: "error", error: notSeen("Cresco: the menu never asked for products (inventory/op/browse with a store_id)") });
+      if (source.crescoStoreId == null) return done({ status: "error", error: "Cresco: set crescoStoreId for this store — not read" });
+      if (h.storeId !== source.crescoStoreId) return done({ status: "error", error: `Cresco: page asked for store ${h.storeId}, expected ${source.crescoStoreId} — not read` });
+      if (!(await opts.isAllowed(h.url))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
+      ({ raw, missing } = await readCresco(ctx, h));
+      rest = () => restCresco(ctx, h);
     } else if (platform === "jane" && (bloomId != null || janeSmart.length)) {
       // 2026-11-10 shapes (no Algolia from the browser): Bloom or dmerch.
       const want = source.janeStoreId;
@@ -1394,10 +1987,14 @@ export async function captureStoreMenu(opts: {
       else return done({ status: "error", error: `Jane: page queried several stores (${ids.join(", ")}) — set janeStoreId for this store` });
       if (bloomId != null) {
         ({ raw, missing } = await readJaneBloom(ctx, storeId, opts.isAllowed));
+        const id = storeId;
+        rest = () => restBloom(ctx, id, opts.isAllowed);
       } else {
         const h = janeSmart.find((x) => x.storeIds.includes(storeId!))!;
         if (!(await opts.isAllowed(h.url))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
         ({ raw, missing } = await readJaneDmerch(ctx, h, storeId));
+        const id = storeId;
+        rest = () => restDmerch(ctx, h, id);
       }
     } else if (platform === "jane") {
       let handle: AlgoliaHandle | null = null;
@@ -1429,18 +2026,42 @@ export async function captureStoreMenu(opts: {
       if (storeId == null) return done({ status: "error", error: "Jane: no store id in the page's query or URL — set janeStoreId for this store" });
       if (!(await opts.isAllowed(`https://${handle.host}/1/indexes/`))) return done({ status: "error", error: "robots.txt disallows the menu data path" });
       raw = await readJane(ctx, handle, storeId);
+      const hh = handle, id = storeId;
+      rest = () => restAlgolia(ctx, hh, id);
     } else {
       const loads = { n: 0 };
+      ctx.fullMenuMs = opts.fullMenuMs || 0; // Treez reads its other category pages inside readTreez
       try {
         ({ raw, missing } = await readTreez(ctx, source, { navTimeoutMs: opts.navTimeoutMs, passAgeGate: opts.passAgeGate, isAllowed: opts.isAllowed, loads }));
       } finally {
         base.pageLoads += loads.n;
       }
     }
+    // The rest of the menu, with only the time this run can spare. The three
+    // reference reads above are already done, so this can never cost them.
+    let productsNote: string;
+    if (platform === "treez") restMs = ctx.restMs ?? 0;
+    if (platform === "treez") productsNote = ctx.restNote ?? "not read this run (no spare time)";
+    else if (!rest) productsNote = "no way to read it for this store yet";
+    else if (!opts.fullMenuMs || opts.fullMenuMs <= 0) productsNote = "not read this run (no spare time)";
+    else if (left(ctx) < 6000) productsNote = "not read (this store's time was used up)";
+    else {
+      const saved = ctx.deadline;
+      const restStart = Date.now();
+      ctx.deadline = Math.min(ctx.deadline, restStart + opts.fullMenuMs);
+      try {
+        productsNote = await rest();
+      } catch (e) {
+        productsNote = `stopped: ${(e as Error).message.slice(0, 100)}`;
+      } finally {
+        ctx.deadline = saved;
+        restMs = Date.now() - restStart;
+      }
+    }
     const { kept, dropped } = splitCandidates(raw);
     const refsFound = new Set(kept.map((k) => k.ref));
     const status = kept.length === 0 ? "empty" : REF_UNITS.every((r) => refsFound.has(r)) ? "ok" : "partial";
-    return done({ status, items: kept, dropped, ...(missing.length && status !== "ok" ? { error: missing.join("; ").slice(0, 200) } : {}) });
+    return done({ status, items: kept, dropped, productsNote, restMs, ...(missing.length && status !== "ok" ? { error: missing.join("; ").slice(0, 200) } : {}) });
   } catch (e) {
     return done({ status: "error", error: (e as Error).message.slice(0, 200) });
   } finally {
@@ -1484,7 +2105,9 @@ const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s
 export async function resolveDispensaryId(
   env: Env,
   listing: { slug: string; name: string; city: string; address?: string | null },
-  source: MenuSource
+  source: MenuSource,
+  /** The menu_platform value to store when the row is created (default: source.platform). */
+  dbPlatform: string = source.platform
 ): Promise<string> {
   type D = { id: string; master_listing_slug: string | null };
   const q = (f: string) => rest(env, `dispensaries?select=id,master_listing_slug&${f}&limit=1`, { method: "GET" }) as Promise<D[]>;
@@ -1506,7 +2129,7 @@ export async function resolveDispensaryId(
       city: listing.city,
       state: "IL",
       address: listing.address || null,
-      menu_platform: source.platform,
+      menu_platform: dbPlatform,
       menu_url: source.url,
       master_listing_slug: listing.slug,
       is_active: true,
@@ -1517,43 +2140,73 @@ export async function resolveDispensaryId(
   return created[0].id;
 }
 
+// The migration that adds each newer reader to the database's menu_platform
+// list (Written by Code, NOT applied: Matthew runs them). Until one runs,
+// that reader's rows are saved with menu_platform 'other' (a value the list
+// has had from the start), so a read is never lost to a missing label. The
+// real reader stays on the row: adapter_version and raw_payload.platform.
+export const PLATFORM_MIGRATION: Partial<Record<MenuPlatform, string>> = {
+  jane: "sql/migrations/2026-09-27-menu-platforms-jane-treez.sql",
+  treez: "sql/migrations/2026-09-27-menu-platforms-jane-treez.sql",
+  leafbridge: "sql/migrations/2026-12-13-menu-platform-leafbridge.sql",
+  cresco: "sql/migrations/2026-12-29-menu-platform-cresco.sql",
+};
+export const FALLBACK_DB_PLATFORM = "other";
+const isPlatformEnumError = (e: unknown) => /enum menu_platform/i.test((e as Error)?.message || "");
+// Platforms this run already found missing from the list (skip the failing first try).
+const dbLacksPlatform = new Set<string>();
+
+/**
+ * Run a write with menu_platform = `platform`; when the database's list
+ * doesn't have that value yet, run it once more with 'other'. Returns the
+ * value actually stored. Any other error is thrown as is.
+ */
+export async function withPlatformFallback<T>(platform: string, write: (dbPlatform: string) => Promise<T>): Promise<{ value: T; storedAs: string }> {
+  const first = dbLacksPlatform.has(platform) ? FALLBACK_DB_PLATFORM : platform;
+  try {
+    return { value: await write(first), storedAs: first };
+  } catch (e) {
+    if (first === FALLBACK_DB_PLATFORM || !isPlatformEnumError(e)) throw e;
+    dbLacksPlatform.add(platform);
+    return { value: await write(FALLBACK_DB_PLATFORM), storedAs: FALLBACK_DB_PLATFORM };
+  }
+}
+
 export async function persistStoreMenu(
   env: Env,
   listing: { slug: string; name: string; city: string; address?: string | null },
   source: MenuSource,
   result: StoreMenuResult
-): Promise<{ snapshotId: string; inserted: number }> {
+): Promise<{ snapshotId: string; inserted: number; storedAs: string; migration?: string }> {
   // The platform the page actually used (a store can move, see alsoTry).
   const platform = result.platform;
-  const enumHint = (e: Error): never => {
-    if (/enum menu_platform/i.test(e.message)) {
-      throw new Error(`menu_platform has no '${platform}' value yet — apply sql/migrations/2026-09-27-menu-platforms-jane-treez.sql (${e.message.slice(0, 120)})`);
-    }
-    throw e;
-  };
-  const dispensaryId = await resolveDispensaryId(env, listing, { ...source, platform }).catch(enumHint);
+  const d = await withPlatformFallback(platform, (p) => resolveDispensaryId(env, listing, { ...source, platform }, p));
+  const dispensaryId = d.value;
   // Rows we'd write (need a tax rate for the city — no rate, no row).
   const rows = result.items
     .map((c) => ({ c, pretax: c.sale ?? c.regular }))
     .map((x) => ({ ...x, otd: otdPrice(x.pretax, x.c.ref, listing.city, listing.slug) }))
     .filter((x) => x.otd != null);
   const status = rows.length === 0 && result.status !== "error" ? "empty" : result.status;
-  const snap = ((await rest(env, "menu_snapshots", {
+  const s = await withPlatformFallback(platform, (p) => rest(env, "menu_snapshots", {
     method: "POST",
     prefer: "return=representation",
     body: [{
       dispensary_id: dispensaryId,
-      platform,
+      platform: p,
       status,
       item_count: rows.length,
       duration_ms: result.durationMs,
       error_message: result.error ?? (result.status === "partial" ? "not every reference unit was found on this menu" : null),
       adapter_version: ADAPTER_VERSION[platform],
     }],
-  }).catch(enumHint)) as Array<{ id: string; scraped_at: string }>)[0];
+  }) as Promise<Array<{ id: string; scraped_at: string }>>);
+  const snap = s.value[0];
   if (!snap?.id) throw new Error("menu_snapshots insert returned no row");
+  const storedAs = s.storedAs;
+  const migration = storedAs !== platform ? PLATFORM_MIGRATION[platform] : undefined;
   // Empty / error snapshots are recorded, items are not (never overwrite a good day with a bad one).
-  if (status === "error" || rows.length === 0) return { snapshotId: snap.id, inserted: 0 };
+  if (status === "error" || rows.length === 0) return { snapshotId: snap.id, inserted: 0, storedAs, migration };
 
   // canonical_products on its unique key (brand, name, unit, pack count).
   const keyOf = (b: string, n: string, u: string) => `${b}::${n}::${u}::1`;
@@ -1620,5 +2273,5 @@ export async function persistStoreMenu(
     await rest(env, "menu_items", { method: "POST", prefer: "return=minimal", body: items.slice(i, i + 100) });
     inserted += Math.min(100, items.length - i);
   }
-  return { snapshotId: snap.id, inserted };
+  return { snapshotId: snap.id, inserted, storedAs, migration };
 }

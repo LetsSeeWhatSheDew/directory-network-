@@ -3,6 +3,7 @@
 // the report (deal_observations), nothing is estimated.
 import type { WeeklyReport, ReportDeal } from "./weeklyReport";
 import { reportRangeLabel } from "./weeklyReport";
+import { mastheadRow, winkSignoff } from "./emailMasthead";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -38,8 +39,9 @@ export function renderWeeklyReportEmail(
   const html = `<!doctype html><html><body style="margin:0;background:#F4F5EF">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 12px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FCFCFA;border:1px solid #DCDED2;border-radius:14px;overflow:hidden">
+    ${mastheadRow(`Weekly edition · ${range}`, opts.baseUrl)}
     <tr><td style="background:#1C3A22;padding:22px 24px;color:#F4F1E8;font-family:Arial,sans-serif">
-      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9DBE7E">PuffPrice weekly · ${esc(range)}</div>
+      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#D9AC4F">This week · ${esc(range)}</div>
       <div style="font-size:22px;font-weight:700;margin-top:6px">This week in Central Illinois deals</div>
       <div style="font-size:14px;margin-top:8px;color:#F4F1E8">${r.dealsSeen} deals at ${r.storesWithDeals} stores${top?.pct != null ? ` · biggest ${top.pct}% off` : ""}${r.newCount ? ` · ${r.newCount} new` : ""}</div>
     </td></tr>
@@ -49,7 +51,7 @@ export function renderWeeklyReportEmail(
       ${section("New this week", r.newDeals.slice(0, 5))}
       <p style="text-align:center;margin:28px 0 8px"><a href="${opts.baseUrl}/this-week" style="background:#1C3A22;color:#F4F1E8;padding:12px 20px;border-radius:10px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700">See the full week</a></p>
       <p style="font-family:Arial,sans-serif;font-size:12px;color:#6B7268;margin-top:22px;line-height:1.5">
-        Checked on each store's own site. No store pays to rank. Always confirm with the dispensary before you go.<br>
+        ${winkSignoff(opts.baseUrl)}Read from the stores' own sites. No store pays to rank. Always confirm with the dispensary before you go.<br>
         You're getting this because you signed up at puffprice.com. <a href="${opts.unsubscribeUrl}" style="color:#6B7268">Unsubscribe</a>.
       </p>
     </td></tr>

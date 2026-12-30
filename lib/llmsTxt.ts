@@ -27,8 +27,8 @@ Coverage is the 12 Central Illinois cities only: the ${CENTRAL_IL_PUBLIC_CITIES.
 - [Today's deals, JSON](${u}/api/public/deals): every live deal with store, city, discount and last-verified time
 - [This week's report](${u}/this-week): biggest discounts and new deals, last 7 days
 - [Deal Index](${u}/deal-index): daily deals live, stores discounting and average discount by city
-- [Cheapest eighth, cart and gummies today](${u}/cheapest): lowest out-the-door menu price per store for 3.5g flower, a 1g vape cartridge and 100mg gummies, read twice a day from each store's own online menu (same size, any brand; never an average). Per city: ${u}/cheapest/<city>
-- [Out-the-door prices](${u}/out-the-door): today's deals with Illinois cannabis excise and local sales tax added
+- [Cheapest eighth, cart and gummies today](${u}/cheapest): lowest Puff Price (out-the-door, tax in) menu price per store for 3.5g flower, a 1g vape cartridge and 100mg gummies, read several times a day from each store's own online menu (same size, any brand; never an average). Per city: ${u}/cheapest/<city>
+- [Puff Prices (out-the-door prices)](${u}/out-the-door): today's deals with Illinois cannabis excise and local sales tax added
 - [Illinois cannabis tax calculator](${u}/illinois-cannabis-tax-calculator) and [how the tax works](${u}/illinois-cannabis-tax)
 - [Central Illinois Cannabis Price Check](${u}/price-check): monthly, frozen snapshot of the typical (median store) and cheapest out-the-door price for an eighth, a 1g cart and 100mg gummies, town by town, with the stores read and the method. Each month: ${u}/price-check/<yyyy-mm>
 - [Price watch](${u}/price-watch): email alert when the cheapest eighth, 1g cart or 100mg gummies at a chosen store drops (out-the-door, from the store's own menu)

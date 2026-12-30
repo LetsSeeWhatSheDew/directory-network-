@@ -11,6 +11,25 @@ import { C, Wordmark, Backdrop, Orb } from "../shared";
 import { SOCIAL_SIZES, TEMPLATE_LABEL, type CheapestData, type CityData, type DriveThruData, type IndexData, type LawData, type SavingData, type SocialSize, type SocialTemplate } from "../../../lib/social/types";
 import { lawDateLabel } from "../../../lib/social/laws";
 import { monthDay, weekdayShort } from "../../../lib/social/time";
+import { hostOfDay, type CastName } from "../../components/gold/Mascot";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Today's host and the wink seal, as data URIs (share images take PNG, not webp).
+// Same daily rotation as the home page (hostOfDay). Dec 27, 2026.
+const CAST_PNG: Record<CastName, string> = { dealguy: "deal-guy", dot: "dot", emcee: "emcee", pops: "pops" };
+const pngCache = new Map<string, string | null>();
+function pngUri(rel: string): string | null {
+  if (pngCache.has(rel)) return pngCache.get(rel) ?? null;
+  let v: string | null = null;
+  try {
+    v = `data:image/png;base64,${readFileSync(join(process.cwd(), rel)).toString("base64")}`;
+  } catch {
+    v = null;
+  }
+  pngCache.set(rel, v);
+  return v;
+}
 
 type P = { size: SocialSize; night: boolean };
 
@@ -76,17 +95,56 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
   const orb = story ? 860 : 690;
   let inner: React.ReactNode;
   if (d.status === "ok") {
+    // Dec 27, 2026: the biggest saving as a cream coupon, today's host beside it,
+    // the Out-the-Door stub and the wink seal (every deal in a post is checked today).
     const x = d.deal;
-    inner = (
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-        <span style={{ fontSize: 22, letterSpacing: "0.26em", textTransform: "uppercase", color: t.body, fontWeight: 500 }}>Central Illinois, today</span>
-        <div style={{ display: "flex", alignItems: "baseline", marginTop: 8, color: t.big, textShadow: t.glow }}>
-          <span style={{ fontWeight: 700, fontSize: x.saving.length > 3 ? 196 : 224, letterSpacing: "-0.055em", lineHeight: 1 }}>{x.saving}</span>
-          <span style={{ fontWeight: 600, fontSize: 48, marginLeft: 12 }}>off</span>
+    const host = hostOfDay();
+    const hostSrc = pngUri(`app/og/cast/${CAST_PNG[host]}.png`);
+    const sealSrc = pngUri("app/og/wink-seal.png");
+    const CREAM = "#F4EAD5", FOREST = "#10291C", GOLD_INK = "#7A5214";
+    const cw = story ? 900 : 860;
+    return (
+      <Frame size={size} night={night} template="saving" asOf={d.asOf} sample={d.sample}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          {hostSrc && (
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 22, marginBottom: story ? 34 : 18 }}>
+              <img src={hostSrc} width={story ? 330 : 270} height={story ? 270 : 220} style={{ objectFit: "cover", borderRadius: 26, border: "5px solid #D9AC4F" }} alt="" />
+              <div style={{ display: "flex", backgroundColor: CREAM, color: FOREST, borderRadius: 26, padding: "22px 28px", fontFamily: "Serif", fontSize: story ? 46 : 40, lineHeight: 1.1, maxWidth: story ? 470 : 440, marginBottom: 20 }}>
+                {host === "dot" ? "Psst. Over here." : host === "emcee" ? "Presenting today's best deal." : host === "pops" ? "Checked it myself." : "Pal, I found one."}
+              </div>
+            </div>
+          )}
+          <div style={{ display: "flex", flexDirection: "column", position: "relative", width: cw, backgroundColor: CREAM, borderRadius: 40, border: `4px dashed ${GOLD_INK}`, color: FOREST }}>
+            {sealSrc && (
+              <div style={{ position: "absolute", top: -50, right: -36, width: 150, height: 150, borderRadius: 75, backgroundColor: CREAM, border: "6px solid #D9AC4F", display: "flex", alignItems: "center", justifyContent: "center", transform: "rotate(8deg)" }}>
+                <img src={sealSrc} width={124} height={124} alt="" />
+              </div>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: story ? "54px 50px 30px" : "40px 46px 22px", textAlign: "center" }}>
+              <span style={{ fontSize: 22, letterSpacing: "0.26em", textTransform: "uppercase", color: GOLD_INK, fontWeight: 700 }}>Central Illinois, today</span>
+              <div style={{ display: "flex", alignItems: "baseline", marginTop: 6 }}>
+                <span style={{ fontWeight: 700, fontSize: x.saving.length > 3 ? 190 : 220, letterSpacing: "-0.055em", lineHeight: 1 }}>{x.saving}</span>
+                <span style={{ fontWeight: 600, fontSize: 52, marginLeft: 12, color: GOLD_INK }}>off</span>
+              </div>
+              <span style={{ fontSize: 32, marginTop: 10, lineHeight: 1.25 }}>{clip(x.product, 46)}</span>
+            </div>
+            <div style={{ display: "flex", borderTop: `3px dashed ${GOLD_INK}`, margin: "0 34px" }} />
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: story ? "26px 40px 40px" : "20px 40px 30px" }}>
+              <span style={{ fontSize: 34, fontWeight: 700 }}>{clip(`${x.store}, ${x.city}`, 40)}</span>
+              {x.otd && (
+                <div style={{ display: "flex", marginTop: 16, borderRadius: 12, border: `3px solid ${FOREST}`, overflow: "hidden" }}>
+                  <span style={{ display: "flex", alignItems: "center", backgroundColor: FOREST, color: CREAM, fontSize: 22, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", padding: "10px 18px" }}>Your Puff Price</span>
+                  <span style={{ display: "flex", alignItems: "baseline", padding: "8px 18px" }}>
+                    <span style={{ fontSize: 36, fontWeight: 700 }}>{x.otd.value}</span>
+                    <span style={{ fontSize: 22, marginLeft: 10, color: "#3C4A40" }}>{x.otd.note}</span>
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+          <span style={{ fontSize: story ? 28 : 24, color: t.body, marginTop: story ? 44 : 22, textAlign: "center" }}>{`One of ${d.live} deals at ${d.stores} stores, each checked on the store's own site.`}</span>
         </div>
-        <span style={{ fontSize: 30, color: t.body, marginTop: 16, lineHeight: 1.3 }}>{clip(x.product, 46)}</span>
-        <span style={{ fontSize: 30, color: t.ink, fontWeight: 600, marginTop: 4 }}>{clip(`${x.store}, ${x.city}`, 40)}</span>
-      </div>
+      </Frame>
     );
   } else if (d.status === "none") {
     inner = (
@@ -97,9 +155,8 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
       </div>
     );
   } else {
-    inner = <span style={{ fontFamily: "Serif", fontSize: 72, color: t.accent }}>Checked every morning</span>;
+    inner = <span style={{ fontFamily: "Serif", fontSize: 72, color: t.accent }}>Checked daily</span>;
   }
-  const count = d.status === "unknown" ? "" : `One of ${d.live} deals at ${d.stores} stores, each checked on the store's own site.`;
   return (
     <Frame size={size} night={night} template="saving" asOf={d.asOf} sample={d.sample}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -107,7 +164,6 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
         <div style={{ display: "flex", marginTop: story ? 56 : 18 }}>
           <Serif a="Best Bud For" b="Your Buck$." size={story ? 66 : 54} night={night} center />
         </div>
-        {d.status === "ok" && <span style={{ fontSize: story ? 28 : 25, color: t.body, marginTop: story ? 40 : 22, textAlign: "center" }}>{count}</span>}
       </div>
     </Frame>
   );
@@ -262,7 +318,7 @@ export function CheapestCard({ d, size, night }: P & { d: CheapestData }) {
         ))}
       </div>
       <span style={{ fontSize: 21, color: t.muted, marginTop: 16, lineHeight: 1.4 }}>
-        Out-the-door is our estimate with each city&rsquo;s cannabis taxes. Only cities where we could read a menu are listed.
+        Puff Prices are our estimate: the shelf price with each city&rsquo;s cannabis taxes added. Only cities where we could read a menu are listed.
       </span>
     </Frame>
   );

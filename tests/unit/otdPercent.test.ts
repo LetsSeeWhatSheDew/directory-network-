@@ -1,0 +1,126 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { payShareFor, payShareText, otdShort, kindOf } from "../../lib/otd";
+import { ratesFor } from "../../lib/otd";
+import { calculateOutTheDoor } from "../../lib/taxRates";
+
+// Out the door for percent deals (Dec 27, 2026). Illinois taxes what you pay,
+// so a 50%-off item rings up at 0.5 x (1 + tax) of the tag.
+// NOXX East Peoria: 6.25% state + 2.25% local + 3% county + 3% city cannabis
+// = 14.5% on the shelf price, beside the excise (lib/taxRates STORE_LOCAL_SALES_TAX).
+
+const noxx = { city: "East Peoria", listing_slug: "noxx-east-peoria", discount_unit: "percent", discount_type: "percentage" };
+
+test("50% off a vape at NOXX: $10 tag rings up $6.98", () => {
+  const ps = payShareFor({ ...noxx, deal_title: "Cresco .5g and 1g Liquid Live Resin Cartridge", discount_value: 50 })!;
+  assert.equal(ps.tier, "concentrate");
+  // Dec 30, 2026: each tax on the shelf price, none on the excise: 5 x (1 + 0.25 + 0.145) = 6.975.
+  assert.equal(ps.low, 6.98);
+  assert.equal(ps.high, 6.98);
+  assert.equal(payShareText(ps), "$10 tag → $6.98 out the door");
+});
+
+test("flower and edibles use their own excise", () => {
+  assert.equal(payShareFor({ ...noxx, deal_title: "Cookies 3.5g Flower", discount_value: 50 })!.low, 6.23); // 5 x (1 + 0.10 + 0.145) = 6.225
+  assert.equal(payShareFor({ ...noxx, deal_title: "100mg Gummies", discount_value: 50 })!.low, 6.73); // 5 x (1 + 0.20 + 0.145) = 6.725
+});
+
+test("storewide deal (type unknown) is a range over the three tiers", () => {
+  const ps = payShareFor({ ...noxx, deal_title: "Get it GONE 70% Off", discount_value: 70 })!;
+  assert.equal(ps.tier, null);
+  assert.equal(ps.low, 3.74); // 3 x (1 + 0.10 + 0.145) = 3.735
+  assert.equal(ps.high, 4.19); // 3 x (1 + 0.25 + 0.145) = 4.185
+  assert.equal(payShareText(ps), "$10 tag → $3.74–$4.19 out the door");
+});
+
+test("the line matches the full calculator for a known shelf price", () => {
+  const r = ratesFor("Springfield")!;
+  const ps = payShareFor({ city: "Springfield", deal_title: "40% off vape carts", discount_unit: "percent", discount_value: 40 })!;
+  const exact = calculateOutTheDoor(6, "concentrate", r).outTheDoor; // a $10 tag at 40% off = $6 on the shelf
+  assert.equal(ps.low, Math.round(exact * 100) / 100);
+});
+
+test("no number when we'd have to guess", () => {
+  assert.equal(payShareFor({ ...noxx, deal_title: "Up to 50% off everything", discount_value: 50 }), null, "up to");
+  assert.equal(payShareFor({ ...noxx, deal_title: "$10 off carts", discount_unit: "dollars", discount_type: "fixed_amount", discount_value: 10 }), null, "dollars off");
+  assert.equal(payShareFor({ ...noxx, city: "Chicago", listing_slug: null, deal_title: "20% off flower", discount_value: 20 }), null, "city we have no rates for");
+  assert.equal(payShareFor({ ...noxx, deal_title: "100% off", discount_value: 100 }), null, "100%");
+  assert.equal(payShareFor({ ...noxx, deal_title: "Free", discount_value: 0 }), null, "0%");
+});
+
+test("otdShort: real total for a priced deal, nothing for percent (real totals only)", () => {
+  assert.equal(otdShort({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Rythm and High Supply 1g Infused Preroll Single", discount_unit: null, discount_type: "fixed_price" }), "Puff Price $16.74, tax in");
+  assert.equal(otdShort({ ...noxx, deal_title: "Cookies 3.5g Flower", discount_value: 50 }), null);
+  assert.equal(otdShort({ ...noxx, deal_title: "BOGO pre-rolls", discount_unit: null, discount_type: "other" }), null);
+});
+
+test("kindOf reads the words before the category", () => {
+  assert.equal(kindOf("Live Resin Cartridge", "flower"), "vape");
+  assert.equal(kindOf("Something nice", "edibles"), "edible");
+  assert.equal(kindOf("Storewide sale", null), null);
+});
+
+test("buy-X-get-one penny deals are not a price (live /out-the-door bug, Dec 27)", async () => {
+  const { parsePrice, otdFor } = await import("../../lib/otd");
+  assert.equal(parsePrice("Buy 3, Get 1 for $0.05 - Simply Herb 3.5g Flower"), null);
+  assert.equal(parsePrice("5 for $30 - Simply Herb 1g Pre Rolls")?.each, 6);
+  assert.equal(otdFor({ deal_title: "Buy 2 get 1 for $0.01 vape", city: "Springfield" }), null);
+  assert.equal(parsePrice("$0.50 pre-roll add-on"), null);
+});
+
+// The Out-the-Door Price as a feature (Dec 27, 2026): one name, one tag, the
+// same numbers on the site, in email and in the open feed / AI data server.
+test("otdParts: the tag's number and note", async () => {
+  const { otdParts } = await import("../../lib/otd");
+  // Percent deals post no price, so no tag (Matthew Dec 27: "Real Totals please").
+  assert.equal(otdParts({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }), null);
+  assert.equal(otdParts({ ...noxx, deal_title: "Get it GONE 70% Off", discount_value: 70 }), null);
+  assert.deepEqual(otdParts({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Infused Preroll Single", discount_type: "fixed_price" }), { value: "$16.74", note: "tax in", kind: "total", city: "East Peoria" });
+  assert.equal(otdParts({ ...noxx, deal_title: "Up to 50% off", discount_value: 50 }), null);
+});
+
+test("otdJson: feed and AI server get the same numbers, plus where they come from", async () => {
+  const { otdJson } = await import("../../lib/otd");
+  const { TAX_RATES_LAST_UPDATED } = await import("../../lib/taxRates");
+  const pct = otdJson({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }, "https://www.puffprice.com")!;
+  assert.equal(pct.kind, "per_10_tag");
+  assert.equal(pct.per_10_tag_low, 6.98);
+  assert.equal(pct.product_type_known, true);
+  assert.equal(pct.tax_rates_checked, TAX_RATES_LAST_UPDATED);
+  assert.equal(pct.how_it_works, "https://www.puffprice.com/out-the-door");
+  const priced = otdJson({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Infused Preroll Single", discount_type: "fixed_price" }, "https://x")!;
+  // Original keys kept for anyone already reading the AI server.
+  for (const k of ["line", "shelf_price", "quantity", "total", "each", "tax"]) assert.ok(k in priced, k);
+  assert.equal(priced.total, 16.74); // 12 x (1 + 0.25 + 0.145)
+});
+
+test("the feature has one name, set in lib/brand.ts and used by the tag", async () => {
+  const { brand } = await import("../../lib/brand");
+  const { readFileSync } = await import("node:fs");
+  assert.equal(brand.otd.name, "Puff Price"); // renamed Dec 29, 2026 (Matthew)
+  assert.equal(brand.otd.href, "/out-the-door");
+  // Dec 29, 2026: the tag moved to PuffTag.tsx so client tools (budget, calculator) use the same one; Kit re-exports it.
+  const tag = readFileSync(new URL("../../app/components/gold/PuffTag.tsx", import.meta.url), "utf8");
+  assert.match(tag, /brand\.otd\.tag/, "the tag must read its label from lib/brand.ts");
+  const kit = readFileSync(new URL("../../app/components/gold/Kit.tsx", import.meta.url), "utf8");
+  assert.match(kit, /from "\.\/PuffTag"/, "Kit must use the one tag in PuffTag.tsx");
+  const line = readFileSync(new URL("../../app/components/OtdLine.tsx", import.meta.url), "utf8");
+  assert.match(line, /OtdTag/, "OtdLine must use the same tag");
+});
+
+// Dec 30, 2026 (GPT-2 QA + 86 Ill. Adm. Code 424.105 / 425.105 / 130.435): no tax is charged on the
+// cannabis excise. Peoria, $18 shelf price: flower 18 + 1.80 + 9% (1.62) + 3% + 3% (1.08) = 22.50.
+test("each tax is figured on the shelf price, never on the excise", async () => {
+  const { menuOtd, tierOfCategory } = await import("../../lib/otd");
+  const r = ratesFor("Peoria")!;
+  assert.equal(Math.round(calculateOutTheDoor(18, "flower", r).outTheDoor * 100) / 100, 22.5);
+  assert.equal(Math.round(calculateOutTheDoor(18, "concentrate", r).outTheDoor * 100) / 100, 25.2);
+  assert.equal(Math.round(calculateOutTheDoor(18, "edible", r).outTheDoor * 100) / 100, 24.3);
+  const c = calculateOutTheDoor(18, "flower", r);
+  assert.equal(Math.round(c.stateSalesTax * 10000) / 10000, 1.125); // 6.25% of 18, not of 19.80
+  assert.equal(Math.round(c.countyCannabisTax * 10000) / 10000, 0.54);
+  // Saved menu totals from older reads are refigured from the shelf price.
+  assert.equal(menuOtd(18, tierOfCategory("flower"), "Peoria", "aroma-hill-peoria", 22.77), 22.5);
+  assert.equal(menuOtd(18, tierOfCategory("vape"), "Chicago", null, 25.88), 25.88, "no rates: the saved total stays");
+  assert.equal(menuOtd(18, tierOfCategory("pre-roll"), "Peoria", null, 22.77), 22.77, "unknown type: the saved total stays");
+});

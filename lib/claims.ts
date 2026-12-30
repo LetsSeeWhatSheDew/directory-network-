@@ -60,3 +60,22 @@ export async function getClaimStores(slugs: string[]): Promise<Map<string, Claim
   }
   return out;
 }
+
+/** Store-verified badge (Dec 27, 2026): true when Matthew approved this store's
+ *  claim in /admin/claims. Only the yes/no leaves the server (no claimant
+ *  details). Cached an hour; any read problem means no badge, never a false one. */
+export async function isStoreVerified(slug: string): Promise<boolean> {
+  const s = service();
+  if (!s || !/^[a-z0-9-]{1,120}$/.test(slug)) return false;
+  try {
+    const r = await fetch(
+      `${s.url}/rest/v1/listing_claims?select=listing_slug&listing_slug=eq.${encodeURIComponent(slug)}&status=eq.approved&limit=1`,
+      { headers: s.headers, next: { revalidate: 3600, tags: ["claims"] } },
+    );
+    if (!r.ok) return false;
+    const rows = await r.json();
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return false;
+  }
+}

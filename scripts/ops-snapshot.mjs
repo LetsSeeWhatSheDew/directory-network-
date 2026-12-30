@@ -73,6 +73,7 @@ console.log(`active: ${await rest("deal_alerts?select=id&is_active=eq.true", { c
 console.log(`pending (not confirmed): ${await rest("deal_alerts?select=id&is_active=eq.false", { count: true })}`);
 console.log(`confirm emails queued (signups waiting for mail to work): ${await rest(`deal_alerts?select=id&is_active=eq.false&categories=cs.${encodeURIComponent('{"confirm:unsent"}')}`, { count: true })}`);
 console.log(`new in last 7 days: ${await rest(`deal_alerts?select=id&created_at=gte.${new Date(Date.now() - 7 * 864e5).toISOString()}`, { count: true })}`);
+console.log(`phone alerts (web push) active: ${await rest("push_subscriptions?select=id&is_active=eq.true", { count: true })}`);
 
 h("Newest scraper runs");
 const runs = await rest("scraper_runs?select=started_at,finished_at,status,trigger,total_deals_added,total_deals_updated,total_deals_deactivated,duration_ms,error_summary,dispensary_results&order=started_at.desc&limit=10");

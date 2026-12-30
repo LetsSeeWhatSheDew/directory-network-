@@ -5,6 +5,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import GuideShell from "../components/GuideShell";
+import OtdCityCalc from "../components/OtdCityCalc";
+import { OtdTag } from "../components/gold/Kit";
 import { brand } from "../../lib/brand";
 import { otdFor, usd, cityTaxRates, KIND_LABEL, type Otd } from "../../lib/otd";
 import { CITY_TAX_RATES, calculateOutTheDoor, TAX_RATES_LAST_UPDATED } from "../../lib/taxRates";
@@ -15,9 +17,9 @@ import StoreOverflowLinks from "../components/StoreOverflowLinks";
 export const revalidate = 900;
 
 export const metadata: Metadata = {
-  title: "Out-the-Door Cannabis Prices in Central Illinois (Tax Included)",
+  title: "How the Puff Price Works: What Cannabis Really Costs in Central Illinois (Tax In)",
   description:
-    "What today's Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield dispensary deals really cost at the register, with Illinois and local cannabis tax added. Plus the tax on a $40 purchase in every city.",
+    "How PuffPrice's Puff Price works: what today's Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield dispensary deals cost at the counter, with Illinois and local cannabis tax in. Percent-off deals too, plus a calculator for any tag price.",
   alternates: { canonical: `${brand.url}/out-the-door` },
 };
 
@@ -26,12 +28,12 @@ const ANON =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300";
 
-type Row = { deal_id: string; deal_title: string | null; category: string | null; city: string | null; name: string | null; slug: string | null; listing_slug: string | null };
+type Row = { deal_id: string; deal_title: string | null; category: string | null; city: string | null; name: string | null; slug: string | null; listing_slug: string | null; discount_value: number | null; discount_unit: string | null; discount_type: string | null };
 
 async function getDeals(): Promise<Row[]> {
   try {
     const r = await fetch(
-      `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,deal_title,category,city,name,slug,listing_slug&limit=1000`,
+      `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,deal_title,category,city,name,slug,listing_slug,discount_value,discount_unit,discount_type&limit=1000`,
       { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 900 } }
     );
     return r.ok ? await r.json() : [];
@@ -71,7 +73,7 @@ export default async function OutTheDoorPage() {
       a: `On flower under 35% THC it's about ${pct(low.rates.flower)} to ${pct(high.rates.flower)} of the shelf price, depending on the city. Vapes and concentrates run about ${pct(Math.min(...eighth.map((x) => x.rates.concentrate)))} to ${pct(Math.max(...eighth.map((x) => x.rates.concentrate)))}; edibles about ${pct(Math.min(...eighth.map((x) => x.rates.edible)))} to ${pct(Math.max(...eighth.map((x) => x.rates.edible)))}. Medical patients pay 1%.`,
     },
     {
-      q: "What does a $40 eighth cost out the door?",
+      q: "What is the Puff Price of a $40 eighth?",
       a: `${usd(Math.round(low.f * 100) / 100)} in ${low.city} and ${usd(Math.round(high.f * 100) / 100)} in ${high.city}, for flower under 35% THC.`,
     },
   ];
@@ -83,27 +85,43 @@ export default async function OutTheDoorPage() {
 
   return (
     <GuideShell
-      crumbs={[{ href: "/illinois-cannabis-tax", label: "Illinois cannabis tax" }]}
-      eyebrow="Out the door · tax included"
-      title="What today's deals really cost at the register"
+      cast="emcee"
+      crumbs={[{ href: "/puff-price", label: "Puff Price" }]}
+      eyebrow={`The ${brand.otd.name}`}
+      title="What you actually pay at the counter"
       lede={
         <>
-          Illinois cannabis tax adds about a quarter to almost half of the shelf price, so the sticker isn&apos;t what you pay.
-          Here&apos;s every deal we found this morning that states a real price, with the tax already added for that store&apos;s city.
+          Illinois tax adds about a quarter to two-fifths on top of the shelf price, and most deals are a percent off with no
+          price at all. So every deal we can price on PuffPrice carries its {brand.otd.name}: the number you hand over at the
+          counter, tax in, figured for that store&apos;s own town.
         </>
       }
       jsonLd={jsonLd}
     >
       <style>{`
+        .otp-how{margin-top:8px}
+        .otp-steps{list-style:none;counter-reset:s;padding:0;margin:14px 0 0;display:grid;gap:12px}
+        @media(min-width:860px){.otp-steps{grid-template-columns:repeat(3,1fr)}}
+        .otp-steps li{counter-increment:s;background:#fffaf0;border:1px solid var(--g-line-ink);border-radius:18px;padding:16px 16px 16px 54px;position:relative;display:flex;flex-direction:column;gap:4px;font-size:.92rem;line-height:1.45;color:var(--g-ink-2)}
+        .otp-steps li:before{content:counter(s);position:absolute;left:14px;top:14px;width:28px;height:28px;border-radius:50%;background:#10291c;color:#f6dc8f;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+        .otp-steps b{color:var(--g-ink);font-size:1rem}
+        .otp-samples{display:grid;gap:10px;margin:16px 0 0}
+        .otp-samples div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:.88rem;color:var(--g-ink-2)}
+        .otp-calc{margin-top:36px}
+        .otp-use{display:grid;gap:12px;margin-top:14px}
+        @media(min-width:860px){.otp-use{grid-template-columns:repeat(3,1fr)}}
+        .otp-use a{display:block;background:#fffaf0;border:1px solid var(--g-line-ink);border-radius:18px;padding:16px;text-decoration:none;color:var(--g-ink-2);font-size:.9rem;line-height:1.45}
+        .otp-use a b{display:block;color:var(--g-ink);font-size:1rem;margin-bottom:4px}
+        .otp-use a:hover{border-color:#d9ac4f}
         .otp-kind{margin-top:30px}
         .otp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:13px 14px;border-top:1px solid var(--pp-border);color:inherit;text-decoration:none}
         .otp-row:first-child{border-top:none}
         a.otp-row:hover{background:var(--pp-paper)}
         .otp-t{font-weight:600}
         .otp-s{font-size:.82rem;color:var(--pp-muted)}
-        .otp-r{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
-        .otp-r b{font-family:var(--font-mono);font-weight:500;font-size:1.15rem;letter-spacing:-.02em}
-        .otp-r span{font-size:.78rem;color:var(--pp-muted)}
+        .otp-r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+        @media(max-width:600px){.otp-row{grid-template-columns:minmax(0,1fr)}.otp-r{text-align:left;align-items:flex-start;flex-direction:row;flex-wrap:wrap;gap:6px 10px}}
+        .otp-r > span:not(.g-otdtag){font-size:.78rem;color:var(--pp-muted)}
         .otp-table{width:100%;border-collapse:collapse;font-size:.92rem}
         .otp-table th,.otp-table td{padding:10px 8px;border-bottom:1px solid var(--pp-border);text-align:right}
         .otp-table th:first-child,.otp-table td:first-child{text-align:left}
@@ -113,6 +131,35 @@ export default async function OutTheDoorPage() {
         .otp-table td small{display:block;font-size:.72rem;color:var(--pp-muted);font-weight:400}
       `}</style>
 
+      <section className="otp-how" aria-labelledby="otp-how-h">
+        <h2 id="otp-how-h" className="gp-h2">How it works</h2>
+        <ol className="otp-steps">
+          <li>
+            <b>We read the deal where the store posts it.</b>
+            <span>Its own website or menu, daily. Never a guess at a price it didn&apos;t post.</span>
+          </li>
+          <li>
+            <b>We add the tax for that product, in that town.</b>
+            <span>Illinois cannabis tax for the kind of product (10%, 20% or 25%), then state, county and city taxes for the store&apos;s address.</span>
+          </li>
+          <li>
+            <b>You see the number you&apos;ll pay.</b>
+            <span>On every deal card, list and deal page, in the same tag:</span>
+          </li>
+        </ol>
+        <div className="otp-samples" aria-label="How the tag reads">
+          <div><OtdTag value="$17.18" note="tax in" /><span>A deal with a price: the total at the counter.</span></div>
+          <div><span>A percent-off deal with no price posted gets no tag. Its deal page has a box: type the shelf price, see your real total.</span></div>
+        </div>
+      </section>
+
+      <section className="otp-calc" aria-labelledby="otp-calc-h">
+        <h2 id="otp-calc-h" className="gp-h2">Try any tag price</h2>
+        <p className="gp-note">Standing in the store? Pick the town and the deal, type the price on the tag.</p>
+        <OtdCityCalc />
+      </section>
+
+      <h2 className="gp-h2" style={{ marginTop: 40 }}>Today&apos;s deals, with your Puff Price</h2>
       {groups.length === 0 ? (
         <p className="gp-p" style={{ marginTop: 22 }}>
           No deal this morning states a single price we can add tax to. Most are percent-off deals; the table below shows what tax adds in each city.
@@ -129,8 +176,8 @@ export default async function OutTheDoorPage() {
                     <span className="otp-s">{storeName(d)}{d.city && !storeName(d).toLowerCase().includes(d.city.toLowerCase()) ? ` · ${d.city}` : ""} · {usd(o.shelf)} on the shelf</span>
                   </span>
                   <span className="otp-r">
-                    <b>{usd(o.total)}</b>
-                    <span>{o.each ? `${usd(o.each)} each` : `+${pct(o.rate)} tax`}</span>
+                    <OtdTag value={usd(o.total)} note={o.each ? `${usd(o.each)} each` : "tax in"} />
+                    <span>+{pct(o.rate)} tax</span>
                   </span>
                 </Link>
               ))}
@@ -141,7 +188,7 @@ export default async function OutTheDoorPage() {
       )}
 
       <h2 className="gp-h2" style={{ marginTop: 40 }}>What $40 on the shelf costs, city by city</h2>
-      <p className="gp-note">Cheapest city first. Flower means under 35% THC; vapes and concentrates are taxed at the higher rate.</p>
+      <p className="gp-note">Cheapest city first. Flower at 35% THC or under (10% excise). Over 35% THC is 25%, which is where most vapes and concentrates land; infused products are 20%.</p>
       <div style={{ overflowX: "auto", border: "1px solid var(--pp-border)", borderRadius: 14, background: "var(--pp-surface)" }}>
         <table className="otp-table" style={{ minWidth: 520 }}>
           <thead>
@@ -160,15 +207,19 @@ export default async function OutTheDoorPage() {
         </table>
       </div>
 
-      <h2 className="gp-h2" style={{ marginTop: 36 }}>How we figure it</h2>
+      <h2 className="gp-h2" style={{ marginTop: 36 }}>How we figure it, and how we keep it right</h2>
       <p className="gp-p">
-        We take the price the store posts, add Illinois&apos; cannabis excise for that kind of product (10% flower and pre-rolls,
-        20% edibles, 25% vapes and concentrates), then state sales tax plus the city and county cannabis and sales taxes on top,
-        the way the Illinois Department of Revenue stacks them. Rates last checked {TAX_RATES_LAST_UPDATED}. Percent-off deals don&apos;t post a shelf
-        price, so they aren&apos;t on this list, and we never guess one.
+        We take the price the store posts, add Illinois&apos; cannabis excise (10% at 35% adjusted THC or under, meaning delta-9 THC plus 0.877 × THCA, and 25% over it, for flower,
+        pre-rolls, vapes and concentrates alike; 20% for infused products like edibles, drinks, tinctures and topicals), then state sales tax plus the city and county cannabis and sales taxes. Each one is
+        figured on the shelf price; none is figured on another tax (Illinois&apos; rules for the county and city cannabis taxes say so outright). Rates last checked {TAX_RATES_LAST_UPDATED} against the
+        Department&apos;s own rate-change notices (<a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-06.html" rel="nofollow noopener" target="_blank">cannabis</a>,{" "}
+        <a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-14.html" rel="nofollow noopener" target="_blank">sales tax</a>), and
+        again every quarter before local rates change. Percent-off deals don&apos;t post a shelf
+        price, so we never guess one: no tag on those, and every deal page has a box where you type
+        the shelf price for your real total.
       </p>
       <p className="gp-note">
-        Medical card holders pay 1% instead. Infused pre-rolls and flower above 35% THC are taxed at 25%. The counter always has the final word.{" "}
+        Medical card holders buying their medical supply at a store licensed for medical pay no cannabis taxes, only the lower sales tax on medicine (1% state, plus any local share). Infused pre-rolls and flower above 35% THC are taxed at 25%. The counter always has the final word.{" "}
         <Link href="/illinois-cannabis-tax-calculator">Try any price in the calculator →</Link>
       </p>
       {faq.map((f) => (
@@ -177,6 +228,12 @@ export default async function OutTheDoorPage() {
           <p className="gp-p" style={{ color: "var(--pp-body)" }}>{f.a}</p>
         </div>
       ))}
+      <h2 className="gp-h2" style={{ marginTop: 36 }}>Use it</h2>
+      <div className="otp-use">
+        <Link href="/alerts"><b>Get it by email</b>Free Monday alerts carry the {brand.otd.name} on every deal.</Link>
+        <Link href="/for-dispensaries"><b>Run a store?</b>See where your prices land, tax in, against the stores near you.</Link>
+        <Link href="/developers"><b>Build with it</b>The open deal feed and AI data server include the {brand.otd.name}. Free to use with a link.</Link>
+      </div>
     </GuideShell>
   );
 }

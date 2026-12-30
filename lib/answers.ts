@@ -31,6 +31,7 @@ import {
   type CheapestBoard,
   type CheapestItem,
   type RefUnit,
+  cleanProduct,
 } from "./menuPrices";
 import { milesBetween } from "./cityProfiles";
 import {
@@ -278,7 +279,7 @@ function wherePhrase(city: CityDef, scope: "city" | "near") {
 }
 
 function itemLine(it: CheapestItem): string {
-  const name = it.product.replace(/\s+/g, " ").trim();
+  const name = cleanProduct(it.product, it.brand) || it.product.replace(/\s+/g, " ").trim();
   const b = it.brand && !name.toLowerCase().startsWith(it.brand.toLowerCase()) ? `${it.brand} ` : "";
   return `${b}${name}`;
 }
@@ -312,7 +313,7 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
   if (near.length) {
     const top = near[0].it;
     answer.push(
-      `As of ${asOf}, the cheapest ${w.noun} in or near ${city.name} is ${money(top.otd)} out the door (${money(top.pretax)} on the shelf) at `,
+      `As of ${asOf}, the cheapest ${w.noun} in or near ${city.name} is ${money(top.otd)} with tax (${money(top.pretax)} on the shelf) at `,
       { text: top.storeName, href: `/dispensary/${top.listingSlug}` },
       `${top.citySlug === city.slug ? "" : ` in ${top.city}`}: ${itemLine(top)}. `,
       `That's from the store's own online menu, read ${checkedLabel(top.checkedAt)} CT, with Illinois and local cannabis tax added. `,
@@ -320,7 +321,7 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
         ? `It's the only store within ${NEAR_MILES} miles whose menu we could read today, so treat it as a price, not a ranking.`
         : `Across the ${near.length} stores within ${NEAR_MILES} miles whose menus we read, each store's cheapest runs ${money(top.otd)} to ${money(near[near.length - 1].it.otd)} with tax.`
     );
-    summary = `${money(top.otd)} out the door at ${top.storeName} (${top.city}), from the store's own menu with tax added.`;
+    summary = `${money(top.otd)} with tax at ${top.storeName} (${top.city}), from the store's own menu with tax added.`;
     if (top.onSale) notes.push([`${top.storeName}'s price is a sale price; the regular shelf price is ${money(top.regular)}.`]);
   } else {
     const n = nearestTo(all, city.slug, (it) => it.citySlug);
@@ -331,18 +332,18 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
         `As of ${asOf}, we don't have a menu price for ${w.plainQ} from any store within ${NEAR_MILES} miles of ${city.name} — some stores load their menus in a way we can't read yet. `,
         `The nearest store we can read is `,
         { text: `${it.storeName} in ${it.city}`, href: `/dispensary/${it.listingSlug}` },
-        ` (${milesLabel(n.miles)}), where the cheapest is ${money(it.otd)} out the door. `,
+        ` (${milesLabel(n.miles)}), where the cheapest is ${money(it.otd)} with tax. `,
         { text: `See the ${it.city} list`, href: target },
         "."
       );
-      summary = `No readable menu within ${NEAR_MILES} miles of ${city.name} today; the nearest is ${it.storeName} in ${it.city} at ${money(it.otd)} out the door.`;
+      summary = `No readable menu within ${NEAR_MILES} miles of ${city.name} today; the nearest is ${it.storeName} in ${it.city} at ${money(it.otd)} with tax.`;
     } else {
       answer.push(
-        `As of ${asOf}, we don't have a fresh menu price for ${w.plainQ} anywhere in Central Illinois. Our menu reader opens each store's own menu twice a day; prices show up here after its next run, and we never fill the gap with an estimate. `,
+        `As of ${asOf}, we don't have a fresh menu price for ${w.plainQ} anywhere in Central Illinois. Our menu reader opens each store's own menu several times a day; prices show up here after its next run, and we never fill the gap with an estimate. `,
         { text: "Today's deals with tax added", href: "/out-the-door" },
         " cover the same question from the deals side."
       );
-      summary = `No fresh menu price for ${w.plainQ} near ${city.name} right now — we never estimate. Checked twice a day on each store's own menu.`;
+      summary = `No fresh menu price for ${w.plainQ} near ${city.name} right now — we never estimate. Checked several times a day on each store's own menu.`;
     }
   }
 
@@ -362,16 +363,16 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
     {
       q: `What's the cheapest ${ref === "gummies_100mg" ? "edible" : ref === "cart_1g" ? "vape cart" : "eighth"} in ${city.name}?`,
       a: top
-        ? `On the menus we read today, ${w.plainQ} starts at ${money(top.otd)} out the door (${money(top.pretax)} before tax) at ${top.storeName} in ${top.city}, for ${itemLine(top)}. Checked ${checkedLabel(top.checkedAt)} CT on the store's own menu.`
+        ? `On the menus we read today, ${w.plainQ} starts at ${money(top.otd)} with tax (${money(top.pretax)} before tax) at ${top.storeName} in ${top.city}, for ${itemLine(top)}. Checked ${checkedLabel(top.checkedAt)} CT on the store's own menu.`
         : `We don't have a fresh menu price within ${NEAR_MILES} miles of ${city.name} right now. We only show prices we read today, never estimates.`,
     },
     {
       q: "Does that price include tax?",
-      a: `Yes. The big number is out the door: the shelf price plus Illinois state cannabis tax, sales tax and the city's local cannabis tax. This product is ${def.taxNote}.`,
+      a: `Yes. The big number is the Puff Price: the shelf price plus Illinois state cannabis tax, sales tax and the city's local cannabis tax. This product is ${def.taxNote}.`,
     },
     {
       q: "Where do these prices come from?",
-      a: `Each store's own online menu, read twice a day. We keep the cheapest ${def.size} item per store, same size, any brand. A store missing from the list isn't necessarily more expensive; we may not be able to read its menu yet.`,
+      a: `Each store's own online menu, read several times a day. We keep the cheapest ${def.size} item per store, same size, any brand. A store missing from the list isn't necessarily more expensive; we may not be able to read its menu yet.`,
     },
     {
       q: "Is there a cheaper way with a deal?",
@@ -398,7 +399,7 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
     emptyList: `No store within ${NEAR_MILES} miles of ${city.name} has a menu price we could read today.`,
     notes: [
       ...notes,
-      [`Out-the-door price in each store's city; ${def.taxNote}. `, { text: "How the list works", href: `/cheapest/${city.slug}` }, "."],
+      [`Puff Price (tax in) in each store's city; ${def.taxNote}. `, { text: "How the list works", href: `/cheapest/${city.slug}` }, "."],
     ],
     faqs,
     crumbs: [
@@ -427,10 +428,10 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
   if (top) {
     const a = amountOf(top)!;
     answer.push(
-      `As of ${asOf}, the biggest everyday discount ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
+      `As of ${asOf}, today's top pick ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
       { text: storeName(top), href: `/dispensary/${top.slug || top.listing_slug}` },
       `${scope === "near" ? ` in ${top.city}` : ""}${verified(top)}. `,
-      `${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today; first-time, veteran and buy-several deals are listed below but don't lead.`
+      `It's the biggest discount open to every adult among the deals we found; "up to" deals don't say what you'll save, so they don't lead. ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today; first-time, veteran and buy-several deals are listed below too.`
     );
     summary = `${a.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} live ${plural(inScope.length, "deal", "deals")} ${where}, checked daily on each store's own site.`;
   } else if (inScope.length) {
@@ -453,8 +454,8 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       );
       summary = `No deals posted ${where} today. The nearest city with live deals is ${name}, ${milesLabel(n.miles)} away.`;
     } else {
-      answer.push("None of the Central Illinois stores we track has one right now either; deals are re-checked every morning.");
-      summary = `No deals posted ${where} today. Re-checked every morning on each store's own site.`;
+      answer.push("None of the Central Illinois stores we track has one right now either; deals are re-checked daily.");
+      summary = `No deals posted ${where} today. Re-checked daily on each store's own site.`;
     }
   }
 
@@ -478,7 +479,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
     metaTitle: `Best Dispensary Deals in ${city.name}, IL Today`,
     metaDescription: summary,
     eyebrow: `Quick answer · ${city.name} · deals`,
-    lede: `Every deal ${where} that a dispensary has posted on its own website, biggest everyday discount first. Nobody pays to rank. 21+.`,
+    lede: `Every deal ${where} that a dispensary has posted on its own website, biggest discount first. Nobody pays to rank. 21+.`,
     answer,
     updated: asOf,
     listHeading: `Live deals ${where}`,
@@ -488,25 +489,25 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       [
         inScope.length > rows.length ? `Showing ${rows.length} of ${inScope.length}. ` : "",
         ...(isPublicCity(city.slug) ? [{ text: `Every ${city.name} store, deals and hours`, href: `/city/${city.slug}` }, ". "] : []),
-        "Deals are re-checked every morning on each store's own site.",
+        "Deals are re-checked daily on each store's own site.",
       ],
     ],
     faqs: [
       {
         q: `What are the best weed deals in ${city.name} today?`,
         a: top
-          ? `The biggest everyday discount is ${amountOf(top)!.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}.`
+          ? `Today's top pick is ${amountOf(top)!.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}.`
           : inScope.length
             ? `${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}, all bundles, set prices or conditional offers.`
             : `No store ${where} has a deal posted on its own site right now.`,
       },
       {
         q: "Why doesn't a first-time or veteran discount come first?",
-        a: "They're real, but not everyone can use them, and \"up to\" deals don't say what you'll actually save. The top spot goes to the biggest discount any adult can get today.",
+        a: "They're real, but not everyone can use them, and \"up to\" deals don't say what you'll actually save. The top spot goes to the biggest posted discount that every adult can use today.",
       },
       {
         q: "Where do these deals come from?",
-        a: "Each dispensary's own website and official social accounts, checked every morning. Never Leafly, Weedmaps or other aggregators. A deal we can't re-find within a week comes down.",
+        a: "Each dispensary's own website, checked daily. Never Leafly, Weedmaps or other aggregators. A deal we can't re-find within a week comes down.",
       },
     ],
     crumbs: isPublicCity(city.slug) ? [{ href: `/city/${city.slug}`, label: city.name }] : [{ href: "/deals/all", label: "Deals" }],

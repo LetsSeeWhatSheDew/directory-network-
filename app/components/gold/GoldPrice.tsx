@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { compareHref, findHref } from "./PuffPriceBox";
+import OrderMenuLink from "../OrderMenuLink";
+import ShareLink from "../ShareLink";
 import { milesLabel } from "../../../lib/exhale";
 import {
   REF_DEF,
@@ -21,6 +24,8 @@ export type PriceHero = {
   city: string;
   /** No saved town yet, so this is the Peoria default. */
   guessed?: boolean;
+  /** No town picked: the board is all of Central Illinois. */
+  region?: boolean;
 };
 
 const unitWord = (u: RefUnit) => (REF_DEF[u].short === "cart" ? "vape cart" : REF_DEF[u].short === "gummies" ? "gummies" : "eighth");
@@ -57,20 +62,25 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
           <div>
             <div className="g-eyebrow">Price check</div>
             <h2 id="g-prices-h" className="g-display">
-              Cheapest {unitWord(hero.unit)} <span className="g-italic">near {hero.city}</span>
+              Cheapest {unitWord(hero.unit)} <span className="g-italic">{hero.region ? "across Central Illinois" : `near ${hero.city}`}</span>
             </h2>
           </div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
             <Link className="g-more" href="/budget">What $40 buys</Link>
-            <Link className="g-more" href="/cheapest">All prices</Link>
+            <Link className="g-more" href={hero.region ? "/cheapest" : compareHref(hero.city)}>All prices</Link>
           </div>
         </div>
         {hero.guessed && (
           <p className="g-note">
-            Showing {hero.city} until you pick a town. <a href="#g-h1">Pick yours at the top</a> for prices near you.
+            Showing all of Central Illinois until you pick a town. <a href="#g-h1">Pick yours at the top</a> for prices near you.
           </p>
         )}
         <UnitSwitch unit={hero.unit} />
+        {best && ladder.length > 1 && ladder[ladder.length - 1].otd - best.otd >= 1 && (
+          <p className="g-note" style={{ marginTop: 10 }}>
+            <b>Same size, different brands: up to {money(ladder[ladder.length - 1].otd - best.otd)} apart</b>{hero.region ? " across Central Illinois" : ` near ${hero.city}`}, tax in.
+          </p>
+        )}
         {best ? (
           <div className="g-group g-ladder-box">
             <ol className="g-lines g-ladder">
@@ -89,6 +99,7 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
                         {it.onSale ? " · on sale" : ""}
                       </span>
                       {name && <span className="g-ladder-prod">{name}</span>}
+                      <OrderMenuLink it={it} from="home" />
                     </span>
                     <span className="g-ladder-cost">
                       <b className="g-display">{money(it.otd)}</b>
@@ -104,8 +115,23 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
         )}
         <p className="g-note">
           {REF_DEF[hero.unit].label}, any brand, lowest price per store, tax included. Read off each store&rsquo;s own menu
-          {hero.board.newest ? `, newest ${checkedLabel(hero.board.newest)}` : ""}. The counter always has the final word.
+          {hero.board.newest ? `, newest ${checkedLabel(hero.board.newest)}` : ""}: the {hero.board.stores} store{hero.board.stores === 1 ? "" : "s"}{hero.region ? "" : ` near ${hero.city}`} whose menus we can read today. Stores whose sites block automated reading aren&rsquo;t in this list. The counter always has the final word.
         </p>
+        <p className="g-note">
+          Know the brand you want?{" "}
+          <Link href={findHref(hero.region ? null : hero.city)} data-track="puff_way" data-track-from="home-find">Find the same product at nearby stores →</Link>
+        </p>
+        {best && (
+          <ShareLink
+            className="g-more"
+            from="home_prices"
+            city={hero.region ? null : hero.city}
+            url={hero.region ? "https://www.puffprice.com/cheapest" : `https://www.puffprice.com/cheapest/${best.citySlug}`}
+            title="PuffPrice"
+            text={`Cheapest ${unitWord(hero.unit)} ${hero.region ? "in Central Illinois" : `near ${hero.city}`} today: ${money(best.otd)} with tax at ${best.storeName}.`}
+            label="Send this to a friend"
+          />
+        )}
       </div>
     </section>
   );

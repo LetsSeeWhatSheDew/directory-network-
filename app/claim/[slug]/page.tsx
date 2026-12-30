@@ -53,6 +53,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ slug: st
         .wrap{max-width:600px;margin:0 auto;padding:40px 20px}
         .eyebrow{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pp-signal);font-family:var(--font-body);margin-bottom:10px}
         h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-bottom:6px}
+        .claim-why{margin:-12px 0 22px;font-size:.95rem;line-height:1.5;color:var(--pp-ink);max-width:60ch}
         .city{font-size:.88rem;color:var(--pp-muted);font-family:var(--font-body);margin-bottom:24px}
       `}</style>
 
@@ -61,6 +62,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ slug: st
         <div className="eyebrow">Claim listing</div>
         <h1>Claim {displayName}</h1>
         <div className="city">{city ? `${city}, IL` : "Illinois"}</div>
+        <p className="claim-why">We check that you work for this store, then email your free, private market report link. No card, no commitment.</p>
         <ClaimForm slug={slug} />
       </div>
     </>

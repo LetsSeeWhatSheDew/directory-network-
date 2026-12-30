@@ -31,6 +31,8 @@ export type DealLine = {
   product: string;
   store: string;
   city: string;
+  /** The Out-the-Door Price, same numbers as the site's tag; absent when we'd have to guess. */
+  otd?: { value: string; note: string } | null;
 };
 
 export type SavingData = Base &

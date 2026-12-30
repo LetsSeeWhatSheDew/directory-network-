@@ -59,7 +59,7 @@ export function savingCaption(d: SavingData): string | null {
   }
   const x = d.deal;
   return [
-    `Today's biggest everyday saving in Central Illinois: ${x.saving} off ${inline(x.product)}, at ${x.store} in ${x.city}.`,
+    `Today's biggest everyday saving in Central Illinois: ${x.saving} off ${inline(x.product)}, at ${x.store} in ${x.city}.${x.otd ? ` Puff Price: ${x.otd.value} ${x.otd.note}.` : ""}`,
     `It's one of ${plural(d.live, "deal")} live across ${plural(d.stores, "store")} this morning, each checked on the store's own website. Nobody pays us to rank, and the counter always has the final word.`,
     footer(d.asOf, hashtags([x.city])),
   ].join("\n\n");
@@ -93,11 +93,11 @@ export function indexCaption(d: IndexData): string | null {
 
 export function cheapestCaption(d: CheapestData): string | null {
   if (!d.postable || d.status !== "ok") return null;
-  const lines = d.rows.map((r) => `${r.city}: ${r.store}, ${money(r.pretax)} on the shelf, about ${money(r.otd)} out the door`);
+  const lines = d.rows.map((r) => `${r.city}: ${r.store}, ${money(r.pretax)} on the shelf, ${money(r.otd)} with tax`);
   return [
     `The cheapest eighth (3.5g, any brand) we could find on each store's own menu, city by city:`,
     lines.join("\n"),
-    `Out-the-door prices are our estimate with each city's cannabis taxes added. Only cities where we could read a menu are listed.`,
+    `Puff Prices are our estimate: the shelf price with each city's cannabis taxes added. Only cities where we could read a menu are listed.`,
     footer(d.asOf, hashtags(d.rows.map((r) => r.city))),
   ].join("\n\n");
 }

@@ -177,9 +177,12 @@ export function validateSubmission(input: SubmissionInput): ValidationError[] {
     });
   }
 
-  // Source URL
-  if (input.source_url && !URL_RX.test(input.source_url.trim())) {
-    errors.push({ field: "source_url", message: "Source URL must start with http:// or https://." });
+  // Link to the deal on the store's own website: required. A posted deal
+  // shows only once the store's own site shows it (Matthew, Dec 29, 2026).
+  if (!input.source_url || !input.source_url.trim()) {
+    errors.push({ field: "source_url", message: "Add the link to this deal on your own website. We post it once your site shows it." });
+  } else if (!URL_RX.test(input.source_url.trim())) {
+    errors.push({ field: "source_url", message: "The link must start with http:// or https://." });
   }
 
   return errors;

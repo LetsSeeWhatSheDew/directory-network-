@@ -170,7 +170,7 @@ function toDigest(d: LiveDeal, campaign: string): DigestDeal {
     store: storeName(d),
     city: String(d.city || ""),
     save: saveLabel({ ...d, deal_title: title }),
-    otd: o ? `About ${usd(o.total)} out the door${o.each ? ` · ${usd(o.each)} each` : ""}` : null,
+    otd: o ? `Puff Price ${usd(o.total)}${o.each ? ` · ${usd(o.each)} each` : ""}` : null,
     href: `${brand.url}/deal/${d.deal_id}?utm_source=alert&utm_medium=email&utm_campaign=${campaign}`,
   };
 }

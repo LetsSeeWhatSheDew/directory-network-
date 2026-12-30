@@ -95,8 +95,8 @@ export default async function SubmitDealPage() {
           in under two minutes — free forever, no account required.
         </p>
         <p className="trust">
-          <strong>How this works:</strong> we manually verify deals before
-          publishing. We&apos;ll email you if there&apos;s anything we need
+          <strong>How this works:</strong> we check each deal on the store&apos;s own
+          website before publishing. We&apos;ll email you if there&apos;s anything we need
           to double-check. Nothing charges, nothing sells your info.
         </p>
 

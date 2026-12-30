@@ -1,6 +1,7 @@
 import { brand } from "../lib/brand";
 import GoldHome, { GoldFaq } from "./components/gold/GoldHome";
 import { getGoldHome } from "../lib/home/goldData";
+import { withMenuTotals } from "../lib/menuDealTotals";
 import { getServerLocation } from "../lib/location";
 import { getStarredSlugs } from "../lib/stars";
 import { getCheapestBoard, cityCenter, REF_UNITS } from "../lib/menuPrices";
@@ -9,14 +10,18 @@ import { CENTRAL_IL_PUBLIC_CITIES } from "../lib/constants/regions";
 // Price check (Nov 28): the cheapest eighth / cart / gummies at each store near
 // the visitor's town, shown below the deals (the deal coupon stays the hero). Distances run from the same point the deal cards use (the
 // saved GPS point, else the town center), so a store reads the same miles
-// everywhere. No town yet → Peoria (the biggest market), labelled as Peoria
-// with a pointer to pick a town, so a first visit still sees prices.
+// everywhere. No town yet → all of Central Illinois (Dec 29, 2026; was Peoria),
+// with a pointer to pick a town.
 async function getPriceHero(loc, unitParam) {
   const saved = loc?.city ? CENTRAL_IL_PUBLIC_CITIES.find((c) => c.name.toLowerCase() === loc.city.toLowerCase()) : null;
-  const town = saved || CENTRAL_IL_PUBLIC_CITIES.find((c) => c.slug === "peoria");
-  if (!town) return null;
-  if (!saved) loc = null;
   const unit = REF_UNITS.includes(unitParam) ? unitParam : "eighth";
+  // Dec 29, 2026: no town picked = the whole region, same as the deals above it
+  // (was Peoria, which mixed a local price box into a regional page).
+  if (!saved) {
+    const region = await getCheapestBoard().catch(() => null);
+    return region ? { board: region, unit, city: "Central Illinois", guessed: true, region: true } : null;
+  }
+  const town = saved;
   const point =
     typeof loc?.lat === "number" && typeof loc?.lng === "number" ? { lat: loc.lat, lng: loc.lng } : cityCenter(town.slug);
   if (!point) return null;
@@ -38,7 +43,7 @@ export const metadata = {
   // Live link preview: today's longest exhale (app/og/today), refreshed through the day.
   openGraph: {
     title: "Best Bud For Your Buck$ | PuffPrice",
-    description: "Central Illinois dispensary deals, checked on the stores' own sites every morning.",
+    description: "Central Illinois dispensary deals, checked on the stores' own sites daily.",
     url: brand.url,
     siteName: brand.name,
     images: [{ url: `${brand.url}/og/today?size=og`, width: 1200, height: 630, alt: "The best cannabis deal near you on PuffPrice" }],
@@ -47,7 +52,7 @@ export const metadata = {
   twitter: { card: "summary_large_image", images: [`${brand.url}/og/today?size=og`] },
 };
 
-export const revalidate = 300;
+export const revalidate = 900;
 
 const FAQ_ENTRIES = [
   {
@@ -56,7 +61,7 @@ const FAQ_ENTRIES = [
   },
   {
     q: "How often are deals updated?",
-    a: "Every morning we re-read each store's own site. A deal we can't re-confirm for 72 hours is marked as waiting on a check, and after 7 days without a confirmation it comes down on its own. A deal with an end date comes down when it ends.",
+    a: "Every day we re-read each store's own site. A deal we can't re-confirm for 72 hours is marked as waiting on a check, and after 7 days without a confirmation it comes down on its own. A deal with an end date comes down when it ends.",
   },
   {
     q: "Is PuffPrice free to use?",
@@ -123,7 +128,7 @@ export default async function HomePage({ searchParams }) {
   const sp = (await searchParams) || {};
   // The location cookie is instant; the deals and the price check then load side by side.
   const loc = await getServerLocation();
-  const [data, price, starred] = await Promise.all([getGoldHome(), getPriceHero(loc, sp.unit), getStarredSlugs()]);
+  const [data, price, starred] = await Promise.all([getGoldHome(withMenuTotals), getPriceHero(loc, sp.unit), getStarredSlugs()]);
   const origin = loc ? { city: loc.city, lat: loc.lat ?? null, lng: loc.lng ?? null } : null;
   return (
     <>

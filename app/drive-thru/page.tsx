@@ -129,7 +129,7 @@ export default async function DriveThruPage() {
           <p className="gp-p" style={{ marginTop: 4 }}>{f.a}</p>
         </div>
       ))}
-      <p className="gp-note">Run a Central Illinois dispensary with a drive-thru? <Link href="/claim">Tell us</Link> and we&apos;ll verify it on your site and list it the same day.</p>
+      <p className="gp-note">Run a Central Illinois dispensary with a drive-thru? <Link href="/claim">Tell us</Link> and we&apos;ll check it on your site and list it, usually within one business day.</p>
       <div className="gp-cta">
         <b>Laws keep changing. We&apos;ll tell you when they do.</b>
         <WatchControl kind="law" cities={CENTRAL_IL_CITIES.map((c) => c.name)} />

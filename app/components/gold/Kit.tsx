@@ -17,6 +17,11 @@ import { effectiveCategory } from "../../../lib/inferCategory";
 import { storeBrand } from "../../../lib/storeLogos";
 import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
+import { DealGuySeal, Spot, CastPortrait, type SpotName, type CastName } from "./Mascot";
+import { otdParts } from "../../../lib/otd";
+import { brand } from "../../../lib/brand";
+import StarStore from "./StarStore";
+import { OtdTag } from "./PuffTag";
 
 // Shared Gold Leaf building blocks: every page composes these, so a deal
 // looks the same on the home page, a town page and a store page.
@@ -82,14 +87,57 @@ function brandOf(deal: KitDeal) {
 function Watermark() {
   return <span className="g-wm" aria-hidden="true" />;
 }
+/** The store's logo as a small one-colour mark beside its name. Only shows
+ *  in the "mark" card style (lib/brand.ts storeCardStyle; CSS hides it otherwise). */
+function StoreMark() {
+  return <span className="g-smark" aria-hidden="true" />;
+}
+
+/** The Out-the-Door Price tag (Dec 27, 2026): PuffPrice's signature for
+ *  any tax-in number. Two parts, like a ticket stub: the feature's name on
+ *  the left, the number and a short note on the right. One look everywhere
+ *  (cards, deal lines, the deal page, the price board, /out-the-door).
+ *  tone "cream" on cream paper, "forest" on green. */
+// The tag itself lives in ./PuffTag so client tools (budget, calculators) use the same one.
+export { OtdTag };
+
+/** A percent deal with no real total: send the shopper to its deal page's
+ *  calculator (Dec 29, 2026, "Check your Puff Price"). asLink=false inside a
+ *  link that already goes to the deal. */
+export function PuffCheck({ deal, asLink = true, className = "" }: { deal: KitDeal; asLink?: boolean; className?: string }) {
+  if (otdParts({ ...deal, deal_title: deal.deal_title || deal.title })) return null;
+  if (amountOf(deal)?.kind !== "percent") return null;
+  const id = deal.deal_id || deal.id;
+  if (!id) return null;
+  const text = <>Check your {brand.otd.name} →</>;
+  return asLink ? (
+    <Link className={`g-pcheck ${className}`} href={`/deal/${id}#out-the-door`} data-track="puff_check" data-track-deal={String(id)}>{text}</Link>
+  ) : (
+    <span className={`g-pcheck ${className}`}>{text}</span>
+  );
+}
+
+/** A deal's Puff Price as a tag (lib/otd otdParts). Nothing when we'd have to guess. */
+export function OtdNote({ deal, className = "", tone = "cream" }: { deal: KitDeal; className?: string; tone?: "cream" | "forest" }) {
+  const p = otdParts({ ...deal, deal_title: deal.deal_title || deal.title });
+  if (!p) return null;
+  const title = p.item ? `Cheapest item we read on the store's menu: ${p.item}, deal and Illinois and ${p.city} tax in` : p.kind === "menu" ? `The deal applied to the price on the store's own menu, Illinois and ${p.city} tax in` : `What you pay at the register in ${p.city}, Illinois and local tax in`;
+  return <OtdTag value={p.value} note={p.note} tone={tone} className={`g-otd ${className}`} title={title} />;
+}
 
 function seenLine(d: KitDeal): string {
   const day = ctDay(d.verified_at);
   const t = ctTime(d.verified_at);
   const store = storeName(d);
-  if (d.source === "store_submitted") return `Posted by ${store}, checked by PuffPrice. Nobody pays to rank.`;
+  if (d.source === "store_submitted") return `Posted by ${store} and shown on its own site. Nobody pays to rank.`;
   if (!day || !t) return `Seen on ${store}'s own site. Nobody pays to rank.`;
   return `Seen on ${store}'s own site ${day} at ${t}. Nobody pays to rank.`;
+}
+
+/** The wink seal means one thing: we read this deal on the store's own site
+ *  today (Central Illinois date). No seal on anything older (Dec 27, 2026). */
+export function checkedToday(d: KitDeal): boolean {
+  return d.source !== "store_submitted" && ctDay(d.verified_at) === "today";
 }
 
 export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDeal; miles: number | null; scope: "near" | "widened" | "region"; label?: string; status?: { isOpen: boolean; label: string } | null }) {
@@ -103,11 +151,13 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
   const br = brandOf(deal);
   return (
     <div>
-      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Best deal: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Best deal: ${words} at ${storeName(deal)}`}>
+      <div className="g-ticket-wrap">
+      {checkedToday(deal) && <DealGuySeal />}
+      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}
           <div className="g-ticket-label">
-            <span>{label || (scope === "region" ? "Best everyday deal · Central IL" : scope === "widened" ? "Closest big one" : "Best everyday deal near you")}</span>
+            <span>{label || (scope === "region" ? "Today's top pick · Central IL" : scope === "widened" ? "Closest big one" : "Today's top pick near you")}</span>
             <span>{deal.city}</span>
           </div>
           {a ? (
@@ -123,12 +173,14 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
             <CategoryArt category={cat} />
           </div>
           {a && <p className="g-product">{productOf(deal)}</p>}
+          <OtdNote deal={deal} className="g-otd-hero" />
+          <PuffCheck deal={deal} className="g-pcheck-hero" />
         </div>
         <div className="g-tear" aria-hidden="true" />
         <div className="g-ticket-bot">
           <div className="g-store">
             <div>
-              <Link href={storeHref(deal)} className="g-store-name">{storeName(deal)}</Link>
+              <Link href={storeHref(deal)} className="g-store-name">{br && <StoreMark />}{storeName(deal)}</Link>
               <div className="g-meta">
                 {status ? (
                   <span className={status.isOpen ? "g-open" : "g-closed"}>
@@ -144,7 +196,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
             {ml && (
               <div className="g-miles">
                 {ml.replace(" mi", "")}
-                <small>{ml.startsWith("under") ? "" : "miles"}</small>
+                <small>{ml.startsWith("under") ? "" : parseFloat(ml) === 1 ? "mile" : "miles"}</small>
               </div>
             )}
           </div>
@@ -153,6 +205,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
           </a>
         </div>
       </article>
+      </div>
       <p className="g-proof">
         <Check />
         <span>{seenLine(deal)}</span>
@@ -178,8 +231,9 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
         <CategoryArt category={artCategory(deal)} className="g-mini-art" />
       </div>
       <div className="g-mini-prod">{productOf(deal)}</div>
+      <OtdNote deal={deal} className="g-otd-mini" tone="forest" />
       <div className="g-mini-store">
-        <span>{storeName(deal)}</span>
+        <span>{br && <StoreMark />}{storeName(deal)}</span>
         <span>{ml || deal.city}</span>
       </div>
     </Link>
@@ -196,6 +250,8 @@ export function Band({
   children,
   aside,
   leaf = true,
+  spot,
+  cast,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -205,9 +261,22 @@ export function Band({
   /** Right-hand column on wide screens (the deal coupon), like the homepage hero. Stacks below on a phone. */
   aside?: ReactNode;
   leaf?: boolean;
+  /** A hand-inked spot icon in a cream medallion, top right (Dec 14). Replaces the big mark. */
+  spot?: SpotName;
+  /** One of the cast instead of a spot icon (Dec 27, 2026), for pages that are a character's job. */
+  cast?: CastName;
 }) {
   const copy = (
     <>
+      {cast ? (
+        <span className="g-band-art g-band-cast" aria-hidden="true">
+          <CastPortrait who={cast} size={92} eager />
+        </span>
+      ) : spot && (
+        <span className="g-band-art g-band-spot" aria-hidden="true">
+          <Spot name={spot} size={72} eager />
+        </span>
+      )}
       {eyebrow && <div className="g-eyebrow">{eyebrow}</div>}
       <h1 className="g-display">
         {title}
@@ -220,7 +289,7 @@ export function Band({
   return (
     <section className={`g-root g-band${aside ? " g-band-split" : ""}${typeof title === "string" && title.length + String(italic || "").length > 26 ? " g-band-long" : ""}`}>
       <Grain />
-      {leaf && <Leaf tone="gold" className="g-band-leaf" />}
+      {leaf && !spot && <Leaf tone="gold" className="g-band-leaf" />}
       <div className="g-wrap g-band-in">
         {aside ? (
           <>
@@ -251,10 +320,15 @@ export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: str
       {art && <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} /></span>}
       <span className="g-line-text">{deal.is_new && <span className="g-line-new">New</span>}{text || title}</span>
       {tag ? <span className="g-pill">{tag}</span> : <span aria-hidden="true" />}
+      <OtdNote deal={{ ...deal, deal_title: title }} className="g-otd-line" />
+      <PuffCheck deal={{ ...deal, deal_title: title }} asLink={!href} className="g-pcheck-line" />
     </>
   );
-  return href ? (
-    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={href} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="deal_line">{inner}</Link>
+  // A percent deal with no total opens straight on its calculator.
+  const priced = !!otdParts({ ...deal, deal_title: title });
+  const to = href && !priced && amountOf(deal)?.kind === "percent" && href.startsWith("/deal/") ? `${href}#out-the-door` : href;
+  return to ? (
+    <Link className={`g-line${art ? "" : " g-line-noart"}`} href={to} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="deal_line">{inner}</Link>
   ) : (
     <div className={`g-line${art ? "" : " g-line-noart"}`}>{inner}</div>
   );
@@ -291,6 +365,7 @@ export function StoreDeals({ deals, show = 3, cityParam, art = true }: { deals: 
                 {storeName(list[0])}
               </Link>
               <span className="g-group-n">{list.length} deal{list.length === 1 ? "" : "s"}</span>
+              <StarStore slug={slug} name={storeName(list[0])} compact />
             </div>
             <div className="g-lines">
               {top.map((d) => (

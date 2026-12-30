@@ -3,7 +3,7 @@
 // foot of every deal card and below the hero deal headline.
 //
 // Rules (P0 deal hygiene PR, 2026-11-05 rewrite):
-//   - Always lead with a sage check + "Verified".
+//   - Always lead with a sage check + "Checked" (Dec 30, 2026: was "Verified"; we check the store's own site).
 //   - Append the deal's discount when known (e.g. "25%"). Hidden when 0/null.
 //   - Append a HUMAN-RELATIVE timestamp anchored to America/Chicago time —
 //     not the user's machine time, not raw UTC. Central Illinois is the
@@ -162,7 +162,7 @@ export default function VerifiedRow({
     color: labelColor,
   };
 
-  const verb = stale ? "Last checked" : "Verified";
+  const verb = stale ? "Last checked" : "Checked";
 
   return (
     <span style={baseStyle} aria-label={`${verb}${pct != null ? ` ${pct}% off` : ""}${time ? ` at ${time}` : ""}`}>
