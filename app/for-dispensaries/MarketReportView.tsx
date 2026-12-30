@@ -29,6 +29,7 @@ import { getWatchObs } from "../../lib/storeWatchData";
 import { briefPriceLines } from "../../lib/mondayBriefing";
 import { storeAliases } from "../../lib/reportAlias";
 import { PLANS } from "../../lib/storePlans";
+import ReportPager from "./ReportPager";
 
 const sans = Host_Grotesk({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--mr-sans" });
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -234,15 +235,31 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   if (undercuts.length) findings.push(`This week ${undercuts.length === 1 ? "one store near you went" : `${undercuts.length} stores near you went`} under your price: ${moveLine(undercuts[0])}`);
   if (impressions) findings.push(`Google showed PuffPrice's ${store.city} page ${impressions.toLocaleString("en-US")} times in four weeks (${SEARCH_WINDOW.from} – ${SEARCH_WINDOW.to}).`);
 
-  // How this report was made (page 3).
+  // How this report was made (the last page).
   const pricedSlugs = new Set(REF_UNITS.flatMap((r) => board.byRef[r].map((x) => x.listingSlug)));
   const notPriced = rows.filter((r) => !pricedSlugs.has(r.store.slug));
   const noDeals = rows.filter((r) => r.days === 0);
   const observations = obsByStore.reduce((n, o) => n + o.length, 0);
   const at = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" }) : "—";
-  const pages = 3 + (same.lines.length ? 1 : 0) + (watch.length ? 1 : 0);
-  const watchPage = same.lines.length ? 4 : 3;
+  // Letter pages (Dec 30, 2026: pages 1 and 2 ran past 11in and print cut off
+  // the store table, the offer and both footers). 1 cover and what stands out;
+  // 2 every store near you and price moves; 3 shelf prices and your page; 4 your
+  // listing, Google and the offer; then same product, watch and how it was made.
+  // ReportPager moves anything that still runs long onto a continuation page.
+  const pages = 5 + (same.lines.length ? 1 : 0) + (watch.length ? 1 : 0);
+  const samePage = 5;
+  const watchPage = same.lines.length ? 6 : 5;
+  // The top bar on every page after the cover (ReportPager copies it onto a continuation page).
+  const innerTop = (
+    <header className="mr-top" data-inner="">
+      <span className="mr-word">
+        <i aria-hidden="true" />
+        PuffPrice
+      </span>
+      <span>{name}</span>
+    </header>
+  );
 
   return (
     <div className={`mr-root ${sans.variable}`} tabIndex={0} role="region" aria-label={`Market report for ${name}`}>
@@ -328,135 +345,147 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           </div>
         </div>
 
-        <h2 className="mr-h2" data-keep-font="">What stands out</h2>
-        <ol className="mr-find">
-          {findings.map((f, i) => (
-            <li key={i}>{f}</li>
-          ))}
-        </ol>
-
-        <h2 className="mr-h2" data-keep-font="">Every store near you, last 30 days</h2>
-        <table className="mr-t" tabIndex={0} aria-label="Every store near you, last 30 days">
-          <thead>
-            <tr>
-              <th>Store</th>
-              <th>Miles</th>
-              <th>Days with a deal</th>
-              <th>Typical</th>
-              <th>Deepest</th>
-              <th>Live today</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.store.slug} className={r === me ? "me" : ""}>
-                <td>
-                  {nm(r.store)}
-                  {r.browserRead ? <sup>†</sup> : null}
-                </td>
-                <td>{r.mi}</td>
-                <td>
-                  <span className="mr-bar" style={{ ["--w" as string]: `${(r.days / 30) * 100}%` }} />
-                  {r.days}
-                </td>
-                <td>{r.typical != null ? `${r.typical}%` : "—"}</td>
-                <td>{r.deepest != null ? `${r.deepest}%` : "—"}</td>
-                <td>{r.liveNow}</td>
-              </tr>
+        <div className="mr-sec">
+          <h2 className="mr-h2" data-keep-font="">What stands out</h2>
+          <ol className="mr-find" data-split="">
+            {findings.map((f, i) => (
+              <li key={i}>{f}</li>
             ))}
-          </tbody>
-        </table>
-        <p className="mr-note">
-          Miles are between city centers. &ldquo;Typical&rdquo; is the median percent-off of the store&apos;s deals; dollar-off and bundle deals have no percent and aren&apos;t in it.
-          {rows.some((r) => r.browserRead) ? " † Sites that only load in a real browser. We read those with one, and a blocked or failed read leaves that day out, so their day counts can run low." : ""}
-        </p>
+          </ol>
+        </div>
         <footer className="mr-foot">
           <span>puffprice.com · Nobody pays to rank, including you.</span>
-          <span>1 / {pages}</span>
+          <span className="mr-pn">{`1 / ${pages}`}</span>
         </footer>
       </section>
 
-      <section className="mr-page p2">
-        <header className="mr-top">
-          <span className="mr-word">
-            <i aria-hidden="true" />
-            PuffPrice
-          </span>
-          <span>{name}</span>
-        </header>
+      <section className="mr-page">
+        {innerTop}
 
-        {/* Dec 30, 2026 (GPT-2): what changed near you leads page 2, before the shelf prices. */}
-        <h2 className="mr-h2 first" data-keep-font="">Price moves near you this week</h2>
-        {moves === null ? (
-          <p className="mr-note">We don&apos;t have a menu read from a week ago to compare yet.</p>
-        ) : moves.length ? (
-          <ol className="mr-find">
-            {moves.map((m) => (
-              <li key={`${m.ref}|${m.slug}`}>{m.undercut ? <b>Under you: </b> : null}{moveLine(m)}</li>
-            ))}
-          </ol>
-        ) : (
-          <p className="mr-note">No store within {RADIUS} miles dropped its lowest listed eighth, cart or gummies by $1 or more this week.</p>
-        )}
+        <div className="mr-sec">
+          <h2 className="mr-h2" data-keep-font="">Every store near you, last 30 days</h2>
+          <table className="mr-t" tabIndex={0} aria-label="Every store near you, last 30 days">
+            <thead>
+              <tr>
+                <th>Store</th>
+                <th>Miles</th>
+                <th>Days with a deal</th>
+                <th>Typical</th>
+                <th>Deepest</th>
+                <th>Live today</th>
+              </tr>
+            </thead>
+            <tbody data-split="">
+              {rows.map((r) => (
+                <tr key={r.store.slug} className={r === me ? "me" : ""}>
+                  <td>
+                    {nm(r.store)}
+                    {r.browserRead ? <sup>†</sup> : null}
+                  </td>
+                  <td>{r.mi}</td>
+                  <td>
+                    <span className="mr-bar" style={{ ["--w" as string]: `${(r.days / 30) * 100}%` }} />
+                    {r.days}
+                  </td>
+                  <td>{r.typical != null ? `${r.typical}%` : "—"}</td>
+                  <td>{r.deepest != null ? `${r.deepest}%` : "—"}</td>
+                  <td>{r.liveNow}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mr-note">
+            Miles are between city centers. &ldquo;Typical&rdquo; is the median percent-off of the store&apos;s deals; dollar-off and bundle deals have no percent and aren&apos;t in it.
+            {rows.some((r) => r.browserRead) ? " † Sites that only load in a real browser. We read those with one, and a blocked or failed read leaves that day out, so their day counts can run low." : ""}
+          </p>
+        </div>
 
-        <h2 className="mr-h2" data-keep-font="">Shelf prices near you, with tax</h2>
-        {board.stores ? (
-          <div className="mr-prices">
-            {prices.map((p) => (
-              <div key={p.ref} className="mr-pcol">
-                <h3 data-keep-font="">{REF_DEF[p.ref].label}</h3>
-                <ol>
-                  {p.list.slice(0, 7).map((x) => (
-                    <li key={x.listingSlug} className={x.listingSlug === slug ? "me" : ""}>
-                      <span>{label(x.listingSlug, x.storeName)}</span>
-                      <b>{money(x.otd)}</b>
-                    </li>
-                  ))}
-                  {p.mine && p.rank! > 7 ? (
-                    <li className="me">
-                      <span>#{p.rank} {label(p.mine.listingSlug, p.mine.storeName)}</span>
-                      <b>{money(p.mine.otd)}</b>
-                    </li>
-                  ) : null}
-                  {!p.list.length ? <li><span>No store read in the last 36 hours</span></li> : null}
-                </ol>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="mr-p">The menu reader hasn&apos;t read a store within {RADIUS} miles of {store.city} in the last 36 hours. This section fills in on the next read.</p>
-        )}
-        <p className="mr-note">
-          Lowest price per store for the same size, any brand (not the same product), from each store&apos;s own online menu, with that store&apos;s own town taxes added. Flower over 35% THC and infused flower are left out (they&apos;re taxed at a higher rate), and so are carts the menu lists at 35% THC or under; a cart with no THC listed is taxed as over 35%.
-          {!pricedHere ? " Your menu isn't in this read yet." : ""}
-        </p>
+        {/* Dec 30, 2026 (GPT-2): what changed near you comes before the shelf prices. */}
+        <div className="mr-sec">
+          <h2 className="mr-h2" data-keep-font="">Price moves near you this week</h2>
+          {moves === null ? (
+            <p className="mr-note">We don&apos;t have a menu read from a week ago to compare yet.</p>
+          ) : moves.length ? (
+            <ol className="mr-find" data-split="">
+              {moves.map((m) => (
+                <li key={`${m.ref}|${m.slug}`}>{m.undercut ? <b>Under you: </b> : null}{moveLine(m)}</li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mr-note">No store within {RADIUS} miles dropped its lowest listed eighth, cart or gummies by $1 or more this week.</p>
+          )}
+        </div>
+        <footer className="mr-foot">
+          <span>Questions or corrections: hi@puffprice.com · puffprice.com/for-dispensaries</span>
+          <span className="mr-pn">{`2 / ${pages}`}</span>
+        </footer>
+      </section>
 
-        <h2 className="mr-h2" data-keep-font="">Your page on PuffPrice, last 30 days</h2>
-        {sample ? (
-          <>
-            <div className="mr-stats mr-stats-sm">
-              <div><span>Visitors</span><b>31</b><em>example number</em></div>
-              <div><span>Views</span><b>58</b><em>example: 40 store-page views, 18 deal-page views</em></div>
-              <div><span>Menu taps</span><b>4</b><em>example number</em></div>
-              <div><span>Other taps</span><b>6</b><em>example: 4 directions, 1 call, 1 to your site</em></div>
+      <section className="mr-page">
+        {innerTop}
+
+        <div className="mr-sec">
+          <h2 className="mr-h2" data-keep-font="">Shelf prices near you, with tax</h2>
+          {board.stores ? (
+            <div className="mr-prices">
+              {prices.map((p) => (
+                <div key={p.ref} className="mr-pcol">
+                  <h3 data-keep-font="">{REF_DEF[p.ref].label}</h3>
+                  <ol>
+                    {p.list.slice(0, 7).map((x) => (
+                      <li key={x.listingSlug} className={x.listingSlug === slug ? "me" : ""}>
+                        <span>{label(x.listingSlug, x.storeName)}</span>
+                        <b>{money(x.otd)}</b>
+                      </li>
+                    ))}
+                    {p.mine && p.rank! > 7 ? (
+                      <li className="me">
+                        <span>#{p.rank} {label(p.mine.listingSlug, p.mine.storeName)}</span>
+                        <b>{money(p.mine.otd)}</b>
+                      </li>
+                    ) : null}
+                    {!p.list.length ? <li><span>No store read in the last 36 hours</span></li> : null}
+                  </ol>
+                </div>
+              ))}
             </div>
-            <p className="mr-note"><b>Example numbers, not this store&apos;s.</b> A store&apos;s real visitor and tap counts appear only in its own private report.</p>
-          </>
-        ) : act ? (
-          <div className="mr-stats mr-stats-sm">
-            <div><span>Visitors</span><b>{act.browsers}</b><em>the 30 days before: {actPrior?.browsers ?? "—"}</em></div>
-            <div><span>Views</span><b>{act.storeViews + act.dealViews}</b><em>{act.storeViews} of your page, {act.dealViews} of your deals</em></div>
-            <div><span>Menu taps</span><b>{act.orders}</b><em>&ldquo;Order on their menu&rdquo; to your own online menu, not orders</em></div>
-            <div><span>Directions, calls, site</span><b>{act.directions + act.calls + act.website}</b><em>{act.directions} directions, {act.calls} calls, {act.website} to your site</em></div>
-          </div>
-        ) : (
-          <p className="mr-note">Visitor counts aren&apos;t available right now.</p>
-        )}
-        <p className="mr-note">Counted on PuffPrice only, one count per browser: a person on a phone and a laptop counts twice, and two people on one phone count once. No names, emails or IP addresses; browsers with Do Not Track aren&apos;t counted.</p>
+          ) : (
+            <p className="mr-p">The menu reader hasn&apos;t read a store within {RADIUS} miles of {store.city} in the last 36 hours. This section fills in on the next read.</p>
+          )}
+          <p className="mr-note">
+            Lowest price per store for the same size, any brand (not the same product), from each store&apos;s own online menu, with that store&apos;s own town taxes added. Flower over 35% THC and infused flower are left out (they&apos;re taxed at a higher rate), and so are carts the menu lists at 35% THC or under; a cart with no THC listed is taxed as over 35%.
+            {!pricedHere ? " Your menu isn't in this read yet." : ""}
+          </p>
+        </div>
+
+        <div className="mr-sec">
+          <h2 className="mr-h2" data-keep-font="">Your page on PuffPrice, last 30 days</h2>
+          {sample ? (
+            <>
+              <div className="mr-stats mr-stats-sm">
+                <div><span>Visitors</span><b>31</b><em>example number</em></div>
+                <div><span>Views</span><b>58</b><em>example: 40 store-page views, 18 deal-page views</em></div>
+                <div><span>Menu taps</span><b>4</b><em>example number</em></div>
+                <div><span>Other taps</span><b>6</b><em>example: 4 directions, 1 call, 1 to your site</em></div>
+              </div>
+              <p className="mr-note"><b>Example numbers, not this store&apos;s.</b> A store&apos;s real visitor and tap counts appear only in its own private report.</p>
+            </>
+          ) : act ? (
+            <div className="mr-stats mr-stats-sm">
+              <div><span>Visitors</span><b>{act.browsers}</b><em>the 30 days before: {actPrior?.browsers ?? "—"}</em></div>
+              <div><span>Views</span><b>{act.storeViews + act.dealViews}</b><em>{act.storeViews} of your page, {act.dealViews} of your deals</em></div>
+              <div><span>Menu taps</span><b>{act.orders}</b><em>&ldquo;Order on their menu&rdquo; to your own online menu, not orders</em></div>
+              <div><span>Directions, calls, site</span><b>{act.directions + act.calls + act.website}</b><em>{act.directions} directions, {act.calls} calls, {act.website} to your site</em></div>
+            </div>
+          ) : (
+            <p className="mr-note">Visitor counts aren&apos;t available right now.</p>
+          )}
+          <p className="mr-note">Counted on PuffPrice only, one count per browser: a person on a phone and a laptop counts twice, and two people on one phone count once. No names, emails or IP addresses; browsers with Do Not Track aren&apos;t counted.</p>
+        </div>
 
         {/* Round 13 (Dec 29, 2026): the two-week staff tally, apart from the taps we count. */}
         {sample ? (
-          <>
+          <div className="mr-sec">
             <h2 className="mr-h2" data-keep-font="">Shopper referrals reported by your team</h2>
             <div className="mr-stats mr-stats-sm">
               <div><span>Customers asked</span><b>212</b><em>example number</em></div>
@@ -466,146 +495,150 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
               <b>Example numbers.</b> During a <Link href="/for-dispensaries/tally">two-week tally</Link>, your staff ask &ldquo;Did you find us through Puff Price?&rdquo; at checkout.
               Their count shows here, from your staff&apos;s own sheet: a separate count, not matched to individual PuffPrice taps or checked store visits.
             </p>
-          </>
+          </div>
         ) : tallies.length ? (
-          <>
+          <div className="mr-sec">
             <h2 className="mr-h2" data-keep-font="">Shopper referrals reported by your team</h2>
-            <ul className="mr-p">
+            <ul className="mr-p" data-split="">
               {tallies.map((t) => <li key={`${t.from}-${t.to}`}>{tallyLine(t)}</li>)}
             </ul>
             <p className="mr-note">From your staff&apos;s tally sheet, typed in as you sent it; PuffPrice doesn&apos;t check it. A separate count your staff reported, not matched to individual PuffPrice taps or checked store visits.</p>
-          </>
+          </div>
         ) : null}
-
-        <h2 className="mr-h2" data-keep-font="">Your listing, as shoppers see it today</h2>
-        <ul className="mr-checks">
-          {checks.map(([k, ok, v]) => (
-            <li key={k} className={ok ? "ok" : "no"}>
-              <i aria-hidden="true">{ok ? "✓" : "!"}</i>
-              <span>{k}</span>
-              <em>{v}</em>
-            </li>
-          ))}
-        </ul>
-        <p className="mr-note">Something wrong? Send the page on your site that shows the change and we fix it, usually within one business day.</p>
-
-        <h2 className="mr-h2" data-keep-font="">What PuffPrice showed up for on Google</h2>
-        <div className="mr-search">
-          <div>
-            <b>{impressions != null ? impressions.toLocaleString("en-US") : "—"}</b>
-            <span>
-              times Google showed PuffPrice&apos;s {store.city} page, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}
-            </span>
-          </div>
-          <figure className="mr-search-list">
-            <figcaption>Site-wide: top deal searches PuffPrice showed up for (all pages)</figcaption>
-            <ul>
-              {searches.map(([q, n]) => (
-                <li key={q}>
-                  <span>&ldquo;{q}&rdquo;</span>
-                  <b>{n}</b>
-                </li>
-              ))}
-            </ul>
-          </figure>
-        </div>
-        <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top deal searches PuffPrice appeared for, site-wide, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}, with how many times.</p>
-
-
-        <div className="mr-offer">
-          <div>
-            <p className="mr-kicker">The monthly report</p>
-            <h2 className="mr-h2 flat" data-keep-font="">This page, every month, for your store.</h2>
-            <ul>
-              <li>How your deals and shelf prices compare with the stores within {RADIUS} miles, and which of their menus we could read</li>
-              <li>Which nearby stores ran what, and how deep</li>
-              <li>The Google searches PuffPrice showed up for, and how many times</li>
-              <li>One plain-English takeaway, delivered as a PDF</li>
-            </ul>
-          </div>
-          <div className="mr-price">
-            <b>${PLANS[0].price}</b>
-            <span>a month, {PLANS[0].name}</span>
-            <em>With a Monday briefing, a watchlist of up to 5 nearby stores and a call with us every quarter. {PLANS[1].name} (${PLANS[1].price}) covers up to 3 of your stores. This first report is free. Billed by invoice, month to month. All plans: puffprice.com/for-dispensaries/plans</em>
-          </div>
-        </div>
-        <p className="mr-rule">
-          <b>Nobody pays to rank, including you.</b> Buying the report never changes where your deals show up on PuffPrice. Being listed stays free.
-        </p>
         <footer className="mr-foot">
           <span>Questions or corrections: hi@puffprice.com · puffprice.com/for-dispensaries</span>
-          <span>2 / {pages}</span>
+          <span className="mr-pn">{`3 / ${pages}`}</span>
+        </footer>
+      </section>
+
+      <section className="mr-page">
+        {innerTop}
+
+        <div className="mr-sec">
+          <h2 className="mr-h2" data-keep-font="">Your listing, as shoppers see it today</h2>
+          <ul className="mr-checks">
+            {checks.map(([k, ok, v]) => (
+              <li key={k} className={ok ? "ok" : "no"}>
+                <i aria-hidden="true">{ok ? "✓" : "!"}</i>
+                <span>{k}</span>
+                <em>{v}</em>
+              </li>
+            ))}
+          </ul>
+          <p className="mr-note">Something wrong? Send the page on your site that shows the change and we fix it, usually within one business day.</p>
+        </div>
+
+        <div className="mr-sec">
+          <h2 className="mr-h2" data-keep-font="">What PuffPrice showed up for on Google</h2>
+          <div className="mr-search">
+            <div>
+              <b>{impressions != null ? impressions.toLocaleString("en-US") : "—"}</b>
+              <span>
+                times Google showed PuffPrice&apos;s {store.city} page, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}
+              </span>
+            </div>
+            <figure className="mr-search-list">
+              <figcaption>Site-wide: top deal searches PuffPrice showed up for (all pages)</figcaption>
+              <ul>
+                {searches.map(([q, n]) => (
+                  <li key={q}>
+                    <span>&ldquo;{q}&rdquo;</span>
+                    <b>{n}</b>
+                  </li>
+                ))}
+              </ul>
+            </figure>
+          </div>
+          <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top deal searches PuffPrice appeared for, site-wide, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}, with how many times.</p>
+        </div>
+
+        {/* The offer sits at the foot of this page (.mr-end). */}
+        <div className="mr-sec mr-end">
+          <div className="mr-offer">
+            <div>
+              <p className="mr-kicker">The monthly report</p>
+              <h2 className="mr-h2 flat" data-keep-font="">This page, every month, for your store.</h2>
+              <ul>
+                <li>How your deals and shelf prices compare with the stores within {RADIUS} miles, and which of their menus we could read</li>
+                <li>Which nearby stores ran what, and how deep</li>
+                <li>The Google searches PuffPrice showed up for, and how many times</li>
+                <li>One plain-English takeaway, delivered as a PDF</li>
+              </ul>
+            </div>
+            <div className="mr-price">
+              <b>${PLANS[0].price}</b>
+              <span>a month, {PLANS[0].name}</span>
+              <em>With a Monday briefing, a watchlist of up to 5 nearby stores and a call with us every quarter. {PLANS[1].name} (${PLANS[1].price}) covers up to 3 of your stores. This first report is free. Billed by invoice, month to month. All plans: puffprice.com/for-dispensaries/plans</em>
+            </div>
+          </div>
+          <p className="mr-rule">
+            <b>Nobody pays to rank, including you.</b> Buying the report never changes where your deals show up on PuffPrice. Being listed stays free.
+          </p>
+        </div>
+        <footer className="mr-foot">
+          <span>Questions or corrections: hi@puffprice.com · puffprice.com/for-dispensaries</span>
+          <span className="mr-pn">{`4 / ${pages}`}</span>
         </footer>
       </section>
       {same.lines.length ? (
         <section className="mr-page">
-          <header className="mr-top">
-            <span className="mr-word">
-              <i aria-hidden="true" />
-              PuffPrice
-            </span>
-            <span>{name}</span>
-          </header>
+          {innerTop}
 
           <p className="mr-kicker">In every plan, from ${PLANS[0].price} a month</p>
           <h2 className="mr-h2 flat" data-keep-font="">Same product near you</h2>
           <p className="mr-p">
             What your menu lists for a product, against the lowest shelf price for the same menu-listed product at a store within {RADIUS} miles. {same.matched === same.mineListed && same.matched > 1 ? `All ${same.matched}` : `${same.matched} of the ${same.mineListed}`} eighths, 1g carts and 100mg gummies on your menu also appear on at least one nearby menu we can read{same.matched > same.lines.length ? `; the ${same.lines.length} with the biggest difference are shown` : ""}.
           </p>
-          <table className="mr-t mr-same" tabIndex={0} aria-label="Same product near you">
-            <thead>
-              <tr>
-                <th scope="col">Product</th>
-                <th scope="col">Your shelf price</th>
-                <th scope="col">Lowest nearby shelf price</th>
-                <th scope="col">Store</th>
-                <th scope="col">Difference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {same.lines.map((l) => (
-                <tr key={l.productId}>
-                  <td>
-                    {cleanProduct(l.product, l.brand) || l.product}
-                    <span className="sub">{[cleanBrand(l.brand), REF_DEF[l.ref].label].filter(Boolean).join(" · ")}</span>
-                  </td>
-                  <td data-l="Your shelf price">
-                    {money(l.mine.pretax)}
-                    <span className="sub">{l.mine.otd != null ? `${money(l.mine.otd)} Puff Price` : "no tax rate"}{l.mine.onSale ? " · your menu says sale" : ""}</span>
-                  </td>
-                  <td data-l="Lowest nearby shelf price">
-                    {money(l.low.pretax)}
-                    <span className="sub">{l.low.otd != null ? `${money(l.low.otd)} Puff Price` : "no tax rate"}{l.low.onSale ? " · their menu says sale" : ""}</span>
-                  </td>
-                  <td data-l="Store">
-                    {label(l.low.slug, nice({ name: l.low.store, city: l.low.city }))}
-                    <span className="sub">
-                      {sample ? `${miLabel(miOf(l.low.slug))} · ` : ""}read {checkedLabel(l.low.checkedAt)}{l.stores > 1 ? ` · on ${l.stores} nearby menus` : ""}
-                    </span>
-                  </td>
-                  <td data-l="Difference">{diffWords(l.diff, money)}</td>
+          <div className="mr-sec">
+            <table className="mr-t mr-same" tabIndex={0} aria-label="Same product near you">
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">Your shelf price</th>
+                  <th scope="col">Lowest nearby shelf price</th>
+                  <th scope="col">Store</th>
+                  <th scope="col">Difference</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mr-note">
-            The difference is in shelf price, the price each store sets; the Puff Price adds that store&apos;s own town taxes. Matched by each menu&apos;s own product record (brand, product name and size), not maker SKU or barcode codes. A menu listing isn&apos;t proof of stock, and prices change. A product not shown here may still be sold at stores whose menus we couldn&apos;t read or that name it differently. Carts showing 35% THC or less on their menus are left out of this comparison. Read times are Central.
-          </p>
+              </thead>
+              <tbody data-split="">
+                {same.lines.map((l) => (
+                  <tr key={l.productId}>
+                    <td>
+                      {cleanProduct(l.product, l.brand) || l.product}
+                      <span className="sub">{[cleanBrand(l.brand), REF_DEF[l.ref].label].filter(Boolean).join(" · ")}</span>
+                    </td>
+                    <td data-l="Your shelf price">
+                      {money(l.mine.pretax)}
+                      <span className="sub">{l.mine.otd != null ? `${money(l.mine.otd)} Puff Price` : "no tax rate"}{l.mine.onSale ? " · your menu says sale" : ""}</span>
+                    </td>
+                    <td data-l="Lowest nearby shelf price">
+                      {money(l.low.pretax)}
+                      <span className="sub">{l.low.otd != null ? `${money(l.low.otd)} Puff Price` : "no tax rate"}{l.low.onSale ? " · their menu says sale" : ""}</span>
+                    </td>
+                    <td data-l="Store">
+                      {label(l.low.slug, nice({ name: l.low.store, city: l.low.city }))}
+                      <span className="sub">
+                        {sample ? `${miLabel(miOf(l.low.slug))} · ` : ""}read {checkedLabel(l.low.checkedAt)}{l.stores > 1 ? ` · on ${l.stores} nearby menus` : ""}
+                      </span>
+                    </td>
+                    <td data-l="Difference">{diffWords(l.diff, money)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mr-note">
+              The difference is in shelf price, the price each store sets; the Puff Price adds that store&apos;s own town taxes. Matched by each menu&apos;s own product record (brand, product name and size), not maker SKU or barcode codes. A menu listing isn&apos;t proof of stock, and prices change. A product not shown here may still be sold at stores whose menus we couldn&apos;t read or that name it differently. Carts showing 35% THC or less on their menus are left out of this comparison. Read times are Central.
+            </p>
+          </div>
           <footer className="mr-foot">
             <span>Questions or corrections: hi@puffprice.com · puffprice.com/for-dispensaries</span>
-            <span>3 / {pages}</span>
+            <span className="mr-pn">{`${samePage} / ${pages}`}</span>
           </footer>
         </section>
       ) : null}
       {watch.length ? (
         <section className="mr-page">
-          <header className="mr-top">
-            <span className="mr-word">
-              <i aria-hidden="true" />
-              PuffPrice
-            </span>
-            <span>{name}</span>
-          </header>
+          {innerTop}
 
           <p className="mr-kicker">In every plan, from ${PLANS[0].price} a month</p>
           <h2 className="mr-h2 flat" data-keep-font="">The stores you watch</h2>
@@ -614,94 +647,92 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
               ? `Example picks: a customer picks up to ${WATCH_MAX} nearby stores, and each one is named in every report and Monday briefing. These are the first ${watch.length} nearby stores in the table whose menu we read.`
               : `The ${watch.length === 1 ? "nearby store" : `${watch.length} nearby stores`} you chose to watch, in your order. For each: its latest menu read, shelf-price changes on the same products since a week ago, and the deals we saw on its own site this week and last.`}
           </p>
-          <div className="mr-watch">
-            {watch.map(({ mi, block }) => (
-              <div key={block.slug} className="mr-watch-store">
-                <h3 data-keep-font="">
-                  {block.name} <span className="sub">{miLabel(mi)}</span>
-                </h3>
-                <p><b>Menu</b><span>{block.price ?? NOT_READ_LINE}</span></p>
-                {block.moves ? <p><b>Prices</b><span>{block.moves}</span></p> : null}
-                <p><b>Deals</b><span>{block.deals.replace(/^Deals: (.)/, (_m, c: string) => c.toUpperCase())}</span></p>
-              </div>
-            ))}
+          <div className="mr-sec">
+            <div className="mr-watch" data-split="">
+              {watch.map(({ mi, block }) => (
+                <div key={block.slug} className="mr-watch-store">
+                  <h3 data-keep-font="">
+                    {block.name} <span className="sub">{miLabel(mi)}</span>
+                  </h3>
+                  <p><b>Menu</b><span>{block.price ?? NOT_READ_LINE}</span></p>
+                  {block.moves ? <p><b>Prices</b><span>{block.moves}</span></p> : null}
+                  <p><b>Deals</b><span>{block.deals.replace(/^Deals: (.)/, (_m, c: string) => c.toUpperCase())}</span></p>
+                </div>
+              ))}
+            </div>
+            <p className="mr-note">
+              Lowest listed means the cheapest item at that size on the store&apos;s menu, any brand. A price change is shown only when it&apos;s the same product both weeks; a different cheapest product isn&apos;t a price cut. &ldquo;First seen&rdquo; is when we first saw a deal, not when the store started it; &ldquo;not seen this week&rdquo; means we didn&apos;t see it on the store&apos;s own site this week, not that it ended. With tax = that store&apos;s own town taxes; the register has the final word.
+            </p>
           </div>
-          <p className="mr-note">
-            Lowest listed means the cheapest item at that size on the store&apos;s menu, any brand. A price change is shown only when it&apos;s the same product both weeks; a different cheapest product isn&apos;t a price cut. &ldquo;First seen&rdquo; is when we first saw a deal, not when the store started it; &ldquo;not seen this week&rdquo; means we didn&apos;t see it on the store&apos;s own site this week, not that it ended. With tax = that store&apos;s own town taxes; the register has the final word.
-          </p>
           <footer className="mr-foot">
             <span>Questions or corrections: hi@puffprice.com · puffprice.com/for-dispensaries</span>
-            <span>{watchPage} / {pages}</span>
+            <span className="mr-pn">{`${watchPage} / ${pages}`}</span>
           </footer>
         </section>
       ) : null}
       <section className="mr-page">
-        <header className="mr-top">
-          <span className="mr-word">
-            <i aria-hidden="true" />
-            PuffPrice
-          </span>
-          <span>{name}</span>
-        </header>
+        {innerTop}
 
         <h2 className="mr-h2 first" data-keep-font="">How this report was made</h2>
         <p className="mr-p">Deals and shelf prices come from what stores post on their own websites and menus, read by PuffPrice several times a day. Prices with tax are worked out by PuffPrice: the posted price plus the store&apos;s city-area tax. Cannabis tax rates come from the Illinois Department of Revenue; each town&apos;s general sales tax comes from salestaxhandbook.com, checked against the Department&apos;s rate-change bulletins. The store&apos;s register has the final word. Where we have no reading, the report says so.</p>
 
-        <ul className="mr-trust">
-          <li>
-            <b>Menus read</b>
-            <span>
-              {board.stores
-                ? `${board.stores} store menus near ${store.city} read in the last 36 hours, ${at(board.oldest)} to ${at(board.newest)} Central.`
-                : `No store menu near ${store.city} was read in the last 36 hours.`}
-            </span>
-          </li>
-          <li>
-            <b>Not in the price lists</b>
-            <span>
-              {notPriced.length
-                ? `${notPriced.map((r) => nm(r.store)).join(", ")}: no menu we can read yet, or no read in the last 36 hours.`
-                : "Every store within 15 miles is in the price lists."}
-            </span>
-          </li>
-          <li>
-            <b>Deals</b>
-            <span>
-              {`${observations.toLocaleString("en-US")} store-day deal sightings across ${rows.length} stores, ${since} to today. A deal counts for a day when it was on the store's own site that morning.`}
-              {noDeals.length ? ` No deal seen in 30 days: ${noDeals.map((r) => nm(r.store)).join(", ")}.` : ""}
-            </span>
-          </li>
-          <li>
-            <b>Same size, not same product</b>
-            <span>Shelf prices compare each store&apos;s cheapest item at the same size (an eighth, a 1g cart, 100mg of gummies), any brand. Price moves compare each store&apos;s lowest listed price at that size a week apart, which may be a different product. They are not the same product at every store. Miles are between town centers, not storefronts.{same.lines.length ? " The “Same product near you” page is the exception: it matches each menu's own product record." : ""}</span>
-          </li>
-          {!same.lines.length && shelf.rows.length ? (
+        <div className="mr-sec">
+          <ul className="mr-trust" data-split="">
             <li>
-              <b>Same product near you</b>
-              <span>No product on your menu matched a nearby menu we could read in the last 36 hours. That doesn&apos;t mean other stores don&apos;t carry them: their menus may be unreadable or list them differently.</span>
+              <b>Menus read</b>
+              <span>
+                {board.stores
+                  ? `${board.stores} store menus near ${store.city} read in the last 36 hours, ${at(board.oldest)} to ${at(board.newest)} Central.`
+                  : `No store menu near ${store.city} was read in the last 36 hours.`}
+              </span>
             </li>
-          ) : null}
-          <li>
-            <b>Tax</b>
-            <span>Prices with tax add the store&apos;s city-area taxes to the shelf price. Flower over 35% THC and infused flower are left out (higher tax).</span>
-          </li>
-          <li>
-            <b>Shopper counts</b>
-            <span>Counted on PuffPrice only: no names, emails or IP addresses, and browsers with Do Not Track aren&apos;t counted. They show attention on PuffPrice, not sales.</span>
-          </li>
-          <li>
-            <b>What a menu can&apos;t tell you</b>
-            <span>A menu shows what is listed and its price. It doesn&apos;t show what sold, your margin, or whether a deal brought people in. An item that leaves a menu may be sold out or just not listed.</span>
-          </li>
-          <li>
-            <b>Independent</b>
-            <span>Nobody pays to rank, including you. We never sell personal data. Stores can buy this report; buying it never changes where anyone shows up on PuffPrice.</span>
-          </li>
-        </ul>
-        <p className="mr-note">Something wrong? Send the page on your site that shows it and we fix it, usually within one business day: hi@puffprice.com.</p>
+            <li>
+              <b>Not in the price lists</b>
+              <span>
+                {notPriced.length
+                  ? `${notPriced.map((r) => nm(r.store)).join(", ")}: no menu we can read yet, or no read in the last 36 hours.`
+                  : "Every store within 15 miles is in the price lists."}
+              </span>
+            </li>
+            <li>
+              <b>Deals</b>
+              <span>
+                {`${observations.toLocaleString("en-US")} store-day deal sightings across ${rows.length} stores, ${since} to today. A deal counts for a day when it was on the store's own site that morning.`}
+                {noDeals.length ? ` No deal seen in 30 days: ${noDeals.map((r) => nm(r.store)).join(", ")}.` : ""}
+              </span>
+            </li>
+            <li>
+              <b>Same size, not same product</b>
+              <span>Shelf prices compare each store&apos;s cheapest item at the same size (an eighth, a 1g cart, 100mg of gummies), any brand. Price moves compare each store&apos;s lowest listed price at that size a week apart, which may be a different product. They are not the same product at every store. Miles are between town centers, not storefronts.{same.lines.length ? " The “Same product near you” page is the exception: it matches each menu's own product record." : ""}</span>
+            </li>
+            {!same.lines.length && shelf.rows.length ? (
+              <li>
+                <b>Same product near you</b>
+                <span>No product on your menu matched a nearby menu we could read in the last 36 hours. That doesn&apos;t mean other stores don&apos;t carry them: their menus may be unreadable or list them differently.</span>
+              </li>
+            ) : null}
+            <li>
+              <b>Tax</b>
+              <span>Prices with tax add the store&apos;s city-area taxes to the shelf price. Flower over 35% THC and infused flower are left out (higher tax).</span>
+            </li>
+            <li>
+              <b>Shopper counts</b>
+              <span>Counted on PuffPrice only: no names, emails or IP addresses, and browsers with Do Not Track aren&apos;t counted. They show attention on PuffPrice, not sales.</span>
+            </li>
+            <li>
+              <b>What a menu can&apos;t tell you</b>
+              <span>A menu shows what is listed and its price. It doesn&apos;t show what sold, your margin, or whether a deal brought people in. An item that leaves a menu may be sold out or just not listed.</span>
+            </li>
+            <li>
+              <b>Independent</b>
+              <span>Nobody pays to rank, including you. We never sell personal data. Stores can buy this report; buying it never changes where anyone shows up on PuffPrice.</span>
+            </li>
+          </ul>
+          <p className="mr-note">Something wrong? Send the page on your site that shows it and we fix it, usually within one business day: hi@puffprice.com.</p>
+        </div>
         <footer className="mr-foot">
           <span>puffprice.com · Nobody pays to rank, including you.</span>
-          <span>{pages} / {pages}</span>
+          <span className="mr-pn">{`${pages} / ${pages}`}</span>
         </footer>
       </section>
       {sample && briefing.length ? (
@@ -723,6 +754,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           </div>
         </section>
       ) : null}
+      <ReportPager />
     </div>
   );
 }
@@ -731,7 +763,7 @@ const CSS = `
 .mr-root{--ink:#16150F;--muted:#6B6759;--rule:#E3DED2;--paper:#FFFDF8;--gold:#B08A3E;--gold-ink:#7E6025;--gold-soft:#F4ECD8;--green:#1E3A2B;
   font-family:var(--mr-sans),system-ui,sans-serif;color:var(--ink);background:#E9E5DC;padding:24px 0 48px;min-height:100vh}
 .mr-screen{max-width:8.5in;margin:0 auto 14px;font-size:13px;color:#555;text-align:center}
-.mr-page{width:8.5in;height:11in;box-sizing:border-box;margin:0 auto 24px;background:var(--paper);padding:.55in .6in .45in;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 40px rgba(0,0,0,.10);position:relative;overflow:hidden}
+.mr-page{width:8.5in;min-height:11in;box-sizing:border-box;margin:0 auto 24px;background:var(--paper);padding:.55in .6in .45in;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 40px rgba(0,0,0,.10);position:relative;overflow:hidden}
 .mr-page::before,.mr-page::after{content:"";position:absolute;bottom:.14in;width:.5in;height:.5in;background:url(/brand/mascot/icons/flourish.webp) center/contain no-repeat;opacity:.55;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mr-page::before{left:.14in;transform:scaleY(-1)}
 .mr-page::after{right:.14in;transform:scale(-1,-1)}
@@ -832,7 +864,14 @@ const CSS = `
 .mr-rule{margin:.14in 0 0;font-size:9.5pt;line-height:1.45;color:#3F3C33}
 .mr-foot{margin-top:.16in;padding-top:.1in;border-top:1px solid var(--rule);display:flex;justify-content:space-between;font-size:8pt;color:var(--muted)}
 .mr-page>.mr-foot{margin-top:auto}
-.mr-page.p2>.mr-foot{margin-top:.16in}
+/* Dec 30, 2026 (the fit fix): a page is min-height 11in, so nothing is ever cut
+   off; ReportPager keeps each page at 11in by moving overflow onto a
+   continuation page (.mr-cont). A page's .mr-sec blocks are what may move. */
+.mr-end{margin-top:auto}
+.mr-page:has(>.mr-end)>.mr-foot{margin-top:.16in}
+.mr-root .mr-top+.mr-sec>h2.mr-h2:first-child{margin-top:.22in}
+.mr-root{container:mr-root/inline-size}
+.mr-root.mr-letter{min-width:8.7in}
 @page{size:8.5in 11in;margin:0}
 @media print{
   html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -847,10 +886,12 @@ const CSS = `
    view, pinch to zoom), instead of being cut off at the right edge. */
 /* On a phone the report reflows like a web page (real text sizes, one
    column); printing still produces the letter pages above. */
-@media screen and (max-width:8.6in){
-  .mr-root{overflow-x:hidden;padding:12px 0}
+@media screen and (max-width:8.6in){.mr-root{overflow-x:hidden;padding:12px 0}}
+/* Measured on the report's own width (not the window's), so ReportPager can lay
+   the letter pages out on a phone for a moment (.mr-letter) to fit them for print. */
+@media screen{@container mr-root (max-width:8.6in){
   .mr-screen{padding:0 16px}
-  .mr-page{width:auto;height:auto;margin:0 12px 16px;padding:20px 16px;overflow:visible}
+  .mr-page{width:auto;height:auto;min-height:0;margin:0 12px 16px;padding:20px 16px;overflow:visible}
   .mr-brief{width:auto;margin:0 12px 16px;padding:20px 16px}
   .mr-top{flex-wrap:wrap;gap:6px}
   .mr-root h1.mr-h1{font-size:30px}
@@ -876,7 +917,7 @@ const CSS = `
   .mr-checks li{grid-template-columns:26px 1fr;row-gap:2px}
   .mr-checks em{grid-column:2}
   .mr-trust li{grid-template-columns:1fr;gap:2px}
-}
+}}
 
 .mr-cover{display:flex;align-items:baseline;gap:10px;margin:8px 0 12px;padding:8px 12px;border:1px solid #D9AC4F;border-radius:10px;background:#FFFAF0}
 .mr-cover b{font-size:22px;white-space:nowrap}

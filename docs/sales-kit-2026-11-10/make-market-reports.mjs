@@ -24,6 +24,8 @@ const sign = (slug) => createHmac("sha256", SECRET).update(`puffprice-store-link
     const q = SECRET ? `?k=${encodeURIComponent(sign(s))}` : "";
     await p.goto(`${BASE}/for-dispensaries/${s}/market-report${q}`, { waitUntil: "networkidle", timeout: 180000 });
     await p.evaluate(() => document.fonts.ready);
+    // Dec 30, 2026: the report's pager (app/for-dispensaries/ReportPager.tsx) has fitted every page to 11in.
+    await p.waitForSelector(".mr-root[data-paged]", { state: "attached", timeout: 15000 }).catch(() => console.warn(`${s}: page fitting not confirmed; printing anyway`));
     const text = await p.evaluate(() => document.body.innerText);
     if (/ask puffprice for your private link|this link has expired/i.test(text)) {
       console.error(`${s}: the page is still locked (link signature not accepted). Not printed.`);

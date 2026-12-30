@@ -1,6 +1,6 @@
 // app/for-dispensaries/[slug]/market-report/page.tsx: the paid product, as a
-// free sample: one store against every store within 15 miles. Three letter
-// pages, built to print or save as PDF. noindex. The report itself is
+// free sample: one store against every store within 15 miles. Letter pages,
+// built to print or save as PDF. noindex. The report itself is
 // ../../MarketReportView.tsx (shared with the public sample-report page).
 //
 // Private: opens only from the store's signed link (?k=…[&e=…],
