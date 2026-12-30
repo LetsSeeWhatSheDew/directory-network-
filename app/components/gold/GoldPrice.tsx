@@ -1,5 +1,6 @@
 import Link from "next/link";
 import OrderMenuLink from "../OrderMenuLink";
+import ShareLink from "../ShareLink";
 import { milesLabel } from "../../../lib/exhale";
 import {
   REF_DEF,
@@ -74,6 +75,11 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
           </p>
         )}
         <UnitSwitch unit={hero.unit} />
+        {best && ladder.length > 1 && ladder[ladder.length - 1].otd - best.otd >= 1 && (
+          <p className="g-note" style={{ marginTop: 10 }}>
+            <b>Same size, up to {money(ladder[ladder.length - 1].otd - best.otd)} apart</b>{hero.region ? " across Central Illinois" : ` near ${hero.city}`}, tax in.
+          </p>
+        )}
         {best ? (
           <div className="g-group g-ladder-box">
             <ol className="g-lines g-ladder">
@@ -108,8 +114,19 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
         )}
         <p className="g-note">
           {REF_DEF[hero.unit].label}, any brand, lowest price per store, tax included. Read off each store&rsquo;s own menu
-          {hero.board.newest ? `, newest ${checkedLabel(hero.board.newest)}` : ""}. The counter always has the final word.
+          {hero.board.newest ? `, newest ${checkedLabel(hero.board.newest)}` : ""}: the {hero.board.stores} store{hero.board.stores === 1 ? "" : "s"}{hero.region ? "" : ` near ${hero.city}`} whose menus we can read today. Stores whose sites block automated reading aren&rsquo;t in this list. The counter always has the final word.
         </p>
+        {best && (
+          <ShareLink
+            className="g-more"
+            from="home_prices"
+            city={hero.region ? null : hero.city}
+            url={hero.region ? "https://www.puffprice.com/cheapest" : `https://www.puffprice.com/cheapest/${best.citySlug}`}
+            title="PuffPrice"
+            text={`Cheapest ${unitWord(hero.unit)} ${hero.region ? "in Central Illinois" : `near ${hero.city}`} today: ${money(best.otd)} with tax at ${best.storeName}.`}
+            label="Send this to a friend"
+          />
+        )}
       </div>
     </section>
   );

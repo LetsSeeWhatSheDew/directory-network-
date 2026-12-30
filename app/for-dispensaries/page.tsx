@@ -93,7 +93,7 @@ export default async function ForDispensariesPage() {
       <p className="gp-p" style={{ marginTop: 14 }}>
         Your deals appear on your city page, the all-deals page and your own store page, ranked by the size of the saving, with the price after tax where you post a price.
         Shared lists show up to {STORE_CAP.cityList} deals per store with a link to the rest; your store page shows every one.
-        Shelf prices we read from your menu carry an &ldquo;Order on their menu&rdquo; link to your own online menu: shoppers order and pay you, and your report counts those taps.
+        Shelf prices we read from your menu carry an &ldquo;Order on their menu&rdquo; link to your own online menu: shoppers order and pay you, and your report counts those taps. <b>Your report shows how often shoppers tap from PuffPrice to your menu, directions and phone. We count taps, not store visits or sales.</b>
       </p>
 
       <h2 className="gp-h2">What&apos;s free, and what isn&apos;t</h2>

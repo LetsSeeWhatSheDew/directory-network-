@@ -744,3 +744,8 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-otdtag-stub .g-otdtag-k { justify-content: center; padding: 4px 8px; font-size: 9px; }
 .g-otdtag-stub .g-otdtag-k::after { left: 3px; right: 3px; top: auto; bottom: -1px; border-right: 0; border-bottom: 1.5px dashed var(--g-gold); }
 .g-otdtag-stub .g-otdtag-v { justify-content: center; padding: 4px 8px 5px; }
+
+/* Round 8 (Dec 29, 2026): trust line and town chips in the home hero. */
+.g-hero-trust { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: rgba(244,234,213,.78); letter-spacing: .01em; }
+.g-hero-towns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.g-hero-towns-q { width: 100%; font-size: 14px; font-weight: 600; color: var(--g-cream); }

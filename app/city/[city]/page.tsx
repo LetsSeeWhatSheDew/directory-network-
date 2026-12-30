@@ -30,6 +30,7 @@ import { getCityProfile, nearbyCities } from "../../../lib/cityProfiles";
 import { getCityMonth, dayCountsReliable } from "../../../lib/dealHistory";
 import { getNewDealTimes } from "../../../lib/newDeals";
 import { getCheapestBoard } from "../../../lib/menuPrices";
+import ShareLink from "../../components/ShareLink";
 import { withMenuTotals } from "../../../lib/menuDealTotals";
 import {
   nowInCT,
@@ -468,9 +469,18 @@ export default async function CityPage({
     const top = board?.byRef[ref]?.find((x) => x.citySlug === slug);
     if (!top) continue;
     const what = [top.brand, top.product].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    // Round 8 (Dec 29, 2026): say how many of the town's stores this covers.
+    // Stores whose menu we read today (any size), from today's reads, not a fixed list.
+    const readHere = new Set(Object.values(board?.byRef || {}).flat().filter((x) => x.citySlug === slug).map((x) => x.listingSlug));
+    const notRead = stores.filter((x) => !readHere.has(x.l.slug)).map((x) => String(x.l.name || x.l.slug).replace(/^nuera\b/i, "nuEra"));
+    const scope = stores.length <= 1
+      ? ""
+      : notRead.length === 0
+        ? `, the cheapest of all ${stores.length} ${city} stores, menus read today`
+        : `, the cheapest of the ${readHere.size} of ${stores.length} ${city} stores whose menus we read today (not read: ${notRead.join(", ")})`;
     faqs.push({
       q: `What's the cheapest ${label} in ${city} right now?`,
-      a: `$${top.otd.toFixed(2)} with tax: ${what || "the cheapest one listed"} at ${top.storeName} ($${top.pretax.toFixed(2)} on the shelf), read from the store's own menu. Prices change daily; the counter has the final word.`,
+      a: `$${top.otd.toFixed(2)} with tax: ${what || "the cheapest one listed"} at ${top.storeName} ($${top.pretax.toFixed(2)} on the shelf)${scope}, read from the store's own menu. Prices change daily; the counter has the final word.`,
     });
   }
   faqs.push({
@@ -518,6 +528,17 @@ export default async function CityPage({
         <div className="g-stats">
           <span className="g-stat"><b>{deals.length}</b> deal{deals.length === 1 ? "" : "s"}</span>
           <span className="g-stat"><b>{stores.length}</b> store{stores.length === 1 ? "" : "s"}</span>
+          {deals.length > 0 && (
+            <ShareLink
+              className="g-btn g-btn-ghost g-btn-sm"
+              from="city"
+              city={city}
+              url={`https://www.puffprice.com/city/${slug}`}
+              title={`${city} dispensary deals today`}
+              text={`${deals.length} dispensary ${deals.length === 1 ? "deal" : "deals"} in ${city} today, with prices after tax:`}
+              label={`Share today's ${city} deals`}
+            />
+          )}
           {hasHours && <span className="g-stat"><b>{openCount}</b> open now</span>}
         </div>
         {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label={`Today's top pick in ${city}`} status={openBySlug.get((heroPick.deal.listing_slug || heroPick.deal.slug) as string) || null} />}
@@ -530,7 +551,7 @@ export default async function CityPage({
             <p className="g-answer">
               <b>Quick answer ({asOf} CT):</b>{" "}
               {topPct
-                ? <>today&apos;s top pick in {city} is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}, the biggest discount any adult can get (&ldquo;up to&rdquo; deals don&apos;t lead). </>
+                ? <>today&apos;s top pick in {city} is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}, the biggest discount open to every adult among the {city} deals we found (&ldquo;up to&rdquo; deals don&apos;t lead). </>
                 : deals.length > 0
                   ? <>{city} deals right now are bundles and set prices, not straight discounts. </>
                   : <>no {city} store has a deal posted on its own site right now. </>}

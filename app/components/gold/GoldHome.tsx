@@ -74,6 +74,8 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
             <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores · all of Central IL</div>
+            {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else. */}
+            <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · You buy at the store, not here</p>
             <NewTodayCount deals={data.fresh} />
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">
@@ -85,6 +87,14 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
               line={hero ? CAST[host].found(city || "Central Illinois") : CAST[host].none}
             />
             <GoldLocate serverCity={city} serverGps={gps} />
+            {!city && towns.length > 0 && (
+              <nav className="g-hero-towns" aria-label="Pick your town">
+                <span className="g-hero-towns-q">Where are you shopping today?</span>
+                {towns.map((t) => (
+                  <Link key={t.slug} className="g-town" href={`/city/${t.slug}`}>{t.name}</Link>
+                ))}
+              </nav>
+            )}
           </div>
           {hero ? (
             <NewTag isNew={fresh.has(hero.deal_id)}>

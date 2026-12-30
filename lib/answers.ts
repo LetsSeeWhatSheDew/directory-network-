@@ -430,7 +430,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       `As of ${asOf}, today's top pick ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
       { text: storeName(top), href: `/dispensary/${top.slug || top.listing_slug}` },
       `${scope === "near" ? ` in ${top.city}` : ""}${verified(top)}. `,
-      `It's the biggest discount any adult can get; "up to" deals don't say what you'll save, so they don't lead. ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today; first-time, veteran and buy-several deals are listed below too.`
+      `It's the biggest discount open to every adult among the deals we found; "up to" deals don't say what you'll save, so they don't lead. ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today; first-time, veteran and buy-several deals are listed below too.`
     );
     summary = `${a.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} live ${plural(inScope.length, "deal", "deals")} ${where}, checked daily on each store's own site.`;
   } else if (inScope.length) {
@@ -502,7 +502,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       },
       {
         q: "Why doesn't a first-time or veteran discount come first?",
-        a: "They're real, but not everyone can use them, and \"up to\" deals don't say what you'll actually save. The top spot goes to the biggest discount any adult can get today.",
+        a: "They're real, but not everyone can use them, and \"up to\" deals don't say what you'll actually save. The top spot goes to the biggest posted discount that every adult can use today.",
       },
       {
         q: "Where do these deals come from?",
