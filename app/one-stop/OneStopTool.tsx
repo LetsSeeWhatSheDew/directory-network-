@@ -101,7 +101,7 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
             ? ` All ${rows.length} list everything on your list.`
             : rows.length === 0
               ? ` None of them lists everything on your list.`
-              : ` ${rows.length} of those ${town.stores.length} list everything on your list.`
+              : ` ${rows.length} of those ${town.stores.length} list everything on your list; ${town.stores.length - rows.length} ${town.stores.length - rows.length === 1 ? "doesn't, and may" : "don't, and may"} still carry some of it.`
           : ""}
       </p>
 

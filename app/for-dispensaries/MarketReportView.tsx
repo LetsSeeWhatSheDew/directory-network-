@@ -365,9 +365,9 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <>
             <div className="mr-stats mr-stats-sm">
               <div><span>Visitors</span><b>31</b><em>example number</em></div>
-              <div><span>Views</span><b>58</b><em>example: 40 of your page, 18 of your deals</em></div>
+              <div><span>Views</span><b>58</b><em>example: 40 store-page views, 18 deal-page views</em></div>
               <div><span>Order taps</span><b>4</b><em>example number</em></div>
-              <div><span>Directions, calls, site</span><b>6</b><em>example: 4 directions, 1 call, 1 to your site</em></div>
+              <div><span>Other taps</span><b>6</b><em>example: 4 directions, 1 call, 1 to your site</em></div>
             </div>
             <p className="mr-note"><b>Example numbers, not this store&apos;s.</b> A store&apos;s real visitor and tap counts appear only in its own private report.</p>
           </>

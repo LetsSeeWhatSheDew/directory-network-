@@ -114,7 +114,7 @@ export default function PlansPage() {
       <p className="gp-note">Billed by invoice, month to month. More than three stores? Email hi@puffprice.com.</p>
       <p className="pl-free">
         <b>Your first store report is free: one report, once.</b> Paid plans keep your reporting coming every month; Market Watch adds a Monday
-        briefing on up to five stores you choose, with price history building as we collect it.
+        briefing on up to five nearby stores you choose to watch, with price history building as we collect it.
       </p>
 
       {/* Round 13 (Dec 29, 2026; GPT-1's mock-ups, all four agreed): show what arrives, with made-up stores and numbers, labeled. */}
@@ -123,19 +123,19 @@ export default function PlansPage() {
         <div className="pl-mail">
           <span className="pl-sample">Sample · made-up stores and numbers</span>
           <h3>Market Snapshot</h3>
-          <p className="pl-when">The first of each month</p>
+          <p className="pl-when">The first week of each month · prices tax in</p>
           <ul>
             <li>Your cheapest eighth, tax in: $24.10. 3rd lowest of the 9 store menus we read within 15 miles.</li>
-            <li>Store B cut its 1g cart to $31.40, from $35.90.</li>
+            <li>Store B&apos;s cheapest 1g cart went to $31.40 tax in, from $35.90.</li>
             <li>Your page on PuffPrice: 31 visitors, 4 taps to order on your menu, 4 for directions.</li>
           </ul>
         </div>
         <div className="pl-mail">
           <span className="pl-sample">Sample · made-up stores and numbers</span>
           <h3>Market Watch adds</h3>
-          <p className="pl-when">Every Monday</p>
+          <p className="pl-when">Every Monday · prices tax in</p>
           <ul>
-            <li>Store C started &ldquo;25% off all flower&rdquo; on Friday. It&apos;s on their own site today.</li>
+            <li>Store C&apos;s &ldquo;25% off all flower&rdquo; first showed on its own site Friday, and was still there when we checked Monday at 9 AM.</li>
             <li>Store A&apos;s 100mg gummies: $9.94, the lowest near you again this week.</li>
             <li>Your 5 watched stores: 2 changed a price this week, 1 ended a deal.</li>
           </ul>
