@@ -6,25 +6,31 @@ the talk prep and made three corrections (marked); GPT-2 then read it as a store
 and six fixes went in (round 16, ~2:10 AM). Nobody pays until this agreement is signed.
 Advertising, mascot and privacy questions from Dec 27: `docs/brand/illustrator/2026-12-27-questions-for-a-lawyer.md`.
 
+Dec 30, 12:30 PM: two plans now ($300 Market Watch, one store; $550 Market Intelligence, up to 3 stores), each with a 30-minute quarterly call (Matthew: 'change it from three down to two').
+
 ## 1. Store plans and prices
 
 Month to month, invoiced, cancel any time with the notice the agreement sets.
 
 | Plan | Price | What the store gets |
 |---|---|---|
-| Market Snapshot | $150/month | One store's private monthly market report, emailed in the first week as a link and a PDF: nearby stores' listed prices and deals, the store's own PuffPrice page counts (views; taps to open its online menu, get directions, phone the store or open its website), which are taps, not orders or visits, and the Google searches PuffPrice showed up for |
-| Market Watch | $300/month | The monthly report, a Monday email briefing, a watchlist of up to five nearby stores it picks, same-product matches where the menus allow, 30 days of deal history now (60- and 90-day deal-history views as the history builds) |
-| Market Intelligence | $550/month | For each of up to three of its own stores: its own report, Monday briefing and watchlist; plus one combined summary across them, one custom question answered a month, and a 30-minute call each quarter |
+| Market Watch | $300/month | One store's private monthly market report, emailed in the first week as a link and a PDF: nearby stores' listed prices and deals, the store's own PuffPrice page counts (views; taps to open its online menu, get directions, phone the store or open its website), which are taps, not orders or visits, and the Google searches PuffPrice showed up for. Plus a Monday email briefing, a watchlist of up to five nearby stores it picks, same-product matches where the menus allow, 30 days of deal history now (60- and 90-day deal-history views as the history builds), and a 30-minute call each quarter |
+| Market Intelligence | $550/month | For each of up to three of its own stores: its own report, Monday briefing and watchlist; plus one combined summary across them, one custom question answered a month, and a 30-minute call each quarter that covers all of them |
 
 The agreement should set: billing dates, payment terms, the cancellation notice, when a cancellation
 takes effect, and what happens to unpaid invoices. Words on the site: `lib/storePlans.ts`,
 `/for-dispensaries/plans`.
 
+The plans page also lists five features as "Coming to both plans" (changes at watched stores, whole menu priced,
+what nearby stores list that you don't, nearby deals in the stores' own words, which days stores post deals). They
+are not part of what a store buys today: the agreement should cover only the features in the table above, and say
+that new features may be added at no extra cost without promising which or when.
+
 ## 2. The first report is free
 
 One free first report per owner group, for one store it picks. It has no charge and no obligation,
-doesn't start a subscription, and doesn't include monthly reports or briefings. It may preview
-features from higher plans (the plans page says so). A paid plan needs its own signed agreement.
+doesn't start a subscription, and doesn't include monthly reports or briefings. It's built like a
+Market Watch report (the plans page says so). A paid plan needs its own signed agreement.
 
 ## 3. Where the information comes from
 

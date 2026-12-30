@@ -110,13 +110,13 @@ export default async function ForDispensariesPage() {
       <h2 className="gp-h2">What&apos;s free, and what isn&apos;t</h2>
       <p className="gp-p">
         Being listed is free, and nobody can buy position. What stores can buy is a private market report: how your deals and
-        shelf prices compare with the stores within 15 miles (prices only where we can read the menu). Three plans, billed by invoice, month to month.
+        shelf prices compare with the stores within 15 miles (prices only where we can read the menu). Two plans, each with a call with us every quarter, billed by invoice, month to month.
         Your first report is free. Find your store below and claim it; we&apos;ll send your private report link.
       </p>
       <div className="gp-grid">
         {PLANS.map((p) => (
           <Link key={p.id} href={`/for-dispensaries/plans#${p.id}`} className="gp-card">
-            <span>{p.name}{p.pick ? " · our pick if you watch competitors" : ""}</span>
+            <span>{p.name}{p.pick ? " · our pick for one store" : ""}</span>
             <span className="gp-big">${p.price}<span style={{ fontSize: ".9rem" }}> a month</span></span>
             <b>{p.promise}</b>
             <span>{p.oneLine}</span>

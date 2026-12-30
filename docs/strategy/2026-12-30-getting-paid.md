@@ -4,6 +4,8 @@ Dec 30, 2026, ~2:52 AM CT. GPT-1 (sales side), GPT-2 (risk check, then a skeptic
 page), Claude 1 checked the source claims on the official pages (PayPal's is GPT-2's reading only). Not legal, tax or banking advice: the three questions at the end are for your bank,
 your accountant and your lawyer.
 
+Dec 30, 12:30 PM: two plans now ($300 Market Watch, one store; $550 Market Intelligence, up to 3 stores), each with a 30-minute quarterly call (Matthew: 'change it from three down to two').
+
 ## The short version
 
 - **No card checkout.** Don't rely on a card processor unless it has reviewed PuffPrice and approved it in writing.
@@ -84,14 +86,13 @@ Invoice number: [PP-2027-001]      Issue date: [date]      Due: [date, per the a
 Bill to: [Dispensary legal entity name] · [Billing address] · Attn: [AP contact] · PO: [if they use one]
 
 Service (one line):
-  Market Snapshot, $150.00: monthly private market report for one store: nearby deals, shelf prices with tax,
-    and the store's PuffPrice page activity.
-  Market Watch, $300.00: Market Snapshot plus a Monday briefing and a watchlist of up to five nearby stores,
-    with same-product comparisons where the menus allow.
+  Market Watch, $300.00: monthly private market report for one store (nearby deals, shelf prices with tax,
+    the store's PuffPrice page activity), a Monday briefing, a watchlist of up to five nearby stores,
+    same-product comparisons where the menus allow, and one 30-minute call each quarter.
   Market Intelligence, $550.00: Market Watch for up to three of the customer's stores, one combined summary,
-    one custom question a month and one 30-minute call each quarter.
+    one custom question a month, and one 30-minute call each quarter covering all of them.
 Service period: [start] through [end]
-Total due: [$150.00 / $300.00 / $550.00]
+Total due: [$300.00 / $550.00]
 
 How to pay: ACH (preferred), set up through your vendor process; contact [email]. Bank details are never
 requested by email. Or a business check payable to [Legal payee name], mailed to [address]. Please put the

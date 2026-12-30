@@ -7,19 +7,19 @@ import Link from "next/link";
 import GuideShell from "../../components/GuideShell";
 import { GUIDE_EXTRA_CSS } from "../../guides/GuideParts";
 import { brand } from "../../../lib/brand";
-import { PLANS, PLAN_TABLE, PLAN_TABLE_NOTE, EVERY_PLAN, NO_PLAN, PLANS_FROM } from "../../../lib/storePlans";
+import { PLANS, PLAN_TABLE, PLAN_TABLE_NOTE, EVERY_PLAN, NO_PLAN, PLANS_FROM, COMING, COMING_NOTE } from "../../../lib/storePlans";
 
 export const metadata: Metadata = {
   title: `Market Report Plans for Dispensaries — From $${PLANS_FROM} a Month`,
   description:
-    "Three plans for Central Illinois dispensaries: Market Snapshot ($150/mo), Market Watch ($300/mo) and Market Intelligence ($550/mo, up to 3 stores). First report free. Nobody pays to rank, including subscribers.",
+    `Two plans for Central Illinois dispensaries: ${PLANS[0].name} ($${PLANS[0].price}/mo, one store) and ${PLANS[1].name} ($${PLANS[1].price}/mo, up to 3 stores), each with a quarterly call. First report free. Nobody pays to rank, including subscribers.`,
   alternates: { canonical: `${brand.url}/for-dispensaries/plans` },
 };
 
 const FAQ: { q: string; a: string; link?: { href: string; label: string } }[] = [
   {
     q: "Which plan is right for us?",
-    a: "One store that wants a monthly read: Market Snapshot. One store that wants to hear about changes every Monday: Market Watch. Two or three stores: Market Intelligence. Start with the free report either way.",
+    a: "One store: Market Watch. Two or three stores, or one store that wants its own question answered every month: Market Intelligence. Start with the free report either way.",
   },
   {
     q: "What does a report look like?",
@@ -92,7 +92,7 @@ export default function PlansPage() {
     <GuideShell
       crumbs={[{ href: "/for-dispensaries", label: "For dispensaries" }]}
       eyebrow="Plans"
-      title="Market reports, three ways."
+      title="Market reports, two ways."
       lede={<>Start with one free report for one store of your choice (one per owner group), whichever plan you pick later. Paying never changes where anyone&apos;s deals show up, including yours.</>}
       jsonLd={faqLd}
     >
@@ -101,7 +101,7 @@ export default function PlansPage() {
       <div className="pl-cards">
         {PLANS.map((p) => (
           <div key={p.id} className={`pl-card${p.pick ? " pick" : ""}`}>
-            {p.pick ? <span className="gp-pill pl-tag">Our pick if you watch competitors</span> : null}
+            {p.pick ? <span className="gp-pill pl-tag">Our pick for one store</span> : null}
             <p className="pl-name">{p.name}</p>
             <p className="pl-price">${p.price}<small> a month</small></p>
             <p className="pl-promise">{p.promise}</p>
@@ -113,10 +113,7 @@ export default function PlansPage() {
       </div>
       <p className="gp-note">Billed by invoice, month to month. More than three stores? Email hi@puffprice.com.</p>
       <p className="pl-free">
-        <b>Your first store report is free: one report, once, for the store you pick</b> (one per owner, however many stores you run). Paid plans keep your reporting coming every month; Market Watch adds a Monday
-        briefing on up to five nearby stores you choose to watch, with price history building as we collect it.
-        {/* Dec 30, 2026 (GPT-2): the free report shows the same-product page, so say which plans keep it. */}
-        {" "}The free report may preview features from higher plans: same-product matches come with {PLANS[1].name} (${PLANS[1].price} a month) and {PLANS[2].name} (${PLANS[2].price} a month), not {PLANS[0].name}.
+        <b>Your first store report is free: one report, once, for the store you pick</b> (one per owner, however many stores you run). It&apos;s built like a {PLANS[0].name} report. A plan keeps it coming every month, with a Monday briefing on up to five nearby stores you choose to watch and a call with us every quarter.
       </p>
 
       {/* Round 13 (Dec 29, 2026; GPT-1's mock-ups, all four agreed): show what arrives, with made-up stores and numbers, labeled. */}
@@ -124,7 +121,7 @@ export default function PlansPage() {
       <div className="pl-inbox">
         <div className="pl-mail">
           <span className="pl-sample">Sample · made-up stores and numbers</span>
-          <h3>Market Snapshot</h3>
+          <h3>The monthly report</h3>
           <p className="pl-when">The first week of each month · prices tax in</p>
           <ul>
             <li>Your cheapest eighth, tax in: $24.10. 3rd lowest of the 9 store menus we read within 15 miles.</li>
@@ -134,7 +131,7 @@ export default function PlansPage() {
         </div>
         <div className="pl-mail">
           <span className="pl-sample">Sample · made-up stores and numbers</span>
-          <h3>Market Watch adds</h3>
+          <h3>The Monday briefing</h3>
           <p className="pl-when">Every Monday · prices tax in</p>
           <ul>
             <li>Store C&apos;s &ldquo;25% off all flower&rdquo;: we first saw it on its own site Friday, and it was still there when we checked Monday at 9 AM.</li>
@@ -185,6 +182,15 @@ export default function PlansPage() {
           <p className="gp-p"><span className="pl-k">How it arrives:</span> {p.delivery}</p>
         </section>
       ))}
+
+      <section className="pl-detail" aria-labelledby="coming-h">
+        <h2 className="gp-h2" id="coming-h">Coming to both plans</h2>
+        <p className="gp-p">We started reading every product on the menus we can read on December 30, 2026. From that, we&apos;re building:</p>
+        <ul className="gp-ul">
+          {COMING.map((c) => <li key={c.what}><b>{c.what}.</b> {c.detail}</li>)}
+        </ul>
+        <p className="gp-note">{COMING_NOTE}</p>
+      </section>
 
       <section className="pl-detail" aria-labelledby="every-h">
         <h2 className="gp-h2" id="every-h">In every plan</h2>

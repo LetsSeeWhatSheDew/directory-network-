@@ -497,7 +497,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <div className="mr-price">
             <b>${PLANS[0].price}</b>
             <span>a month, {PLANS[0].name}</span>
-            <em>{PLANS[1].name} (${PLANS[1].price}) adds a Monday briefing and a watchlist of up to 5 nearby stores. {PLANS[2].name} (${PLANS[2].price}) covers up to 3 of your stores. This first report is free. Billed by invoice, month to month. All plans: puffprice.com/for-dispensaries/plans</em>
+            <em>With a Monday briefing, a watchlist of up to 5 nearby stores and a call with us every quarter. {PLANS[1].name} (${PLANS[1].price}) covers up to 3 of your stores. This first report is free. Billed by invoice, month to month. All plans: puffprice.com/for-dispensaries/plans</em>
           </div>
         </div>
         <p className="mr-rule">
@@ -518,7 +518,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             <span>{name}</span>
           </header>
 
-          <p className="mr-kicker">Included in {PLANS[1].name} (${PLANS[1].price}) and up</p>
+          <p className="mr-kicker">In every plan, from ${PLANS[0].price} a month</p>
           <h2 className="mr-h2 flat" data-keep-font="">Same product near you</h2>
           <p className="mr-p">
             What your menu lists for a product, against the lowest shelf price for the same menu-listed product at a store within {RADIUS} miles. {same.matched === same.mineListed && same.matched > 1 ? `All ${same.matched}` : `${same.matched} of the ${same.mineListed}`} eighths, 1g carts and 100mg gummies on your menu also appear on at least one nearby menu we can read{same.matched > same.lines.length ? `; the ${same.lines.length} with the biggest difference are shown` : ""}.
@@ -578,11 +578,11 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             <span>{name}</span>
           </header>
 
-          <p className="mr-kicker">Included in {PLANS[1].name} (${PLANS[1].price}) and up</p>
+          <p className="mr-kicker">In every plan, from ${PLANS[0].price} a month</p>
           <h2 className="mr-h2 flat" data-keep-font="">The stores you watch</h2>
           <p className="mr-p">
             {sample
-              ? `Example picks: a ${PLANS[1].name} customer picks up to ${WATCH_MAX} nearby stores, and each one is named in every report and Monday briefing. These are the first ${watch.length} nearby stores in the table whose menu we read.`
+              ? `Example picks: a customer picks up to ${WATCH_MAX} nearby stores, and each one is named in every report and Monday briefing. These are the first ${watch.length} nearby stores in the table whose menu we read.`
               : `The ${watch.length === 1 ? "nearby store" : `${watch.length} nearby stores`} you chose to watch, in your order. For each: its latest menu read, shelf-price changes on the same products since a week ago, and the deals we saw on its own site this week and last.`}
           </p>
           <div className="mr-watch">
@@ -677,9 +677,9 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
       </section>
       {sample && briefing.length ? (
         <section className="mr-brief" aria-labelledby="mr-brief-h">
-          <p className="mr-kicker">What {PLANS[1].name} (${PLANS[1].price}) adds</p>
+          <p className="mr-kicker">In every plan, from ${PLANS[0].price} a month</p>
           <h2 className="mr-h2 flat" id="mr-brief-h" data-keep-font="">A Monday briefing, by email</h2>
-          <p className="mr-note">An example of this store&apos;s Monday email, from the same menu read as the report above, other stores&apos; names hidden. With {PLANS[1].name} it comes every Monday morning, and you also name up to 5 stores to follow.</p>
+          <p className="mr-note">An example of this store&apos;s Monday email, from the same menu read as the report above, other stores&apos; names hidden. With a plan it comes every Monday morning, and you also name up to 5 stores to follow.</p>
           <div className="mr-mail">
             <p><b>Subject:</b> Monday price check: your store</p>
             <p><b>Your price position this week</b> (among the stores within {RADIUS} miles whose menus we read that list that size, out the door with tax)</p>

@@ -2,6 +2,8 @@
 
 Internal, for Matthew. GPT-1 wrote it in round 16; Claude 1 checked it against what the store report actually shows and corrected two lines (marked); GPT-2 read it as the owner and its six fixes are in. This is the meeting the last-two-minutes question books, and the weekly habit in `2026-12-30-path-to-3000.md`: the point is to learn whether the report changes a decision, not to tour it.
 
+Dec 30, 12:30 PM: two plans now ($300 Market Watch, one store; $550 Market Intelligence, up to 3 stores), each with a 30-minute quarterly call (Matthew: 'change it from three down to two').
+
 ## Before
 
 - Open their private report link in a private window, logged out (needs `STORE_LINK_SECRET` set; see the top of the meeting brief).
@@ -65,9 +67,9 @@ Before leaving, put the date on the calendar: "Let's reconnect in about 30 days:
 
 | What they need | Plan |
 |---|---|
-| One store, a monthly market comparison | Market Snapshot, $150/mo |
-| One store, a Monday briefing, up to five competitors watched, same-product matches | Market Watch, $300/mo |
-| Up to three of their stores, combined summary, a custom question a month, a quarterly call | Market Intelligence, $550/mo |
+| One store, a monthly report, a Monday briefing, up to five competitors watched, same-product matches, a quarterly call | Market Watch, $300/mo |
+| Up to three of their stores, combined summary, a custom question a month, a quarterly call for all of them | Market Intelligence, $550/mo |
+| One store that wants its own question answered every month | Market Intelligence, $550/mo |
 
 The ask: "Based on what you've told me, [plan] looks like the closest fit, at [price] a month. Would it be worth that to you? No need to decide today; I can show you exactly what it includes for your store." Write down their exact answer. The service agreement is signed before the first invoice. (GPT-2 wanted a softer ask without the "worth it?" question; Claude 1 kept the question, because their answer to it is the proof we need, and added GPT-2's no-pressure line.)
 
@@ -86,8 +88,8 @@ today's numbers, so day 30 needs the old copy to compare against (Claude 1).
    website), and the tally if it ran, as two separate counts: "Neither one tells us how many visits or
    sales happened." A menu tap isn't an order; a phone tap isn't a finished call.
 4. **What's next (3 min):** "After this month, what would you most want us to keep an eye on?" Then:
-   "Which would be most useful to keep getting: a monthly market comparison, a Monday briefing on the
-   stores you pick, or reporting across your locations?" Pick ONE plan from the table above.
+   "Which would be most useful to keep getting: a monthly report and a Monday briefing on the
+   stores you pick, or reporting across your locations with one question of your own answered each month?" Pick ONE plan from the table above.
 5. **The ask (3 min):** "Based on what you've told me, I'd recommend [plan] at [price] a month. Would it
    be worth that to you?" Then stop talking.
 
@@ -96,14 +98,14 @@ it's signed." A spoken yes isn't a customer yet.
 **Not now:** "Understood. Is it the timing, what's in the report, or something else?" Write down the
 real reason. A follow-up date only if they want one.
 **"Maybe, send me something":** "Would it help if I sent you the plan we talked about? And would you
-like me to follow up? If so, when?" Send one plan and its price, not all three.
+like me to follow up? If so, when?" Send one plan and its price, not both.
 
 **The referral ask** (after a good talk, best after a yes): "Other owners around Central Illinois deal
 with the same pricing questions. Is there someone you know who might find this useful? Would you be
 comfortable introducing us?" An introduction, never a list or someone's personal contact details.
 
 **No automatic discounts.** If they hesitate, find out whether it's price, scope, timing or value. If
-they only need the monthly report, offer Snapshot instead of discounting Watch.
+they only need the monthly report, there's no smaller plan since Dec 30: write down why, and don't discount Watch.
 
 **Tracker:** Report sent (date + link), Review date, Change they'd make (their words, or "Nothing" +
 why), What they want next, Day-30 date, Plan offered (plan + price), Answer to paid ask (Yes / Not
@@ -112,7 +114,7 @@ pending, Signed and paid, or Not proceeding.
 
 ## The rule (GPT-1)
 
-Never record a report as valuable just because someone liked it. Record what they noticed, what they'd change, what stopped them, and what they want next month. That's how a first $150 subscription becomes a relationship, not a one-time sale.
+Never record a report as valuable just because someone liked it. Record what they noticed, what they'd change, what stopped them, and what they want next month. That's how a first $300 subscription becomes a relationship, not a one-time sale.
 
 ## If they buy Market Watch ($300): the first 30 days (GPT-1, round 16; Claude 1's corrections marked)
 

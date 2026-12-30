@@ -3,6 +3,8 @@
 For Matthew's January conversations: about 10 talks (4-5 stores, 4-5 brands), then a paid pilot.
 Built from GPT-1's strategy answers (two rounds, Dec 29 night) and Claude's edits. Matthew's picks are marked.
 
+Dec 30, 12:30 PM: two plans now ($300 Market Watch, one store; $550 Market Intelligence, up to 3 stores), each with a 30-minute quarterly call (Matthew: 'change it from three down to two').
+
 The goal of every talk: learn whether someone will pay. "That's interesting" is not a yes.
 
 ---
@@ -171,7 +173,7 @@ Ask every store this, once: *"What would you do differently next week if you had
 
 ## 3. Ending every talk: the paid ask
 
-Stores: after the free report and its review, recommend the monthly plan that fits ($150, $300 or $550). Brands:
+Stores: after the free report and its review, recommend the monthly plan that fits ($300 for one store, $550 for up to three). Brands:
 offer the separate $400 30-day pilot below. No paid service or invoice before the agreement is signed. Then:
 
 > Based on what we looked at, would [the plan or pilot] answer [their question]?
@@ -193,8 +195,8 @@ offer the separate $400 30-day pilot below. No paid service or invoice before th
 
 ### The store side
 
-Plans stay as they are: $150 / $300 / $550 a month (`lib/storePlans.ts`). Don't walk every owner through
-all three. Find their problem, then offer the one that fits.
+Two plans since Dec 30: Market Watch $300 a month (one store) and Market Intelligence $550 a month (up to 3
+stores) (`lib/storePlans.ts`). Don't walk every owner through both. Find their problem, then offer the one that fits.
 
 ### First store report: free, with a follow-up talk every time (settled Dec 29, round 5)
 
@@ -208,7 +210,7 @@ all three. Find their problem, then offer the one that fits.
 - What would change it: if free reports bring meetings but no paid offers get accepted, switch to sample-first.
   Matthew can overrule either way.
 
-**The two questions that decide whether they'd pay (GPT-1, round 14).** GPT-1's re-grade as a skeptical owner after Dec 29 night: owner value 8/10, trust 8.5, clarity of what they'd pay for 9, likely to take the free report and tally 7. The biggest gap left isn't on the site: "I understand what the report tells me. I don't yet know whether it changes a business decision enough to justify $150." So:
+**The two questions that decide whether they'd pay (GPT-1, round 14).** GPT-1's re-grade as a skeptical owner after Dec 29 night: owner value 8/10, trust 8.5, clarity of what they'd pay for 9, likely to take the free report and tally 7. The biggest gap left isn't on the site: "I understand what the report tells me. I don't yet know whether it changes a business decision enough to justify $150." (The lowest plan was $150 then; it's $300 now.) So:
 1. In the follow-up talk on the free report, ask: "Looking at this report, is there anything you'd change about your own pricing, promotions or how you watch other stores? What, specifically?" Write the answer in the tracker's notes, word for word.
 2. At the end of the first month, ask: "Would [the plan you offered] at [its monthly price] be worth it to you?" Write down the actual answer, not whether they said the report looks good.
 The tally is something else: how many customers staff asked and how many said they found the store through Puff
@@ -267,7 +269,7 @@ not checked tonight). Send a test to it before using it on the offer.
 >
 > Here's the sample report we talked about: puffprice.com/for-dispensaries/sample-report
 >
-> From what you said, Market Snapshot ($150 a month) may be the right start. Market Watch ($300) adds a Monday briefing, a watchlist of up to five nearby stores you choose, same menu-listed product matches where menus allow and 30 days of deal history now; the sample report shows a real briefing at the bottom.
+> From what you said, Market Watch ($300 a month) may fit: a monthly report, a Monday briefing, a watchlist of up to five nearby stores you choose, same menu-listed product matches where menus allow, 30 days of deal history now and a 30-minute call each quarter; the sample report shows a real briefing at the bottom.
 >
 > What matters most is that we cover the stores you actually watch. Could you send me the 5 nearby stores you watch most by Tuesday, January 5? I'll check which of their menus we can read before suggesting a plan.
 
@@ -334,7 +336,7 @@ from the reverse.
 - No new shopper features unless something's broken or the data is wrong.
 - Not chasing 26 of 26 menus before selling (the other Claude keeps improving coverage, but it doesn't hold up talks).
 - Not building a full brand platform before showing anyone the report.
-- Not pitching all three store plans in every talk.
+- Not pitching both store plans in every talk.
 - Not leading with traffic.
 
 Matthew did not pick "freeze features" as a standing rule; this list is for the January talks only.

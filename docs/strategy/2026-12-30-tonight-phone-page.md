@@ -23,7 +23,7 @@ don't demo that number.
   were included and when each was read." If a price shows an old read time, say it straight: "Every price shows
   when we read it; the next good read updates it." (For you: the menu fix went live at 10:04 AM; see the brief.)
 - *What do I get, and what's it cost?* "The free report shows your listed prices where we can read your menu, how they
-  compare with the nearby menus we read, the deals we saw nearby, and taps on your page. After that, $150, $300 or $550 a month."
+  compare with the nearby menus we read, the deals we saw nearby, and taps on your page. After that, $300 a month for one store or $550 for up to three, each with a call with us every quarter."
 - *Why pay after the free one?* "The first report is free, once. The paid plans keep it coming every month."
 
 **If it's a brand:** show coverage and the same brand, name and size on the menus we read, shelf prices before tax.
