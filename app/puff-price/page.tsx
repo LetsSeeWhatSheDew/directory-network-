@@ -1,8 +1,9 @@
 // /puff-price: the Puff Price hub (Dec 29, 2026; Matthew: "All five today").
-// Four ways to find your number (the 4th, /good-price, added Dec 29, 2026):
-//   shop by budget (/budget), check a shelf price (the tax calculator),
-//   compare Puff Prices (/cheapest). Plus today's lowest Puff Price for each
-//   size from the stores' own menus, so the page shows real numbers, not a pitch.
+// Dec 29 late (Matthew: "there's nothing on that tab that's interactive - it's
+// SIMPLY information/data transfer... that's not 'IT'"): the page opens with the
+// tool itself (pick what it is, type the shelf price, get your Puff Price and how
+// it compares nearby), then one quiet row of other ways, then "How it works":
+// a real example, today's lowest Puff Price per size, where the number comes from.
 // How the maths works stays on /out-the-door (brand.otd.href).
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,6 +12,9 @@ import { OtdTag } from "../components/gold/Kit";
 import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_DEF, REF_UNITS, money, checkedLabel } from "../../lib/menuPrices";
 import { getRegionStoreCount } from "../../lib/waysToBuy";
+import { getGoodPriceTowns } from "../../lib/goodPriceTowns";
+import GoodPriceTool from "../good-price/GoodPriceTool";
+import { calculateOutTheDoor, findCityRates } from "../../lib/taxRates";
 
 export const revalidate = 3600;
 
@@ -21,25 +25,40 @@ export const metadata: Metadata = {
   alternates: { canonical: `${brand.url}/puff-price` },
 };
 
-const WAYS: { n: string; id: string; h: string; ask: string; body: string; href: string; cta: string }[] = [
-  { n: "1", id: "budget", h: "Shop by budget", ask: "I've got $40. What can I get?", body: "Every eighth, 1g cart and 100mg gummy we read on the stores' own menus, plus deals that post a price, that fit your number with tax in. Cheapest first.", href: "/budget#bb-h", cta: "Shop by budget" },
-  { n: "2", id: "shelf", h: "Check a shelf price", ask: "The tag says $25. What will I pay?", body: "Type the price on the shelf, pick what it is, and see your total in your town, tax in.", href: "/illinois-cannabis-tax-calculator", cta: "Check a shelf price" },
-  { n: "3", id: "compare", h: `Compare ${brand.otd.name}s`, ask: "Which store is really cheaper?", body: "The cheapest eighth, cart and gummies at every store near you, side by side, ordered by what you pay, not what the shelf says.", href: "/cheapest", cta: `Compare ${brand.otd.name}s` },
-  { n: "4", id: "good", h: "Is this a good price?", ask: "Should I grab it, or is it cheaper down the road?", body: "Type the shelf price of an eighth, cart or gummies. See your total and how many stores near you list one for less today.", href: "/good-price", cta: "Check a price" },
+const MORE: { id: string; label: string; href: string }[] = [
+  { id: "budget", label: "Shop by budget", href: "/budget#bb-h" },
+  { id: "compare", label: "Compare every store", href: "/cheapest" },
+  { id: "shelf", label: "Any product's tax (pre-rolls, concentrates, drinks)", href: "/illinois-cannabis-tax-calculator" },
 ];
 
 export default async function PuffPricePage() {
-  const [board, peoria, totalStores] = await Promise.all([getCheapestBoard(), getCheapestBoard({ nearCity: "peoria" }), getRegionStoreCount()]);
+  const [board, peoria, totalStores, towns] = await Promise.all([getCheapestBoard(), getCheapestBoard({ nearCity: "peoria" }), getRegionStoreCount(), getGoodPriceTowns()]);
   const lows = REF_UNITS.map((r) => ({ r, top: board.byRef[r][0] || null }));
   // "Puff Price in action" (Dec 29, 2026): one real item from today's menus,
   // shelf price and tax shown apart. Peoria's cheapest eighth, else the region's.
   const ex = peoria.byRef.eighth[0] || board.byRef.eighth[0] || REF_UNITS.map((r) => board.byRef[r][0]).find(Boolean) || null;
+  // Dec 29 late (Matthew: "hard for me to believe that the Illinois AND Peoria tax on $18 is $4.77"):
+  // show each tax line, and what the same shelf price costs as a cart and as gummies. Only when
+  // the town's table rebuilds the menu's total to the cent (a store-level override would not).
+  const exRates = ex ? findCityRates(ex.citySlug) : undefined;
+  const exCalc = ex && exRates ? calculateOutTheDoor(ex.pretax, REF_DEF[ex.ref].taxTier, exRates) : null;
+  const exSplit = ex && exRates && exCalc && Math.abs(exCalc.outTheDoor - ex.otd) < 0.011 ? {
+    excise: exCalc.cannabisExcise,
+    sales: exCalc.stateSalesTax + exCalc.localSalesTax,
+    salesPct: (exRates.stateSalesTax + exRates.localSalesTax) * 100,
+    local: exCalc.countyCannabisTax + exCalc.municipalCannabisTax,
+    localPct: (exRates.countyCannabisRot + exRates.municipalCannabisRot) * 100,
+    excisePct: Math.round((exCalc.cannabisExcise / ex.pretax) * 100),
+    cart: REF_DEF[ex.ref].taxTier === "flower" ? calculateOutTheDoor(ex.pretax, "concentrate", exRates).outTheDoor : null,
+    gummies: REF_DEF[ex.ref].taxTier === "flower" ? calculateOutTheDoor(ex.pretax, "edible", exRates).outTheDoor : null,
+  } : null;
+  const pct = (n: number) => `${Number(n.toFixed(2))}%`;
   return (
     <GuideShell
       spot="coins"
       eyebrow="Only on PuffPrice"
-      title={`Know your ${brand.otd.name}.`}
-      lede={<>{brand.otd.promise} No mental math. The counter always has the final word.</>}
+      title={`What's your ${brand.otd.name}?`}
+      lede={<>Pick what it is and type the price on the shelf. We add the tax and show how it stacks up at the stores near you today. The counter always has the final word.</>}
       jsonLd={{
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -49,18 +68,15 @@ export default async function PuffPricePage() {
         ],
       }}
     >
-      <h2 className="gp-h2">Four ways to find your number</h2>
-      <div className="pp-ways">
-        {WAYS.map((w) => (
-          <Link key={w.n} href={w.href} className="pp-way" data-track="puff_way" data-track-from={`hub-${w.id}`}>
-            <span className="pp-n">{w.n}</span>
-            <b>{w.h}</b>
-            <em>&ldquo;{w.ask}&rdquo;</em>
-            <span>{w.body}</span>
-            <span className="pp-cta">{w.cta} →</span>
-          </Link>
+      <GoodPriceTool towns={towns} />
+      <nav className="pp-more" aria-label="Other ways to find your number">
+        <span>Or:</span>
+        {MORE.map((m) => (
+          <Link key={m.id} href={m.href} data-track="puff_way" data-track-from={`hub-${m.id}`}>{m.label}</Link>
         ))}
-      </div>
+      </nav>
+
+      <h2 className="gp-h2">How it works</h2>
 
       {ex && (
         <section className="pp-demo" aria-labelledby="pp-demo-h">
@@ -74,17 +90,28 @@ export default async function PuffPricePage() {
           </div>
           <dl className="pp-demo-r">
             <div><dt>Shelf price</dt><dd>{money(ex.pretax)}</dd></div>
-            <div><dt>Illinois and {ex.city} tax</dt><dd>+{money(Math.round((ex.otd - ex.pretax) * 100) / 100)}</dd></div>
+            {exSplit ? (
+              <>
+                <div><dt>Illinois cannabis tax ({exSplit.excisePct}%)</dt><dd>+{money(exSplit.excise)}</dd></div>
+                <div><dt>Sales tax ({pct(exSplit.salesPct)})</dt><dd>+{money(exSplit.sales)}</dd></div>
+                <div><dt>County + {ex.city} cannabis tax ({pct(exSplit.localPct)})</dt><dd>+{money(exSplit.local)}</dd></div>
+              </>
+            ) : (
+              <div><dt>Illinois and {ex.city} tax</dt><dd>+{money(Math.round((ex.otd - ex.pretax) * 100) / 100)}</dd></div>
+            )}
             <div className="tot"><dt>Your {brand.otd.name}</dt><dd>{money(ex.otd)}</dd></div>
           </dl>
           <p className="pp-demo-note">
+            {exSplit?.cart != null && exSplit.gummies != null && (
+              <>Flower at 35% THC or under gets Illinois&apos;s lowest cannabis tax. The same {money(ex.pretax)} shelf price in {ex.city} would be {money(exSplit.cart)} as a vape cart (25%) and {money(exSplit.gummies)} as gummies (20%). Sales tax is charged on the price plus the cannabis tax.{" "}</>
+            )}
             From {ex.storeName}&apos;s own menu, read {checkedLabel(ex.checkedAt)} Central. Prices change; the counter has the final word.
             {totalStores > 0 && board.stores > 0 ? ` We can read ${board.stores} of the ${totalStores} Central Illinois stores' menus right now.` : ""}
           </p>
         </section>
       )}
 
-      <h2 className="gp-h2">Today&apos;s lowest {brand.otd.name}s</h2>
+      <h3 className="pp-h3">Today&apos;s lowest {brand.otd.name}s</h3>
       {board.stores ? (
         <ul className="pp-lows">
           {lows.map(({ r, top }) => (
@@ -108,7 +135,7 @@ export default async function PuffPricePage() {
       )}
       <p className="gp-note">From {board.stores} stores&apos; own online menus, with each store&apos;s Illinois and local cannabis tax added.</p>
 
-      <h2 className="gp-h2">Where the number comes from</h2>
+      <h3 className="pp-h3">Where the number comes from</h3>
       <p className="gp-p">
         A {brand.otd.name} is the shelf price plus Illinois cannabis tax (10%, 20% or 25%, by what it is), state and local sales
         tax, and the town&apos;s own cannabis tax. When a deal posts a price, we use it. When a deal is only &ldquo;% off&rdquo;, we
@@ -121,14 +148,10 @@ export default async function PuffPricePage() {
 }
 
 const PP_CSS = `
-.pp-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
-.pp-way{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--g-line-ink);border-radius:16px;background:var(--g-cream);color:var(--g-ink);text-decoration:none}
-.pp-way:hover{border-color:var(--g-gold)}
-.pp-n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--g-forest);color:var(--g-gold-hi);font-weight:800}
-.pp-way b{font-size:19px}
-.pp-way em{font-style:normal;font-weight:600;color:var(--g-ink-2)}
-.pp-way span{font-size:14.5px;line-height:1.45;color:var(--g-ink-2)}
-.pp-way .pp-cta{margin-top:auto;padding-top:6px;font-weight:700;color:var(--g-forest)}
+.pp-more{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:12px 2px 0;font-size:14.5px}
+.pp-more span{color:var(--g-ink-2)}
+.pp-more a{color:var(--g-forest);font-weight:700}
+.pp-h3{font-size:1.15rem;margin:26px 0 8px;color:var(--g-ink)}
 .pp-demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:14px 28px;align-items:center;margin-top:28px;padding:20px 22px;border-radius:18px;background:var(--g-forest);color:var(--g-cream)}
 .pp-demo-k{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--g-gold-hi)}
 .pp-demo-big{font-size:clamp(44px,7vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}
@@ -146,5 +169,5 @@ const PP_CSS = `
 .pp-lows li{display:grid;grid-template-columns:150px auto minmax(0,1fr);gap:8px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--g-line-ink)}
 .pp-low-k{font-weight:700}
 .pp-low-at{font-size:14px;color:var(--g-ink-2)}
-@media (max-width:760px){.pp-ways{grid-template-columns:1fr}.pp-lows li{grid-template-columns:1fr}}
+@media (max-width:760px){.pp-lows li{grid-template-columns:1fr}}
 `;

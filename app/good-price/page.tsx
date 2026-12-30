@@ -4,10 +4,7 @@
 import type { Metadata } from "next";
 import GuideShell from "../components/GuideShell";
 import GoodPriceTool from "./GoodPriceTool";
-import { getCheapestBoard, REF_UNITS, type RefUnit } from "../../lib/menuPrices";
-import { CENTRAL_IL_PUBLIC_CITIES } from "../../lib/constants/regions";
-import { findCityRates } from "../../lib/taxRates";
-import { townRef, type GoodPriceTown, type GoodPriceRef } from "../../lib/goodPrice";
+import { getGoodPriceTowns } from "../../lib/goodPriceTowns";
 import { brand } from "../../lib/brand";
 
 export const revalidate = 900;
@@ -20,15 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function GoodPricePage() {
-  const cities = CENTRAL_IL_PUBLIC_CITIES.filter((c) => findCityRates(c.slug));
-  const boards = await Promise.all(cities.map((c) => getCheapestBoard({ nearCity: c.slug }).catch(() => null)));
-  const towns: GoodPriceTown[] = cities
-    .map((c, i) => {
-      const b = boards[i];
-      const refs = Object.fromEntries(REF_UNITS.map((r) => [r, townRef(b?.byRef[r] || [])])) as Record<RefUnit, GoodPriceRef>;
-      return { slug: c.slug, name: c.name, refs };
-    })
-    .filter((t) => REF_UNITS.some((r) => t.refs[r].otds.length > 0));
+  const towns = await getGoodPriceTowns();
 
   return (
     <GuideShell

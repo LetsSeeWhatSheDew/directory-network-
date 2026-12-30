@@ -102,7 +102,7 @@ export default function GoodPriceTool({ towns }: { towns: GoodPriceTown[] }) {
             </p>
           ) : (
             <p className="gpt-verdict">
-              {out.v.cheaper} of the {out.v.n} store menu{out.v.n === 1 ? "" : "s"} we read {where} today list{out.v.n === 1 ? "s" : ""} {size.one} for less.
+              {out.v.cheaper} of the {out.v.n} store menu{out.v.n === 1 ? "" : "s"} we read {where} today list{out.v.n === 1 ? "s" : ""} {size.one} for less (any brand or strain).
               {out.v.cheapest && (
                 <> Cheapest: <b>{money(out.v.cheapest.otd)}</b> at <Link href={`/dispensary/${out.v.cheapest.slug}`}>{out.v.cheapest.store}</Link>{out.v.cheapest.city !== town.name ? ` (${out.v.cheapest.city})` : ""}, {money(out.v.over)} less.</>
               )}
