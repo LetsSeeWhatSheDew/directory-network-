@@ -78,9 +78,9 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <h1 id="g-h1" className="g-display">
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
-            <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores with deals today · all of Central IL</div>
+            <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores with deals today · across Central IL</div>
             {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else. */}
-            <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · Orders and payment go straight to the store</p>
+            <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · You order and pay the store directly</p>
             <NewTodayCount deals={data.fresh} />
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">
@@ -89,7 +89,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             )}
             <DealGuyPitch
               who={host}
-              line={hero ? CAST[host].found(city || "Central Illinois") : CAST[host].none}
+              line={hero ? CAST[host].found(city || "Central Illinois", !!city && !!hero.city && hero.city !== city) : CAST[host].none}
             />
             <GoldLocate serverCity={city} serverGps={gps} />
             {!city && towns.length > 0 && (

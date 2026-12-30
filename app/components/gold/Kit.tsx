@@ -196,7 +196,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
             {ml && (
               <div className="g-miles">
                 {ml.replace(" mi", "")}
-                <small>{ml.startsWith("under") ? "" : "miles"}</small>
+                <small>{ml.startsWith("under") ? "" : parseFloat(ml) === 1 ? "mile" : "miles"}</small>
               </div>
             )}
           </div>
