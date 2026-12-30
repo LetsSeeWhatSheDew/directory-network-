@@ -169,13 +169,23 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
  *    Peoria Heights (1209 E War Memorial Dr, 9.75%), nuEra Pekin (3249 Court
  *    St, 9.50%) are listed district addresses; the city rows above already
  *    carry those rates. Every other store pays its town's base rate.
- *  - Peoria: no W Glen Ave address is in any district (Aroma Hill, Trinity on
- *    Glen). The one Peoria address added July 1, 2026 at 10.00% is 5001 N Big
- *    Hollow Rd. Beyond Hello's map point is inside Peoria city limits.
+ *  - Peoria: the Glen Hollow Business District (IDOR's bulletin spells it
+ *    "Glen Hallow"), 10.00% from July 1, 2026, is the Glen Hollow Shopping
+ *    Center, 5001 N Big Hollow Rd, bounded by N Big Hollow Rd, W Glen Ave and
+ *    N Farrelly Ct (City of Peoria). Aroma Hill (1210 W Glen) and Trinity on
+ *    Glen (2301 W Glen, east of Big Hollow Rd) are outside it: R00 at 9.00% in
+ *    both the address addendum and the statewide address file. Beyond Hello,
+ *    Ivy Hall and Trinity on University are Peoria R00 too.
  *  - SHARE (3600 S 6th St, "Springfield" mail) is in the Village of Southern
  *    View: 7.75% general, 13.75% on adult-use cannabis since July 1, 2026
- *    (IDOR location 084-0046-6). Census geocoder + Springfield Business
- *    Journal / SJ-R opening coverage (Sept 2023) agree.
+ *    (IDOR location 084-0046-6). Census geocoder, SHARE's own location page,
+ *    an IDOT project record ("3600 S 6th Street Rd, Southern View") and
+ *    Springfield Business Journal / SJ-R opening coverage (Sept 2023) agree.
+ *    One source disagrees: IDOR's statewide mailing-address file
+ *    (AllAddressRatesJan2027) codes "3600 S 6TH ST RD" as Springfield
+ *    (08400016), but along that stretch it flips address by address between
+ *    Springfield, Southern View and unincorporated county, so we go with the
+ *    store's physical location. What SHARE's register charges: UNVERIFIED.
  *  - No rate for any of our stores changes on Jan 1, 2027.
  *  - Bloomington, Normal, Champaign and Urbana have one rate town-wide (no
  *    address overrides), so stores there need no street check.

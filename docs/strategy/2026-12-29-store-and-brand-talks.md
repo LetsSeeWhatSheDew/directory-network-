@@ -24,8 +24,9 @@ and towns with no nearby store to compare.
 state's own address files showed SHARE is in Southern View: 7.75% sales tax, 13.75% total on cannabis,
 against Springfield's 10.25% and 16.25%. PuffPrice now shows SHARE's lower tax in every Puff Price
 (about $1.10 less on a $40 eighth than a Springfield store at the same shelf price). The owner said in
-2023 that customers would save on tax there. Open with that: "We found your tax is lower than
-Springfield's and fixed our prices to show it. Shoppers now see the real gap."
+2023 that customers would save on tax there. Open with a question, because one state file still codes the address as Springfield:
+"Our records show you're in Southern View, with lower tax than Springfield, so we show your
+lower totals now. Is that what your register charges?" A yes confirms it; a no means we change it back.
 
 ### Brands
 

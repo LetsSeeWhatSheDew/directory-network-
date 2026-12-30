@@ -168,7 +168,7 @@ export function payShareFor(d: PctDealLike, cityOverride?: string | null): PaySh
   const per10 = (tax: number) => Math.round((1 - v / 100) * (1 + tax) * 10 * 100) / 100;
   const taxLow = Math.min(...taxes);
   const taxHigh = Math.max(...taxes);
-  return { pct: v, low: per10(taxLow), high: per10(taxHigh), tier, city: rates.city, taxLow, taxHigh };
+  return { pct: v, low: per10(taxLow), high: per10(taxHigh), tier, city: rates.taxTown ?? rates.city, taxLow, taxHigh };
 }
 
 const money2 = (n: number) => `$${n.toFixed(2)}`;

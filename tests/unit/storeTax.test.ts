@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findCityRates, calculateOutTheDoor, STORE_LOCAL_SALES_TAX } from "../../lib/taxRates";
-import { ratesFor, otdFor } from "../../lib/otd";
+import { ratesFor, otdFor, payShareFor } from "../../lib/otd";
 
 // IL DOR address rate file, read 2026-12-12: East Peoria's 9.50% district
 // includes Cloud 9 (406 W Camp St) but not NOXX or nuEra (8.50% base).
@@ -50,4 +50,13 @@ test("SHARE is taxed at Southern View's rates, and says so", () => {
   const atShare = otdFor({ ...deal, listing_slug: "share-springfield" })!;
   assert.equal(atShare.city, "Southern View");
   assert.ok(atShare.total < otdFor(deal)!.total);
+});
+
+test("a percent-off deal at SHARE names Southern View and uses its rate", () => {
+  const d = { deal_title: "50% off Gasolina 14g flower", category: "flower", city: "Springfield", discount_value: 50, discount_unit: "percent", listing_slug: "share-springfield" };
+  const ps = payShareFor(d)!;
+  assert.equal(ps.city, "Southern View");
+  // $10 tag, 50% off, 10% excise, 13.75%: 5 x 1.10 x 1.1375 = 6.26
+  assert.equal(ps.low, 6.26);
+  assert.equal(payShareFor({ ...d, listing_slug: "maribis-springfield" })!.city, "Springfield");
 });
