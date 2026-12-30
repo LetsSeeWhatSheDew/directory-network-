@@ -56,7 +56,8 @@ const norm = (s: string | null | undefined) =>
     .trim();
 const hasPhrase = (hay: string, needle: string) => !!needle && ` ${hay} `.includes(` ${needle} `);
 
-const BUNDLE = /\b\d+\s*(?:for|\/)\s*\$\s?\d|\bbogo\b|\bb\dg\d\b|\bbuy\s+(?:\d|one|two|three)\b|\bmix\s*(?:&|and|n)\s*match\b|\bbundle\b|\bany\s+\d+\b/i;
+/** A multi-buy or bundle price in the deal's words ("2 for $50", BOGO, buy N, mix & match). */
+export const BUNDLE = /\b\d+\s*(?:for|\/)\s*\$\s?\d|\bbogo\b|\bb\dg\d\b|\bbuy\s+(?:\d|one|two|three)\b|\bmix\s*(?:&|and|n)\s*match\b|\bbundle\b|\bany\s+\d+\b/i;
 
 /** The Illinois tier for one product, or null when its type or THC doesn't settle it. */
 export function taxTierOf(p: Pick<StoreProduct, "category" | "subcategory" | "name" | "thc_text">): ThcTier | null {
@@ -155,6 +156,8 @@ export type PricedItem = {
 export type SpecialItems = {
   /** Items the menu lists under this special (in stock or not known to be out). */
   count: number;
+  /** Those items as the menu gives them, priced or not. */
+  items: StoreProduct[];
   /** Of those, items with a sale price and a certain tax rate (these are the ones priced). */
   priced: PricedItem[];
   cheapest: PricedItem | null;
@@ -164,7 +167,7 @@ export type SpecialItems = {
 /** Every menu item the store lists under the deal's own special name, each with its real cost. */
 export function itemsUnderSpecial(opts: { dealName: string; products: StoreProduct[]; city: string; storeSlug?: string | null }): SpecialItems {
   const want = norm(opts.dealName);
-  const empty: SpecialItems = { count: 0, priced: [], cheapest: null, priciest: null };
+  const empty: SpecialItems = { count: 0, items: [], priced: [], cheapest: null, priciest: null };
   if (want.length < 6) return empty;
   const items = opts.products.filter((p) => p.in_stock !== false && (p.sale_note || "").split(" · ").some((n) => norm(n) === want));
   if (!items.length) return empty;
@@ -179,7 +182,7 @@ export function itemsUnderSpecial(opts: { dealName: string; products: StoreProdu
     });
   }
   const byOtd = [...priced].sort((a, b) => a.outTheDoor - b.outTheDoor);
-  return { count: items.length, priced, cheapest: byOtd[0] ?? null, priciest: byOtd[byOtd.length - 1] ?? null };
+  return { count: items.length, items, priced, cheapest: byOtd[0] ?? null, priciest: byOtd[byOtd.length - 1] ?? null };
 }
 
 /**

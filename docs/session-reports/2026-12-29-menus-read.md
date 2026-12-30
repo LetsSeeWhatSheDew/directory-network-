@@ -228,3 +228,12 @@ store_product_changes.
 
 Checks: unit 473 (470 pass, 0 fail, 3 skipped), lint ok, tsc 0, build:fixtures 0, Playwright 478 passed /
 6 skipped, older reader tests 36/36.
+
+## Dec 30, part 6: money on the cards (~12:20-1:00 PM CT)
+
+Matthew: "I do think it's also a disservice that there's no dollar amount on any other cards. It's just a percentage off." Then: "I htink this is a great start - whatever you can do to continue with progression...please do."
+
+- A homepage round with GPT-1 (sales) and GPT-2 (QA), three rounds each, agreed on two money labels that never mix (SHELF PRICE · before tax; PUFF PRICE · tax in, only when the exact item and its tax type are known) and one table of cases. Write-up in the side-session notes (homepage-round-2026-12-30.md).
+- `lib/scraper/dealMoney.ts`: that table as one pure function for the cards (Claude 1 wires it into the tickets). `dealCost.ts` now exports `BUNDLE` and gives `itemsUnderSpecial(...).items`.
+- Today's 370 live deals through it, read-only: offer 78, shelf 99, same_price 12, range 14, puff 5, varies 161, none 1. 208 get a dollar figure; 16 a PUFF PRICE.
+- Gap: NOXX (today's top pick) has no saved menu items. Its deals come from a Mac job (6:15 AM CT) that isn't on this Mac; it pulls main, so build 2's menu save should reach NOXX on its next run. UNVERIFIED until a NOXX row shows in store_products.
