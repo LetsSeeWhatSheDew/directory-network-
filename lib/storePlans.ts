@@ -113,13 +113,13 @@ export const PLAN_TABLE_NOTE = "* 60 and 90 days as our history builds.";
 
 /** True of every plan. */
 export const EVERY_PLAN: string[] = [
-  "Your first report is free: the Market Snapshot report for your store, like the sample.",
+  "Your first report is free: a one-time Market Snapshot report for your store, like the sample. No paid plan starts unless you ask for one.",
   "Nobody pays to rank, including subscribers. Paying never changes where your deals show up, or anyone else's.",
   "We say what we could read. If we could read 5 of 10 nearby menus, the report says 5 of 10.",
   "Every number says where it came from and when we read it.",
   "Send a fix with the page on your site that shows it, and we correct it the same day.",
   "Your report is private. Only people with your link can see it.",
-  "Month to month, billed by invoice. No contract. Cancel any time.",
+  "Month to month, billed by invoice. No long-term contract: a short service agreement is signed before the first invoice. Cancel any time.",
   "Shoppers never pay, and never need an account.",
 ];
 

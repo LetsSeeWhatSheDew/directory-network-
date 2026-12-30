@@ -80,8 +80,8 @@ export default async function ForDispensariesPage() {
   return (
     <GuideShell
       eyebrow="For dispensaries"
-      title="Your deals, shown accurately, free."
-      lede={<>Nobody can pay to rank, including you. Every day we read the deals on your own site and show them next to every other store in your city, with a link back to you.</>}
+      title="Your first market report is free. Your listing stays free."
+      lede={<>Nobody can pay to rank, including you. Every day we read the deals on your own site and show them, accurately, next to every other store in your city, with a link back to you.</>}
       jsonLd={faqLd}
     >
       <h2 className="gp-h2">What shoppers see</h2>
