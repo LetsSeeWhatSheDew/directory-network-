@@ -178,7 +178,7 @@ detail, 7 listed but sold out, 3 not on the page, 12 can't check (age gates that
   `store_product_changes` (a row only when price or stock changes). Not in `menu_items`, so /cheapest, the
   price board and the 315k-row view are untouched.
 
-Local check, no database, nothing saved (tmp/diag-products.ts, Dec 30 ~11:20 AM CT), the whole menu each:
+Local check, no database, nothing saved (tmp/diag-products.ts, Dec 30 morning, before the 11:03 AM CT push), the whole menu each:
 NOXX 1,015 product-sizes (9 categories, 10 pages, 20 s extra) · Aroma Hill 733 (9 of 9 categories, 1 s) ·
 Cookies Peoria Heights 536 (whole menu, 1 s) · SHARE 840 (8 categories, 9 s) · Cloud 9 East Peoria 1,204
 (5 s) · nuEra East Peoria 1,557 (8 kinds, 4 s) · Trinity on Glen 360 (9 categories, 42 s). High Haven
@@ -201,3 +201,30 @@ local check, ~2-3 KB each), plus change rows. Check the database size after the 
 
 Checks: unit 430 (427 pass, 0 fail, 3 skipped), lint ok (2 pre-existing), tsc 0, build:fixtures 0,
 Playwright 470 passed / 6 skipped, older reader tests 36/36. Not proven on a real GitHub run yet.
+
+First real run: #222 (manual, 1492e67), 11:12-11:29 AM CT Dec 30, success. store products: 15,878
+product-sizes at 19 stores, all saved; deal details: 93 saved (the rest come from the 3 AM simple-site run);
+menu prices 19/22 stores (#221: 20/22; SHARE got Cloudflare's bot check on its menu page this run, read fine
+in #220 and #221; build 2 adds nothing before that page load). High Haven read fine on GitHub.
+
+## Dec 30, part 5: keep the history, drop the extra same-day copies
+
+The database was at 440.79 MB of the free 500 MB (Supabase usage page, after run #222); menu_items alone
+358 MB + 59 MB of its indexes, 607,725 rows back to Jul 9. The reader reads each menu 6 times a day (six
+slots since GitHub started the old twice-daily runs 7-10 hours late, Nov 22-25), and every read was kept.
+Matthew, Dec 30: "capture everything that we can ... keep less data or less history would be good".
+
+What the site reads, checked in code: the newest good read per store within 36-72 h, and for the 30-day
+usual-price lines one read per store per Central day (the newest good one; lib/menuHistory.ts).
+
+Rule (`lib/scraper/menuTrim.ts`, tests/unit/menuTrim.test.ts): every read of the last 3 days stays whole;
+before that, per store and Central day, the newest good read stays (a day with no good read keeps its
+newest read); the other reads lose their menu_items rows. menu_snapshots rows stay. After each full run the
+reader trims reads 3-33 days old (at most 60 s, never into the last 2.5 min); `--slug` runs don't trim.
+The backlog: `sql/maintenance/2026-12-30-trim-menu-copies.sql` (same rule; Matthew runs it, then
+`VACUUM FULL public.menu_items` gives the space back). Its read-only count on Dec 30: 430,033 rows go,
+177,692 stay; 2,529 of 3,569 reads trimmed. Every price/stock change is also kept from Dec 30 on in
+store_product_changes.
+
+Checks: unit 473 (470 pass, 0 fail, 3 skipped), lint ok, tsc 0, build:fixtures 0, Playwright 478 passed /
+6 skipped, older reader tests 36/36.

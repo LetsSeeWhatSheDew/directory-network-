@@ -63,6 +63,7 @@ import {
 import { REF_UNITS, REF_DEF } from "../lib/menuPrices";
 import { menuStopAt, fmtMinSec, fullMenuAllowance } from "../lib/scraper/menuClock";
 import { saveStoreProducts } from "../lib/scraper/storeProducts";
+import { trimOldMenuItems, describeTrim } from "../lib/scraper/menuTrim";
 import { PageReadRecorder, describeTotals, type PageReadKind } from "../lib/scraper/pageReads";
 import {
   tidyPromoName, notACannabisDeal, namesPastDate, DEAL_SIGNAL, offerCatalog,
@@ -102,6 +103,8 @@ const PAGE_BUDGET_MS = budget("PAGE_BUDGET_MS", 60_000);
 const STORE_BUDGET_MS = budget("STORE_BUDGET_MS", 90_000);
 const SOFT_DEADLINE_MS = budget("SOFT_DEADLINE_MS", 14 * 60_000);
 const HARD_DEADLINE_MS = budget("HARD_DEADLINE_MS", 22 * 60_000);
+// Removing old same-day menu copies after the run (menuTrim.ts): at most this long.
+const TRIM_BUDGET_MS = budget("TRIM_BUDGET_MS", 60_000);
 const MENU_DEADLINE_MS = budget("MENU_DEADLINE_MS", 11 * 60_000);
 // Every page and data response the reader loads from a store's own site is
 // kept as a dated copy (lib/scraper/pageReads.ts; Matthew Dec 30: "shouldnt we
@@ -698,6 +701,16 @@ process.on("unhandledRejection", (e) => void bail(`unhandled rejection: ${(e as 
         console.log(`menu prices aborted: ${(e as Error).message.slice(0, 200)}`);
       }
     }
+    // Old same-day menu copies (lib/scraper/menuTrim.ts): trimmed alongside the
+    // last page copies, never into the last 2.5 minutes before the hard deadline.
+    // Whole-run only: a --slug test run leaves history alone.
+    let trimming: Promise<string | null> = Promise.resolve(null);
+    if (!finalizing && !SLUG) {
+      const trimBudget = Math.min(TRIM_BUDGET_MS, start + HARD_DEADLINE_MS - Date.now() - 150_000);
+      if (!APPLY || !SERVICE_KEY) trimming = Promise.resolve("old menu copies: dry run — nothing removed");
+      else if (trimBudget < 5000) trimming = Promise.resolve("old menu copies: not trimmed this run — no time left before the deadline");
+      else trimming = trimOldMenuItems({ supabaseUrl: SB, serviceKey: SERVICE_KEY }, { budgetMs: trimBudget }).then(describeTrim);
+    }
     // Last copies: wait for them, but never past the hard deadline.
     if (!finalizing) {
       await Promise.race([
@@ -705,6 +718,8 @@ process.on("unhandledRejection", (e) => void bail(`unhandled rejection: ${(e as 
         new Promise((r) => setTimeout(r, 60_000)),
       ]);
       if (pageReads.enabled || pageReads.totals.disabled) console.log(describeTotals(pageReads.totals));
+      const trimLine = await trimming;
+      if (trimLine) console.log(trimLine);
     }
   } finally {
     if (!finalizing) await closeBrowser();
