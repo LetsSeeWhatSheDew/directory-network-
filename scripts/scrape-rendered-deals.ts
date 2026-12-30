@@ -24,8 +24,12 @@
 // each store's own online menu (lib/scraper/menuCapture.ts MENU_SOURCES):
 // ONE page load per store plus the data calls that page itself makes when a
 // shopper taps a category. Each store gets STORE_BUDGET_MS; no store starts
-// after MENU_DEADLINE_MS. --apply writes menu_snapshots + menu_items (the
-// menu-baseline pipeline tables); a dry run prints a per-store summary.
+// after the menu clock's stop time (lib/scraper/menuClock.ts): MENU_DEADLINE_MS
+// counted from the start of the MENU phase, capped so the last store finishes
+// before HARD_DEADLINE_MS (2026-12-30: it used to count from the script start,
+// so a long deals pass left 0 menus — GitHub run #219). --apply writes
+// menu_snapshots + menu_items (the menu-baseline pipeline tables); a dry run
+// prints a per-store summary.
 // 2026-09-27: + Jane/Algolia (nuEra x4, High Haven) and Treez HTML (Trinity
 // x2) readers; RISE's chain-wide IL deals page for the three Bloom stores.
 //   npx tsx scripts/scrape-rendered-deals.ts --menus-only --slug=nuera
@@ -57,6 +61,7 @@ import {
   type StoreMenuResult, type MenuOrderState,
 } from "../lib/scraper/menuCapture";
 import { REF_UNITS, REF_DEF } from "../lib/menuPrices";
+import { menuStopAt, fmtMinSec } from "../lib/scraper/menuClock";
 import {
   tidyPromoName, notACannabisDeal, namesPastDate, DEAL_SIGNAL, offerCatalog,
   RISE_IL_DEALS_URL, isRiseIlDealsUrl, pageSaysAllIllinois, parseRiseDealCards, BLOOM_IL_STORES, readDealCards,
@@ -81,16 +86,20 @@ const SLUG_PARTS = (SLUG || "").split(",").map((x) => x.trim()).filter(Boolean);
 const slugMatches = (slug: string) => SLUG_PARTS.some((p) => slug.includes(p));
 const CIL = new Set(["peoria", "east peoria", "peoria heights", "pekin", "bloomington", "normal", "champaign", "urbana", "springfield"]);
 
-// Time budgets. The launchd wrapper kills the whole process group at 15 min
-// as a last resort; everything here is designed to finish well before that.
-// Each can be overridden with an env var of the same name (testing / ops).
+// Time budgets. Each can be overridden with an env var of the same name
+// (testing / ops). The Mac wrapper (run-rendered-scrape.sh) reads only NOXX
+// under its own 300 s limit. GitHub Actions gives the job 25 min
+// (timeout-minutes) with about a minute of setup, so HARD_DEADLINE_MS is 22 min.
+// The deals pass stops starting stores at SOFT_DEADLINE_MS (from the script
+// start); the menu phase gets MENU_DEADLINE_MS from its OWN start, capped by
+// the hard deadline (lib/scraper/menuClock.ts).
 const budget = (name: string, fallback: number) => Number(process.env[name]) || fallback;
 const NAV_TIMEOUT_MS = budget("NAV_TIMEOUT_MS", 30_000);
 const ACTION_TIMEOUT_MS = budget("ACTION_TIMEOUT_MS", 10_000);
 const PAGE_BUDGET_MS = budget("PAGE_BUDGET_MS", 60_000);
 const STORE_BUDGET_MS = budget("STORE_BUDGET_MS", 90_000);
 const SOFT_DEADLINE_MS = budget("SOFT_DEADLINE_MS", 14 * 60_000);
-const HARD_DEADLINE_MS = budget("HARD_DEADLINE_MS", 16 * 60_000);
+const HARD_DEADLINE_MS = budget("HARD_DEADLINE_MS", 22 * 60_000);
 const MENU_DEADLINE_MS = budget("MENU_DEADLINE_MS", 11 * 60_000);
 const MENUS_ONLY = process.argv.includes("--menus-only");
 const NO_MENUS = process.argv.includes("--no-menus");
@@ -433,6 +442,11 @@ async function menuPhase(ctx: BrowserContext): Promise<void> {
 }
 
 async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<BrowserContext>): Promise<void> {
+  const phaseStart = Date.now();
+  const clock = menuStopAt({
+    runStart: start, menuStart: phaseStart, windowMs: MENU_DEADLINE_MS,
+    hardDeadlineMs: HARD_DEADLINE_MS, storeBudgetMs: STORE_BUDGET_MS,
+  });
   const orderState = readMenuOrderState();
   const slugs = orderMenuStores(Object.keys(MENU_SOURCES).filter((s) => (SLUG ? slugMatches(s) : true)), orderState);
   if (!slugs.length) return;
@@ -446,11 +460,12 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
   if (!Array.isArray(raw)) throw new Error(`listings read failed: ${JSON.stringify(raw).slice(0, 160)}`);
   const bySlug = new Map(raw.map((l) => [l.slug, { slug: l.slug, name: l.name, city: l.city, address: l.address1 }]));
   console.log(`\nmenu prices: ${slugs.length} stores ${APPLY ? "(APPLY)" : "(dry run)"} · order (least recently attempted first): ${slugs.join(", ")}`);
+  console.log(`menu clock: phase started at ${fmtMinSec(phaseStart - start)} · new stores start until ${fmtMinSec(clock.stopAt - start)} (${fmtMinSec(clock.stopAt - phaseStart)} for menus; set by the ${clock.limit === "window" ? `${fmtMinSec(MENU_DEADLINE_MS)} menu window` : `${fmtMinSec(HARD_DEADLINE_MS)} hard deadline`})`);
   const results: StoreMenuResult[] = [];
   for (const slug of slugs) {
     const listing = bySlug.get(slug);
     if (!listing) { console.log(`  ? ${slug}: not an active green listing — skipped`); continue; }
-    if (Date.now() - start > MENU_DEADLINE_MS) { console.log(`  ~ ${slug}: menu_deadline_reached — skipped this run (goes first next run)`); continue; }
+    if (Date.now() > clock.stopAt) { console.log(`  ~ ${slug}: menu_deadline_reached (${clock.limit}) — skipped this run (goes first next run)`); continue; }
     let page: Page | null = null;
     let r: StoreMenuResult;
     try {
@@ -598,7 +613,12 @@ process.on("unhandledRejection", (e) => void bail(`unhandled rejection: ${(e as 
     lastSummary = summary;
     // bail() already finalized the row and owns the exit — don't race it.
     if (finalizing) return;
-    if (runId) await finishScraperRun(SB, SERVICE_KEY!, runId, summary, start);
+    if (runId) {
+      await finishScraperRun(SB, SERVICE_KEY!, runId, summary, start);
+      // The deals row is final. The menu phase now runs close to the hard
+      // deadline; a late bail() must not rewrite this row as partial/failed.
+      runId = null;
+    }
     mkdirSync("scrape-output", { recursive: true });
     writeFileSync(`scrape-output/rendered-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(summary, null, 2));
     console.log(`found ${summary.deals_found.length} · insert ${summary.deals_inserted.length} · update ${summary.deals_updated.length} · retire ${summary.deals_aged.length}`);

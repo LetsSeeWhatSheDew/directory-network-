@@ -1,7 +1,7 @@
 // lib/scraper/dailyVerification.ts
-// Post-scrape sweep — bumps verified_at on active deals not touched by
-// today's scraper run, and deactivates ones that have gone 7+ days
-// without an independent verification.
+// Post-scrape sweep — looks at active deals not touched by today's scraper
+// run, and deactivates ones that have gone 7+ days without an independent
+// verification. It never moves verified_at (2026-12-30, below).
 //
 // Why this exists
 // ---------------
@@ -13,14 +13,18 @@
 // "No featured deal today" or amber stale warnings on every card.
 //
 // Tiered trust policy (per Matthew's 2026-04-30 directive):
-//   - last_independent_verification within 48h:   bump verified_at = NOW()
-//   - last_independent_verification within 7 d:   leave verified_at alone
+//   - last_independent_verification within 48h:   keep active, mark
+//                                                  status_reason once
+//   - last_independent_verification within 7 d:   leave it alone
 //   - last_independent_verification > 7 d:        deactivate
 //
-// The 48h tier is the "we just saw this yesterday — confidence is high"
-// window. We bump verified_at so the display stays "verified today"
-// without lying about audit trail (the audit trail lives in
-// last_independent_verification, which we don't bump).
+// 2026-12-30: the 48h tier used to bump verified_at = NOW(). verified_at is
+// what the site shows as "Checked today" / "seen" (lib/dealFreshness.ts), and
+// a verified_at change on an active deal writes a 'seen' row in
+// deal_observations (sql/migrations/2026-09-22-deal-observations.sql). So a
+// deal nobody read today was shown as checked today. Now the sweep leaves
+// verified_at alone: it still says when the scraper last really saw the deal.
+// summary.bumped stays in the type for the cron report and is always 0.
 //
 // The 7d ceiling is the safety net. Anything we haven't independently
 // confirmed in a week is a liability — better to deactivate than to
@@ -36,10 +40,12 @@
 
 const HOURS_48_MS = 48 * 60 * 60 * 1000;
 const DAYS_7_MS = 7 * 24 * 60 * 60 * 1000;
+const HOLDING_48H = "holding_pattern_within_48h";
 
 export type DailyVerificationSummary = {
   ran_at: string;
-  bumped: number;        // verified_at moved forward to NOW (within-48h tier)
+  bumped: number;        // always 0 since 2026-12-30: verified_at is never moved
+  trusted: number;       // within-48h tier: kept active, verified_at untouched
   held: number;          // left alone (48h-7d tier)
   deactivated: number;   // is_active = false (>7d tier)
   scanned: number;
@@ -108,6 +114,7 @@ export async function runDailyVerificationSweep({
   const summary: DailyVerificationSummary = {
     ran_at: ranAt,
     bumped: 0,
+    trusted: 0,
     held: 0,
     deactivated: 0,
     scanned: 0,
@@ -158,17 +165,18 @@ export async function runDailyVerificationSweep({
     const indepAge = Number.isFinite(indepTs) && indepTs > 0 ? now - indepTs : Number.POSITIVE_INFINITY;
 
     if (indepAge <= HOURS_48_MS) {
-      // Within 48h tier — bump verified_at, keep audit trail in
-      // last_independent_verification (don't touch).
+      // Within 48h tier — keep it active. Never touch verified_at (it is the
+      // "last really seen" time the site shows) or
+      // last_independent_verification. Mark status_reason once.
+      summary.trusted += 1;
+      if (r.status_reason === HOLDING_48H) continue;
       try {
         await supaPatch(supabaseUrl, serviceKey, `/deals?id=eq.${r.id}`, {
-          verified_at: ranAt,
           updated_at: ranAt,
-          status_reason: "holding_pattern_within_48h",
+          status_reason: HOLDING_48H,
         });
-        summary.bumped += 1;
       } catch (err) {
-        summary.errors.push(`bump:${r.id}: ${(err as Error).message}`);
+        summary.errors.push(`mark:${r.id}: ${(err as Error).message}`);
       }
     } else if (indepAge <= DAYS_7_MS) {
       // 48h–7d tier — hold the line, age honestly.

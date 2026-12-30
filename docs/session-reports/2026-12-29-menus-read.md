@@ -98,3 +98,31 @@ On this commit, rebased on main 4f08b28 (Dec 29, ~11:05 PM CT):
 `npm run -s test:unit` 369 pass / 0 fail · `npm run -s lint:ci` ok (2
 pre-existing) · `npx tsc --noEmit -p .` ok · `npm run -s build:fixtures` ok ·
 `npx playwright test` 468 passed, 6 skipped.
+
+## Dec 30 follow-up: run #219 read 0 menus; two fixes
+
+GitHub run #219 (07:50-08:03 UTC Dec 30, on 17a627c, which includes this
+report's commit) read 0 store menus. The deals pass took 12m21s, and the
+11-minute menu deadline counted from the script start, so all 22 menu stores
+logged `menu_deadline_reached`. Deals were fine: found 234, insert 1, update
+233, retire 1.
+
+1. **Menu clock** (`lib/scraper/menuClock.ts`, tests/unit/menuClock.test.ts).
+   The menu phase now gets `MENU_DEADLINE_MS` from its OWN start, capped so the
+   last store has its 90 s budget plus a 90 s margin before the hard deadline.
+   `HARD_DEADLINE_MS` default 16 → 22 min (the job's limit is 25). A run like
+   #219 now has 12m21s → 19m00s for menus, about 6.6 minutes. Each run logs a
+   `menu clock:` line. Once the deals row is finished, the script forgets its
+   id, so a late hard-deadline exit can't rewrite it as partial.
+2. **No false "Checked today"** (`lib/scraper/dailyVerification.ts`,
+   tests/unit/dailyVerification.test.ts). The daily sweep used to set
+   `verified_at` = now on any deal the scraper had really seen in the last 48 h.
+   The site shows `verified_at` as when a deal was checked, and the database
+   trigger logs a 'seen' row for it. Now the sweep never moves `verified_at`.
+   It marks `status_reason` once, and the 48 h-7 d hold, the 7-day retire and
+   the 6 h skip are unchanged. The cron report's `verification.bumped` will
+   read 0 from now on. The new count is `trusted`, which the route doesn't
+   report yet (app/ is the other session's lane).
+
+Not proven on GitHub yet: the next scheduled run is the test. Workflow change
+d1999a5 (order memory + `MENU_DEADLINE_MS: '750000'`) is still Matthew's push.
