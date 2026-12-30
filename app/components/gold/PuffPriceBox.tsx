@@ -23,7 +23,7 @@ export default function PuffPriceBox({ town, heading = "h2", from = "home" }: { 
       <div className="g-wrap g-pp-in">
         <div className="g-pp-copy">
           <div className="g-eyebrow">{brand.otd.name}</div>
-          <H id={`g-pp-h-${from}`} className="g-pp-h">Know what you&apos;ll actually pay.</H>
+          <H id={`g-pp-h-${from}`} className="g-pp-h">Know what you&apos;ll pay, tax in.</H>
           <p>Set a budget. We&apos;ll show what fits{town ? ` in ${town}` : ""}, tax in.</p>
         </div>
         <div className="g-pp-ask">

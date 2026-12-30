@@ -19,7 +19,7 @@ import { calculateOutTheDoor, findCityRates } from "../../lib/taxRates";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Puff Price: what you'll actually pay for cannabis in Central Illinois, tax in",
+  title: "Puff Price: your cannabis total with tax in Central Illinois",
   description:
     "Your Puff Price is your total with Illinois and local cannabis tax, before you go. Shop by budget, check a shelf price, or compare Peoria, Springfield, Bloomington-Normal and Champaign stores.",
   alternates: { canonical: `${brand.url}/puff-price` },
