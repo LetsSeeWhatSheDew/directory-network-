@@ -41,6 +41,14 @@ const FAQ: { q: string; a: string; link?: { href: string; label: string } }[] = 
 ];
 
 const CSS = `
+.pl-free{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--pp-border,#e4d9c3);border-left:4px solid #C9A24A;border-radius:10px;background:var(--pp-surface,#fffaf0);font-size:15px;line-height:1.5}
+.pl-inbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:8px 0 4px}
+.pl-mail{border:1px solid var(--pp-border,#e4d9c3);border-radius:12px;background:var(--pp-surface,#fffaf0);padding:12px 14px}
+.pl-mail h3{margin:0 0 2px;font-size:16px}
+.pl-mail .pl-when{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--pp-muted,#6b6455)}
+.pl-mail ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.5}
+.pl-mail li{margin:3px 0}
+.pl-sample{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#10291C;color:#F3E9CF;margin-bottom:6px}
 .pl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:6px 0 4px}
 .pl-card{display:flex;flex-direction:column;gap:8px;border:1px solid rgba(16,32,26,.14);border-radius:20px;padding:20px;background:#FFFAF0}
 .pl-card.pick{border:2px solid #D9AC4F;background:#FFF5DC}
@@ -104,6 +112,38 @@ export default function PlansPage() {
         ))}
       </div>
       <p className="gp-note">Billed by invoice, month to month. More than three stores? Email hi@puffprice.com.</p>
+      <p className="pl-free">
+        <b>Your first store report is free: one report, once.</b> Paid plans keep your reporting coming every month; Market Watch adds a Monday
+        briefing on up to five stores you choose, with price history building as we collect it.
+      </p>
+
+      {/* Round 13 (Dec 29, 2026; GPT-1's mock-ups, all four agreed): show what arrives, with made-up stores and numbers, labeled. */}
+      <h2 className="gp-h2">What lands in your inbox</h2>
+      <div className="pl-inbox">
+        <div className="pl-mail">
+          <span className="pl-sample">Sample · made-up stores and numbers</span>
+          <h3>Market Snapshot</h3>
+          <p className="pl-when">The first of each month</p>
+          <ul>
+            <li>Your cheapest eighth, tax in: $24.10. 3rd lowest of the 9 store menus we read within 15 miles.</li>
+            <li>Store B cut its 1g cart to $31.40, from $35.90.</li>
+            <li>Your page on PuffPrice: 31 visitors, 4 taps to order on your menu, 4 for directions.</li>
+          </ul>
+        </div>
+        <div className="pl-mail">
+          <span className="pl-sample">Sample · made-up stores and numbers</span>
+          <h3>Market Watch adds</h3>
+          <p className="pl-when">Every Monday</p>
+          <ul>
+            <li>Store C started &ldquo;25% off all flower&rdquo; on Friday. It&apos;s on their own site today.</li>
+            <li>Store A&apos;s 100mg gummies: $9.94, the lowest near you again this week.</li>
+            <li>Your 5 watched stores: 2 changed a price this week, 1 ended a deal.</li>
+          </ul>
+        </div>
+      </div>
+      <p className="gp-note">
+        Want to see a real one? The <Link href="/for-dispensaries/sample-report">public sample report</Link> is built from a real menu read, names hidden, and ends with a real Monday briefing.
+      </p>
 
       <h2 className="gp-h2">Side by side</h2>
       <div className="gp-table-wrap">

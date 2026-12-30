@@ -95,6 +95,14 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
         {town.allStores >= town.stores.length && town.allStores > 0
           ? `Comparing ${town.stores.length} of the ${town.allStores} stores within 15 miles of ${town.name}: the ones whose online menus we can read.`
           : `Comparing ${town.stores.length} store${town.stores.length === 1 ? "" : "s"} within 15 miles of ${town.name} whose online menus we can read.`}
+        {/* Round 13 (GPT-2): say how many of those menus list the whole list, right where the count is. */}
+        {order.length > 0 && town.stores.length > 1
+          ? rows.length === town.stores.length
+            ? ` All ${rows.length} list everything on your list.`
+            : rows.length === 0
+              ? ` None of them lists everything on your list.`
+              : ` ${rows.length} of those ${town.stores.length} list everything on your list.`
+          : ""}
       </p>
 
       <div className="ost-win" aria-live="polite">
