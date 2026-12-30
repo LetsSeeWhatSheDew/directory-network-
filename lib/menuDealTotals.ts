@@ -20,6 +20,7 @@
 // words on the page say so. A deal naming a type we don't read (pre-rolls,
 // concentrates, drinks...) gets no total.
 import { unstable_cache } from "next/cache";
+import { menuOtd, tierOfCategory } from "./otd";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
@@ -167,8 +168,9 @@ async function get<T>(path: string): Promise<T | null> {
 
 async function readStoreMenu(slug: string): Promise<MenuItem[]> {
   if (!/^[a-z0-9-]+$/.test(slug)) return [];
-  const d = await get<{ id: string }[]>(`dispensaries?select=id&slug=eq.${slug}&limit=1`);
+  const d = await get<{ id: string; city: string | null }[]>(`dispensaries?select=id,city&slug=eq.${slug}&limit=1`);
   const id = d?.[0]?.id;
+  const city = d?.[0]?.city ?? null;
   if (!id) return [];
   const since = new Date(Date.now() - FRESH_HOURS * 3600_000).toISOString();
   const s = await get<{ id: string }[]>(`menu_snapshots?select=id&dispensary_id=eq.${id}&status=eq.ok&scraped_at=gte.${encodeURIComponent(since)}&order=scraped_at.desc&limit=1`);
@@ -180,13 +182,14 @@ async function readStoreMenu(slug: string): Promise<MenuItem[]> {
       `menu_items?select=raw_name,raw_brand,raw_weight,raw_price,price_pretax,price_out_the_door,is_on_sale,scraped_at,canonical_category,thc_pct&dispensary_id=eq.${id}&snapshot_id=eq.${snap}&price_out_the_door=not.is.null&limit=1000&offset=${off}`
     );
     if (!rows) return [];
-    out.push(...rows);
+    // Refigured from the shelf price with today's tax rule (lib/otd menuOtd).
+    out.push(...rows.map((r) => ({ ...r, price_out_the_door: menuOtd(r.price_pretax, tierOfCategory(r.canonical_category), city, slug, r.price_out_the_door) })));
     if (rows.length < 1000) break;
   }
   return out;
 }
 
-const cachedMenu = unstable_cache(async (slug: string) => readStoreMenu(slug), ["store-menu-v2"], { revalidate: 3600, tags: ["menu-prices"] });
+const cachedMenu = unstable_cache(async (slug: string) => readStoreMenu(slug), ["store-menu-v3"], { revalidate: 3600, tags: ["menu-prices"] });
 
 type PctDeal = { deal_title?: string | null; title?: string | null; discount_value?: number | string | null; discount_unit?: string | null; discount_type?: string | null; listing_slug?: string | null; slug?: string | null };
 

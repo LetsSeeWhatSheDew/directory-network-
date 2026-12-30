@@ -27,7 +27,7 @@ const FAQ: { q: string; a: string; link?: { href: string; label: string } }[] = 
     link: { href: "/for-dispensaries/sample-report", label: "See the sample report" },
   },
   { q: "Can we switch plans?", a: "Yes. A change starts with the next month." },
-  { q: "How do we pay?", a: "By invoice, once a month. No card on file and no long-term contract: a short service agreement, signed before the first invoice, month to month. Cancel any time." },
+  { q: "How do we pay?", a: "By invoice, once a month, paid by ACH or business check through your usual vendor setup (we send a W-9 and fill in your vendor forms). No card on file and no long-term contract: a short service agreement, signed before the first invoice, month to month. Cancel any time with the notice the agreement sets." },
   { q: "We have more than three stores.", a: "Email hi@puffprice.com and we'll quote it." },
   {
     q: "Do you need our sales data or a login to our system?",
@@ -93,7 +93,7 @@ export default function PlansPage() {
       crumbs={[{ href: "/for-dispensaries", label: "For dispensaries" }]}
       eyebrow="Plans"
       title="Market reports, three ways."
-      lede={<>Every plan starts with a free first report for your store. Paying never changes where anyone&apos;s deals show up, including yours.</>}
+      lede={<>Start with one free report for your store, whichever plan you pick later. Paying never changes where anyone&apos;s deals show up, including yours.</>}
       jsonLd={faqLd}
     >
       <style>{GUIDE_EXTRA_CSS + CSS}</style>
@@ -101,7 +101,7 @@ export default function PlansPage() {
       <div className="pl-cards">
         {PLANS.map((p) => (
           <div key={p.id} className={`pl-card${p.pick ? " pick" : ""}`}>
-            {p.pick ? <span className="gp-pill pl-tag">Our pick for one store</span> : null}
+            {p.pick ? <span className="gp-pill pl-tag">Our pick if you watch competitors</span> : null}
             <p className="pl-name">{p.name}</p>
             <p className="pl-price">${p.price}<small> a month</small></p>
             <p className="pl-promise">{p.promise}</p>
@@ -113,8 +113,10 @@ export default function PlansPage() {
       </div>
       <p className="gp-note">Billed by invoice, month to month. More than three stores? Email hi@puffprice.com.</p>
       <p className="pl-free">
-        <b>Your first store report is free: one report, once.</b> Paid plans keep your reporting coming every month; Market Watch adds a Monday
+        <b>Your first store report is free: one report, once, for the store you pick</b> (one per owner, however many stores you run). Paid plans keep your reporting coming every month; Market Watch adds a Monday
         briefing on up to five nearby stores you choose to watch, with price history building as we collect it.
+        {/* Dec 30, 2026 (GPT-2): the free report shows the same-product page, so say which plans keep it. */}
+        {" "}The free report may preview features from higher plans: same-product matches come with {PLANS[1].name} (${PLANS[1].price} a month) and {PLANS[2].name} (${PLANS[2].price} a month), not {PLANS[0].name}.
       </p>
 
       {/* Round 13 (Dec 29, 2026; GPT-1's mock-ups, all four agreed): show what arrives, with made-up stores and numbers, labeled. */}
@@ -127,7 +129,7 @@ export default function PlansPage() {
           <ul>
             <li>Your cheapest eighth, tax in: $24.10. 3rd lowest of the 9 store menus we read within 15 miles.</li>
             <li>Store B&apos;s cheapest 1g cart went to $31.40 tax in, from $35.90.</li>
-            <li>Your page on PuffPrice: 31 visitors, 4 taps to order on your menu, 4 for directions.</li>
+            <li>Your page on PuffPrice: 31 visitors, 4 taps to open your menu, 4 for directions.</li>
           </ul>
         </div>
         <div className="pl-mail">
@@ -135,9 +137,9 @@ export default function PlansPage() {
           <h3>Market Watch adds</h3>
           <p className="pl-when">Every Monday · prices tax in</p>
           <ul>
-            <li>Store C&apos;s &ldquo;25% off all flower&rdquo; first showed on its own site Friday, and was still there when we checked Monday at 9 AM.</li>
+            <li>Store C&apos;s &ldquo;25% off all flower&rdquo;: we first saw it on its own site Friday, and it was still there when we checked Monday at 9 AM.</li>
             <li>Store A&apos;s 100mg gummies: $9.94, the lowest near you again this week.</li>
-            <li>Your 5 watched stores: 2 changed a price this week, 1 ended a deal.</li>
+            <li>Your 5 watched stores: 2 changed a shelf price on the same product this week; 1 deal wasn&apos;t seen this week.</li>
           </ul>
         </div>
       </div>

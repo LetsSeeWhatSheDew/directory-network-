@@ -339,11 +339,11 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
       summary = `No readable menu within ${NEAR_MILES} miles of ${city.name} today; the nearest is ${it.storeName} in ${it.city} at ${money(it.otd)} with tax.`;
     } else {
       answer.push(
-        `As of ${asOf}, we don't have a fresh menu price for ${w.plainQ} anywhere in Central Illinois. Our menu reader opens each store's own menu twice a day; prices show up here after its next run, and we never fill the gap with an estimate. `,
+        `As of ${asOf}, we don't have a fresh menu price for ${w.plainQ} anywhere in Central Illinois. Our menu reader opens each store's own menu several times a day; prices show up here after its next run, and we never fill the gap with an estimate. `,
         { text: "Today's deals with tax added", href: "/out-the-door" },
         " cover the same question from the deals side."
       );
-      summary = `No fresh menu price for ${w.plainQ} near ${city.name} right now — we never estimate. Checked twice a day on each store's own menu.`;
+      summary = `No fresh menu price for ${w.plainQ} near ${city.name} right now — we never estimate. Checked several times a day on each store's own menu.`;
     }
   }
 
@@ -372,7 +372,7 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
     },
     {
       q: "Where do these prices come from?",
-      a: `Each store's own online menu, read twice a day. We keep the cheapest ${def.size} item per store, same size, any brand. A store missing from the list isn't necessarily more expensive; we may not be able to read its menu yet.`,
+      a: `Each store's own online menu, read several times a day. We keep the cheapest ${def.size} item per store, same size, any brand. A store missing from the list isn't necessarily more expensive; we may not be able to read its menu yet.`,
     },
     {
       q: "Is there a cheaper way with a deal?",

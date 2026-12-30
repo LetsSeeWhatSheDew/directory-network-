@@ -2,11 +2,11 @@
  * Renders a freshness indicator for a deal based on `verified_at` timestamp.
  *
  * Per 2026-04-26 scope lock:
- *   - Fresh verified (<7 days): "Verified {Mon Day}" (subtle gray)
+ *   - Fresh verified (<7 days): "Checked {Mon Day}" (subtle gray; Dec 30, 2026: was "Verified")
  *   - Stale verified (7-14 days): "Last checked {Mon Day}" (muted)
  *   - status_reason='imported_not_verified' & verified_at >7d old:
- *       "Verification pending" (subtle gray)
- *   - No verified_at: "Verification pending"
+ *       "Check pending" (subtle gray)
+ *   - No verified_at: "Check pending"
  *   - 15-30 days: "⚠ Last checked N days ago — may be outdated" (amber)
  *   - > 30 days: null (parent should also filter; double-guard)
  */
@@ -52,14 +52,14 @@ export default function DealFreshnessBadge({
   const date = verifiedAt ? shortDate(verifiedAt) : null;
 
   // No verified_at at all — or imported-not-verified with stale verified_at
-  // (older than 7 days) — show "Verification pending".
+  // (older than 7 days) — show "Check pending".
   if (
     !verifiedAt ||
     (statusReason === "imported_not_verified" && (days ?? 9999) > 7)
   ) {
     return (
       <span style={{ ...baseStyle, color: "var(--pp-muted)", background: "transparent" }}>
-        Verification pending
+        Check pending
       </span>
     );
   }
@@ -94,7 +94,7 @@ export default function DealFreshnessBadge({
   // Fresh: < 7 days
   return (
     <span style={{ ...baseStyle, color: "var(--pp-muted)" }}>
-      Verified {date}
+      Checked {date}
     </span>
   );
 }

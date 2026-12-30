@@ -1,7 +1,7 @@
 "use client";
 // Tag-price calculator for a deal page (Dec 27, 2026). Standing in the store,
 // type the price on the tag; it takes the deal's percent off, then adds this
-// store's Illinois + local tax (lib/taxRates, IL DOR stacking). When we can't
+// store's Illinois + local tax (lib/taxRates: each tax on the shelf price). When we can't
 // tell the product type from the deal, the shopper picks it (excise differs).
 // Dec 29, 2026: the shopper says whether the tag already shows the deal, so a
 // discount is never taken twice, and the math is shown line by line.

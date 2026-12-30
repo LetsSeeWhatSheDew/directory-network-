@@ -3,7 +3,7 @@
 // apart from, the taps PuffPrice counts itself.
 //
 // Round 13 (Dec 29, 2026; GPT-1's pick for the store test, all four agreed):
-// taps show someone meant to come; the tally shows who said they walked in
+// taps show interest; the tally shows who told staff they found the store through Puff Price
 // because of Puff Price. Staff numbers are typed in by hand from the store's
 // own sheet (no database table: a pilot of 3 to 5 stores), never estimated,
 // and the report says they come from the store's staff, not from us.

@@ -19,7 +19,7 @@ export default function LockedReport({ slug, result }: { slug: string; result: S
       }
     >
       <p className="gp-p" style={{ marginTop: 18 }}>
-        Work at this store? Claim your listing and we&apos;ll send your link to the address you give us, usually the same day.
+        Work at this store? Claim your listing and we&apos;ll send your link to the address you give us, usually within one business day.
         Or email <a href="mailto:hi@puffprice.com">hi@puffprice.com</a>.
       </p>
       <div className="gp-cta">

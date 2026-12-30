@@ -10,6 +10,7 @@ import { GOOD_SIZES, cents, goodPriceVerdict, tierFor, type GoodPriceTown, type 
 import { savedTownIn } from "../../lib/savedTown";
 import { track } from "../../lib/track";
 import { OtdTag } from "../components/gold/PuffTag";
+import { directionsTo } from "../../lib/oneStop";
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 
@@ -26,6 +27,8 @@ const CSS = `
 .gpt-verdict{font-size:1.05rem;line-height:1.45;margin:0}
 .gpt-good{color:#1F4A33;font-weight:800}
 .gpt-small{font-size:.84rem;color:var(--pp-muted);line-height:1.5;margin:0}
+.gpt-go{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.gpt-go .g-btn{min-height:46px}
 `;
 
 export default function GoodPriceTool({ towns }: { towns: GoodPriceTown[] }) {
@@ -63,6 +66,11 @@ export default function GoodPriceTool({ towns }: { towns: GoodPriceTown[] }) {
 
   if (!town) return <p className="gp-note">No town has prices to compare yet today.</p>;
   const where = `near ${town.name}`;
+  // GPT-2 round 14: "5 of the 5 menus we read" is right, but "5 of the 10 nearby" is the honest picture.
+  const all = town.allStores || 0;
+  const n = out?.v.n || 0;
+  const lead = all > n && n > 0 ? `We read ${n} of the ${all} store menus within 15 miles of ${town.name} today. ` : "";
+  const cheap = out?.v.cheapest || null;
 
   return (
     <div className="gpt">
@@ -96,18 +104,34 @@ export default function GoodPriceTool({ towns }: { towns: GoodPriceTown[] }) {
             <p className="gpt-verdict">We didn&apos;t read any {size.word} prices {where} today, so there&apos;s nothing to compare yet.</p>
           ) : out.v.cheaper === 0 ? (
             <p className="gpt-verdict">
-              <span className="gpt-good">Good price.</span> {out.v.n === 1
-                ? `The one store menu we read ${where} today doesn't list ${size.one} for less.`
-                : `None of the ${out.v.n} store menus we read ${where} today list ${size.one} for less.`}
+              <span className="gpt-good">Good price.</span> {lead}{lead
+                ? n === 1 ? `It doesn't list ${size.one} for less.` : `None of the ${n} list ${size.one} for less.`
+                : n === 1
+                  ? `The one store menu we read ${where} today doesn't list ${size.one} for less.`
+                  : `None of the ${n} store menus we read ${where} today list ${size.one} for less.`}
             </p>
           ) : (
             <p className="gpt-verdict">
-              {out.v.cheaper} of the {out.v.n} store menu{out.v.n === 1 ? "" : "s"} we read {where} today list{out.v.n === 1 ? "s" : ""} {size.one} for less (any brand or strain).
+              {lead
+                ? <>{lead}{out.v.cheaper === n ? (n === 1 ? "It lists" : `All ${n} list`) : `${out.v.cheaper} of them list${out.v.cheaper === 1 ? "s" : ""}`} {size.one} for less (any brand or strain).</>
+                : <>{out.v.cheaper} of the {n} store menu{n === 1 ? "" : "s"} we read {where} today list{n === 1 ? "s" : ""} {size.one} for less (any brand or strain).</>}
               {out.v.cheapest && (
                 <> Cheapest: <b>{money(out.v.cheapest.otd)}</b> at <Link href={`/dispensary/${out.v.cheapest.slug}`}>{out.v.cheapest.store}</Link>{out.v.cheapest.city !== town.name ? ` (${out.v.cheapest.city})` : ""}, {money(out.v.over)} less.</>
               )}
-              {out.v.median != null && <> The middle price is {money(out.v.median)}.</>}
+              {out.v.median != null && n >= 2 && <> The middle of those {n} prices is {money(out.v.median)}.</>}
             </p>
+          )}
+          {out.v.cheaper > 0 && cheap && (
+            <div className="gpt-go">
+              {cheap.order ? (
+                <a className="g-btn" href={cheap.order} target="_blank" rel="nofollow noopener" data-track="order_tap" data-track-slug={cheap.slug} data-track-from={`good_price_${ref}`} title={`Opens ${cheap.store}'s own menu. You order and pay the store.`}>
+                  Open {cheap.store}&apos;s menu ↗
+                </a>
+              ) : null}
+              <a className={cheap.order ? "g-more" : "g-btn"} href={directionsTo({ lat: cheap.lat ?? null, lng: cheap.lng ?? null, name: cheap.store, city: cheap.city })} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={cheap.slug} data-track-from={`good_price_${ref}`}>
+                Directions to {cheap.store} →
+              </a>
+            </div>
           )}
           <p className="gpt-small">
             Compared with each store&apos;s cheapest {size.word}, any brand, from its own menu today. A pricier brand can still be worth it to you.

@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
     const refCents = toCents(now.otd);
     what = `on the cheapest ${itemWords(item)} at ${store.name}`;
     ask = "email me when the price drops";
-    after = `one short email when the cheapest ${itemWords(item)} at ${store.name} drops below ${fromCents(refCents)} with tax${maxCents != null ? ` and is ${fromCents(maxCents)} or less` : ""}. We read the store's own menu twice a day. No drop, no email.`;
+    after = `one short email when the cheapest ${itemWords(item)} at ${store.name} drops below ${fromCents(refCents)} with tax${maxCents != null ? ` and is ${fromCents(maxCents)} or less` : ""}. We read the store's own menu several times a day. No drop, no email.`;
     saved = await saveWatch({ kind: "price", email, slug: store.slug, city: store.city, item, refCents, maxCents });
   } else if (b.kind === "event") {
     const ev = eventById(typeof b.event === "string" ? b.event : "");

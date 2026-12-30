@@ -233,6 +233,40 @@ export function buildTables(nowMs = Date.now()) {
     raw_payload: { puffprice_ref: ref, listing_slug: slug, source_url: `https://example.com/${slug}/menu` },
   }));
 
+  // Dec 30, 2026: the raw menu tables behind lib/brandShelf.ts (the brand report
+  // and the store report's "Same product near you" page). Only products shared
+  // across the Peoria-area stores, each with a product record. They carry no
+  // saved total, so the price boards (which need one) still read the rows above.
+  const SHARED = [
+    ["noxx-east-peoria", "eighth", "Fixture Farms", "Fixture Farms Shared Kush 3.5g", 30, 30, "fx-kush", 22],
+    ["nuera-east-peoria", "eighth", "Fixture Farms", "Fixture Farms Shared Kush 3.5g", 27, 27, "fx-kush", 22],
+    ["beyond-hello-peoria", "eighth", "Fixture Farms", "Fixture Farms Shared Kush 3.5g", 33, 33, "fx-kush", 22],
+    ["cookies-peoria-heights", "eighth", "Fixture Farms", "Fixture Farms Shared Kush 3.5g", 30, 30, "fx-kush", 22],
+    ["noxx-east-peoria", "gummies_100mg", "Fixture Farms", "Fixture Farms Shared Gummies 100mg", 18, 15, "fx-gum", null],
+    ["nuera-east-peoria", "gummies_100mg", "Fixture Farms", "Fixture Farms Shared Gummies 100mg", 16, 16, "fx-gum", null],
+    ["cookies-peoria-heights", "gummies_100mg", "Fixture Farms", "Fixture Farms Shared Gummies 100mg", 15, 15, "fx-gum", null],
+    ["beyond-hello-peoria", "cart_1g", "Fixture Farms", "Fixture Farms Shared Cart 1g", 40, 40, "fx-cart", 85],
+    ["noxx-east-peoria", "cart_1g", "Fixture Farms", "Fixture Farms Shared Cart 1g", 44, 44, "fx-cart", 85],
+    ["cookies-peoria-heights", "cart_1g", "Fixture Farms", "Fixture Farms Shared Cart 1g", 30, 30, "fx-cart", 30],
+  ];
+  const dispOf = (slug) => id(7000 + STORES.findIndex((s) => s[0] === slug));
+  const menu_snapshots = [...new Set(SHARED.map((r) => r[0]))].map((slug) => ({ id: `snap-${slug}`, dispensary_id: dispOf(slug), scraped_at: ago(3), status: "ok" }));
+  const menu_items = SHARED.map(([slug, ref, brand, name, raw, pretax, pid, thc]) => ({
+    snapshot_id: `snap-${slug}`,
+    dispensary_id: dispOf(slug),
+    canonical_product_id: pid,
+    canonical_brand_id: "fixture-farms",
+    scraped_at: ago(3),
+    raw_name: name,
+    raw_brand: brand,
+    raw_price: raw,
+    is_on_sale: pretax < raw,
+    price_pretax: pretax,
+    price_out_the_door: null,
+    thc_pct: thc,
+    raw_payload: { puffprice_ref: ref, listing_slug: slug, source_url: `https://example.com/${slug}/menu` },
+  }));
+
   const F = (slug, feature, status, evidence) => ({
     listing_slug: slug,
     feature,
@@ -335,6 +369,8 @@ export function buildTables(nowMs = Date.now()) {
     deals,
     active_deals_with_listings,
     latest_menu_items,
+    menu_snapshots,
+    menu_items,
     listing_features,
     deal_observations,
     daily_market_stats,

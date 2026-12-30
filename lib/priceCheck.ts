@@ -35,6 +35,9 @@ export function townTable(board: CheapestBoard): { region: TownRow; towns: TownR
 
 export type PriceLow = { otd: number; store: string; slug: string; brand: string | null; product: string };
 export type PriceCell = { typical: number; stores: number; low: PriceLow } | null;
+/** One store's cheapest product at one size in the snapshot: the numbers each
+ *  median is taken from, kept so anyone can redo it (from January 2027). */
+export type PriceStore = { slug: string; store: string; city: string; shelf: number; otd: number; brand: string | null; product: string };
 export type PriceCheckRow = { city: string; cells: Record<RefUnit, PriceCell> };
 export type PriceCheckMonth = {
   /** "2026-12" */
@@ -49,6 +52,10 @@ export type PriceCheckMonth = {
   /** Licensed Central IL stores PuffPrice listed that month. */
   storesListed: number;
   stores: { slug: string; name: string; city: string }[];
+  /** A dated correction shown at the top of the month, when one was needed. */
+  correction?: string;
+  /** Every store's price per size, cheapest first (absent before January 2027). */
+  prices?: Record<RefUnit, PriceStore[]>;
   region: PriceCheckRow;
   towns: PriceCheckRow[];
 };
@@ -93,6 +100,14 @@ export function buildPriceCheck(board: CheapestBoard, opts: { month: string; sto
     storesRead: stores.size,
     storesListed: opts.storesListed,
     stores: [...stores.values()].sort((a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name)),
+    prices: Object.fromEntries(
+      REF_UNITS.map((r) => [
+        r,
+        board.byRef[r]
+          .map((i) => ({ slug: i.listingSlug, store: i.storeName, city: i.city, shelf: i.pretax, otd: i.otd, brand: cleanBrand(i.brand), product: cleanProduct(i.product, i.brand) }))
+          .sort((a, b) => a.otd - b.otd || a.store.localeCompare(b.store)),
+      ])
+    ) as Record<RefUnit, PriceStore[]>,
     region: freeze(t.region, null),
     towns: t.towns.map((row) => freeze(row, row.city)),
   };

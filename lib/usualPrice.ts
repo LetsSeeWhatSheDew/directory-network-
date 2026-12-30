@@ -139,9 +139,11 @@ export function usualLine(c: UsualComparison): string {
   return `${usd(c.todayOtd)} today, usually ${usd(c.usualOtd)}`;
 }
 
-/** Short tag: "Below usual" / "Usual price" / "Above usual" / "Sale, but usual price". */
+/** Short tag: "Below its usual price" / "Its usual price" / "Higher than usual" / "Their menu says sale; it's the usual price".
+ *  Dec 30, 2026 (GPT-2: "Called a sale, but..." read as a contradiction): say whose word "sale" is,
+ *  and a price above usual gets no sale word at all (round 13 rule, as in usualShort). */
 export function usualTag(c: UsualComparison): string {
-  if (c.saleNotLower) return c.verdict === "above" ? "Called a sale, but higher than usual" : "Called a sale, but it's the usual price";
+  if (c.saleNotLower) return c.verdict === "above" ? "Higher than usual" : "Their menu says sale; it's the usual price";
   return c.verdict === "below" ? "Below its usual price" : c.verdict === "above" ? "Higher than usual" : "Its usual price";
 }
 

@@ -30,7 +30,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Can employers drug test for cannabis?",
-    a: "Yes. Illinois employers can maintain drug-free workplace policies and test for cannabis. You can be disciplined or fired for failing a cannabis test, particularly in safety-sensitive positions.",
+    a: "Yes. Illinois employers can keep reasonable drug-free workplace policies, including drug testing, applied the same way to everyone, and can discipline or fire an employee who breaks them. To treat someone as impaired at work, the employer needs a good-faith belief based on specific symptoms on the job, and has to give the employee a reasonable chance to contest it (410 ILCS 705/10-50). Safety-sensitive and federally regulated jobs are often stricter.",
   },
   {
     q: "Is cannabis legal on college campuses?",
@@ -100,7 +100,7 @@ export default function IllinoisLawsPage() {
           <span style={{ color: "var(--pp-body)" }}>Laws</span>
         </div>
         <div className="laws-inner">
-          <span className="laws-updated">✓ Updated September 2026</span>
+          <span className="laws-updated">✓ Updated December 2026</span>
           <p className="laws-label">Illinois Cannabis Guide</p>
           <h1 className="laws-h1">Illinois Cannabis Laws — Complete Guide</h1>
           <p className="laws-intro">Illinois legalized adult-use cannabis on January 1, 2020 under the Cannabis Regulation and Tax Act. This guide covers what is legal, what is not, possession limits, consumption rules, and penalties.</p>
@@ -110,9 +110,9 @@ export default function IllinoisLawsPage() {
               <li><strong>Drive-thru is legal</strong> (SB 3222, signed June 12, 2026) once IDFPR approves a store&apos;s setup. <Link href="/drive-thru">Who has one in Central Illinois →</Link></li>
               <li><strong>Stores may stay open until 2 a.m.</strong> with city approval. <Link href="/open-late">Who&apos;s open latest tonight →</Link></li>
               <li><strong>Possession limits doubled</strong> — 60 g flower, 1,000 mg infused, 10 g concentrate for residents.</li>
-              <li><strong>Every dispensary can add medical sales</strong> (IDFPR began issuing licenses Sept 10, 2026). <Link href="/medical">Central IL medical dispensaries →</Link></li>
-              <li><strong>Delta-8 and other intoxicating hemp leave gas stations and smoke shops</strong> on Nov 12, 2026. <Link href="/illinois-hemp-law">What changes →</Link></li>
-              <li><strong>Delivery is still not legal.</strong> <Link href="/illinois-cannabis-delivery">Where the delivery bills stand →</Link></li>
+              <li><strong>Any adult-use store can apply to add medical sales</strong> (IDFPR issued the first licenses Sept 10, 2026). <Link href="/medical">Central IL medical dispensaries →</Link></li>
+              <li><strong>Delta-8 and other intoxicating hemp left gas stations and smoke shops</strong> on Nov 12, 2026: a product with more than 0.4 mg total THC per container can only be sold by a licensed dispensary. <Link href="/illinois-hemp-law">What changes →</Link></li>
+              <li><strong>Home delivery is still not legal</strong> (drive-thru and curbside pickup are). <Link href="/illinois-cannabis-delivery">Where the delivery bills stand →</Link></li>
             </ul>
           </div>
           <div className="laws-section">
@@ -142,7 +142,7 @@ export default function IllinoisLawsPage() {
             <h2 className="laws-h2">Where You Can and Cannot Consume</h2>
             <div className="laws-ok">
               <p className="laws-ok-title">Legal</p>
-              <p className="laws-ok-text">Private residences where the property owner permits it. Licensed cannabis consumption lounges where authorized by local municipalities.</p>
+              <p className="laws-ok-text">Private residences where the property owner permits it. A dispensary or retail tobacco store, where the town has allowed on-site use.</p>
             </div>
             <div className="laws-no">
               <p className="laws-no-title">Illegal</p>
@@ -153,7 +153,7 @@ export default function IllinoisLawsPage() {
             <h2 className="laws-h2">Cannabis and Driving</h2>
             <div className="laws-no">
               <p className="laws-no-title">DUI laws apply to cannabis</p>
-              <p className="laws-no-text">Driving under the influence of cannabis is illegal. The legal limit is 5 nanograms of THC per milliliter of whole blood. In a car, keep cannabis in a sealed, odor-proof container. The dispensary&apos;s sealed package counts. Once it&apos;s opened, keep it out of reach; the trunk is safest. More: <a href="/guides/cannabis-and-driving-illinois">cannabis and driving in Illinois</a>.</p>
+              <p className="laws-no-text">Driving while impaired by cannabis is a DUI at any level. It&apos;s also a DUI on its own to have 5 nanograms or more of delta-9-THC per milliliter of whole blood (10 in another bodily substance) within 2 hours of driving; registered medical patients are exempt from that number unless they&apos;re impaired. In a car, cannabis has to be in a secured, sealed or resealable, odor-proof, child-resistant container. Still sealed in the store&apos;s original package, it can ride within reach; once it&apos;s opened, it also has to be out of reach. The trunk is safest. More: <a href="/guides/cannabis-and-driving-illinois">cannabis and driving in Illinois</a>.</p>
             </div>
           </div>
           <div className="laws-section">
@@ -161,18 +161,18 @@ export default function IllinoisLawsPage() {
             <table className="laws-table">
               <thead><tr><th>Product</th><th>State Excise Tax</th></tr></thead>
               <tbody>
-                <tr><td>Flower under 35% THC</td><td>10%</td></tr>
-                <tr><td>Flower over 35% THC</td><td>25%</td></tr>
-                <tr><td>Infused products (edibles)</td><td>20%</td></tr>
+                <tr><td>Flower and other products that aren&apos;t infused, 35% adjusted THC or under</td><td>10%</td></tr>
+                <tr><td>Not infused, over 35% adjusted THC (carts, concentrates)</td><td>25%</td></tr>
+                <tr><td>Infused products (edibles, drinks), any THC</td><td>20%</td></tr>
               </tbody>
             </table>
-            <p className="laws-p">Regular Illinois sales tax (6.25% + local) and local cannabis taxes apply on top of the excise tax, and the excise itself is taxed. In Central Illinois the total comes to about 26–28% on flower, 38–40% on edibles and 44–46% on vapes and concentrates. <Link href="/illinois-cannabis-tax-calculator">The tax calculator</Link> shows your city&apos;s exact number.</p>
+            <p className="laws-p">Regular Illinois sales tax (6.25% + local) and the county and city cannabis taxes are added too, each figured on the shelf price. None is figured on another tax. In Central Illinois the total comes to about 24–26% on flower, 34–36% on edibles and 39–41% on vapes and concentrates over 35% THC. <Link href="/illinois-cannabis-tax-calculator">The tax calculator</Link> shows your city&apos;s exact number.</p>
           </div>
           <div className="laws-section">
             <h2 className="laws-h2">Home Cultivation</h2>
             <div className="laws-warn">
               <p className="laws-warn-title">Medical patients only</p>
-              <p className="laws-warn-text">Home cultivation is NOT legal for recreational users. Only registered medical cannabis patients may grow up to 5 plants. Growing without a medical card is a criminal offense.</p>
+              <p className="laws-warn-text">Home growing is NOT legal for recreational users. Only Illinois residents who are registered medical cannabis patients may grow: up to 5 plants taller than 5 inches per household, in an enclosed, locked space. Without a card, up to 5 plants is a civil violation with a $100 to $200 fine; more than 5 is a felony.</p>
             </div>
           </div>
           <div className="laws-section">

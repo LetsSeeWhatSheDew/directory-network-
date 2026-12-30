@@ -21,6 +21,7 @@ type Item = {
   price_pretax: number | null;
   canonical_product_id: string | null;
   canonical_brand_id: string | null;
+  thc_pct?: number | null;
   slug: string | null;
   ref: string | null;
   src?: string | null;
@@ -45,7 +46,7 @@ export async function getShelf(): Promise<Shelf> {
       [...newest.entries()].map(async ([disp, snap]) => {
         try {
           const r = await fetch(
-            `${SUPABASE_URL}/rest/v1/menu_items?select=raw_name,raw_brand,raw_price,is_on_sale,price_pretax,canonical_product_id,canonical_brand_id,` +
+            `${SUPABASE_URL}/rest/v1/menu_items?select=raw_name,raw_brand,raw_price,is_on_sale,price_pretax,canonical_product_id,canonical_brand_id,thc_pct,` +
               `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url` +
               `&dispensary_id=eq.${disp}&snapshot_id=eq.${snap.id}&price_pretax=not.is.null&limit=1000`,
             { headers: H, ...CACHE }
@@ -90,6 +91,8 @@ export async function getShelf(): Promise<Shelf> {
           regular,
           pretax,
           onSale: !!i.is_on_sale && pretax < regular,
+          thcPct: i.thc_pct == null ? null : Number(i.thc_pct),
+          src: i.src ?? null,
         });
       }
     }

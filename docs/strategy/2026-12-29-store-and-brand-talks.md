@@ -22,8 +22,9 @@ and towns with no nearby store to compare.
 
 **An easy first talk: SHARE (Springfield mailing address, Village of Southern View).** On Dec 29 the
 state's own address files showed SHARE is in Southern View: 7.75% sales tax, 13.75% total on cannabis,
-against Springfield's 10.25% and 16.25%. PuffPrice now shows SHARE's lower tax in every Puff Price
-(about $1.10 less on a $40 eighth than a Springfield store at the same shelf price). The owner said in
+against Springfield's 10.25% and 16.25%. PuffPrice now shows SHARE's lower Southern View tax in its Puff Prices
+(about $1.00 less on a $40 eighth than a Springfield store at the same shelf price, with tax on the shelf price only;
+it was $1.10 under the old math). The owner said in
 2023 that customers would save on tax there. Open with a question, because one state file still codes the address as Springfield:
 "Our records show you're in Southern View, with lower tax than Springfield, so we show your
 lower totals now. Is that what your register charges?" A yes confirms it; a no means we change it back.
@@ -33,8 +34,8 @@ lower totals now. Is that what your register charges?" A yes confirms it; a no m
 Pick from **/admin/brands** (sign in first). Sort by these columns:
 
 - **Menus:** on 4 to 10 of the menus we read. First priority.
-- **Matched 3+:** at least 3 of its exact products on 3 or more menus, so the report has real comparisons.
-- **Widest gap:** the biggest price difference on one exact product. A bigger gap gives a better first talk.
+- **Matched 3+:** at least 3 of its products (same brand, name and size) on 3 or more menus, so the report has real comparisons.
+- **Widest gap:** the biggest price difference on one product matched across menus. A bigger gap gives a better first talk.
 - Second priority: brands on 11 to 15 menus with big gaps or lots of sales.
 - Skip: brands on 1 or 2 menus. Not enough to show them.
 
@@ -43,6 +44,27 @@ Floracal, Joos, Botanist, Lost Farm, Encore Edibles, Savvy, Kanha, Daze Off were
 Don't call a brand until its report page shows at least 3 matched products.
 
 Find the right person: the Illinois sales lead or the trade marketing lead, not the CEO.
+
+**Who, by brand size (GPT-1, Dec 30, ~2:20 AM; Claude 1 agrees):** a small independent: the founder or owner. A
+regional grower: the director of sales. An established Illinois brand: the Illinois regional sales manager. A big
+multi-state brand: trade marketing or key account manager (second priority: they may already buy analytics and have
+more sign-offs; a guess, not checked). First kind to try: Illinois-based independent and mid-sized brands that
+pass the rule above (whether they'll pay is UNVERIFIED).
+
+**Finding them without buying a list:** the brand's own website first (wholesale, distribution or contact page:
+that person knows the stores), then LinkedIn (brand name + "Illinois sales", "regional sales" or "trade
+marketing"), then a budtender's tip ("who comes in to represent them?"). No paid trade show until direct asks
+have been tried.
+
+**Opener (GPT-1):** "I'm building PuffPrice here in Central Illinois. Your brand is on [N] of the store menus we
+read, and some of the same menu-listed products (same brand, name and size) are listed at different prices from
+store to store. I'd like to show you a private
+report: which stores, what prices, and what's on sale." Sell on something concrete in their own shelf prices
+that they didn't know, never on being small or local.
+
+**Find this product in the brand pitch (GPT-1, Dec 30; once the batch is live):** the brand's shelf-price report and
+the shopper tool /find-product run on the same menu reads, so the brand's sales team gets a store-by-store
+comparison and a real view of how shoppers meet those price differences. Don't claim shopper use or sales impact yet.
 
 ---
 
@@ -58,26 +80,26 @@ real menu count and have one real same-product price gap ready before you send. 
 
 **Store owner or GM, email.** Subject: *A free report for [Store]*
 > Hi [Name], I'm [your name], local to Central Illinois, and I run PuffPrice. We read dispensaries' own online menus
-> and put together a free, private report for each store: its listed prices and deals, and how the stores near it
-> compare. I'd like you to see the one for [Store]. Nobody pays to rank on PuffPrice. Would you be open to a
-> 15-minute walk-through next week?
+> and offer one free private report per owner group, for one store you choose: its listed prices and deals, and how
+> the stores near it compare. I'd like you to see the one for [Store]. Nobody pays to rank on PuffPrice. Would you be
+> open to a 20-minute walk-through next week?
 
-**Store, walk-in (say it or leave it on a card):**
+**Store, walk-in (say it; leave nothing behind):**
 > Hi, I'm [your name]. I run PuffPrice here in Central Illinois. We make free reports comparing a store's listed
 > prices with the stores nearby. Who's the best person to talk to about pricing or promotions?
 
 **Brand sales or trade-marketing lead, LinkedIn (under 300 characters):**
 > Hi [Name], I run PuffPrice in Central Illinois. Your products are on [N] of the [M] store menus we read, and some
-> identical products are listed at different prices from store to store. Open to a 15-minute look at what we found?
+> of the same menu-listed products are priced differently from store to store. Open to a 20-minute look?
 
 **Brand lead, email.** Subject: *[Brand] on Central Illinois dispensary menus*
 > Hi [Name], I'm [your name], and I run PuffPrice here in Central Illinois. Your products are on [N] of the [M] store
-> menus we read, and in a few places the same product is listed at different prices. I can show you the products,
-> stores and prices behind that. It's what the online menus list, not stock or sales. Would 15 minutes next week work?
+> menus we read, and in a few places the same menu-listed product (brand, name and size) is listed at different prices. I can show you the products,
+> stores and prices behind that. It's what the online menus list, not stock or sales. Would 20 minutes next week work?
 
 **No reply after 5 business days (both):** Subject: *Following up: PuffPrice*
 > Hi [Name], following up on my note about PuffPrice. I think what we're seeing on Central Illinois menus could be
-> useful to you. Would 15 minutes next week work?
+> useful to you. Would 20 minutes next week work?
 
 **Then stop.** One message, one follow-up, then off the active list. Come back only with a real new finding, a
 referral, or if they write first. The first message earns the talk; the evidence earns the second one.
@@ -85,7 +107,7 @@ referral, or if they write first. The first message earns the talk; the evidence
 ### To a brand (about 60 seconds)
 
 > I run PuffPrice, a small Central Illinois project. We read dispensaries' own online menus and look at where
-> brands show up, what's on sale, and how the exact same product is priced from store to store.
+> brands show up, what's on sale, and how the same menu-listed product is priced from store to store.
 >
 > For [brand], we found [one real thing from its report, e.g. "the same 1g cart is $8 apart between two stores
 > 10 miles from each other"].
@@ -107,8 +129,8 @@ Listen for: a problem that keeps coming back, how they handle it now, and someon
 
 ### To a store owner (about 60 seconds)
 
-> I run PuffPrice. We track deals and prices from Central Illinois dispensaries' own online menus and show
-> shoppers what they'll pay with tax.
+> I run PuffPrice. We track deals on Central Illinois dispensaries' own websites and, wherever a menu gives us a
+> shelf price, show shoppers the Puff Price with tax.
 >
 > We also make a private market report for stores: how your prices and deals compare with stores near you.
 >
@@ -138,20 +160,21 @@ Rule: never argue with an objection that's true. Agree, say the limit, then ask 
 4. *"Your traffic is tiny."* You're right, it's small. We're not selling customers. The report is about local prices and deals.
 
 **Brand sales leads**
-5. *"15 menus isn't enough."* It's a Central Illinois sample, not a statewide study. We name every menu we read and don't stretch past them.
+5. *"17 menus isn't enough."* It's a Central Illinois sample, not a statewide study. We name every menu we read and don't stretch past them.
 6. *"This doesn't show distribution or sell-through."* Correct. It shows what's listed online, not stock, store orders, sales or market share.
-7. *"We already have Headset or BDSA."* Keep them. This is narrower: what stores here list, what's on sale, and where the same product is priced differently.
+7. *"We already have Headset or BDSA."* Keep them. This is narrower: what stores here list, what's on sale, and where the same menu-listed product is priced differently.
 8. *"Why spend $400 on this?"* Only if it helps your team decide something. You get a starting report and a second read 30 days later. We can't promise more sales.
 
 Ask every store this, once: *"What would you do differently next week if you had this?"* Their answer matters more than any feature request.
 
 ---
 
-## 3. Ending every talk: the pilot ask
+## 3. Ending every talk: the paid ask
 
-Every talk ends with one question:
+Stores: after the free report and its review, recommend the monthly plan that fits ($150, $300 or $550). Brands:
+offer the separate $400 30-day pilot below. No paid service or invoice before the agreement is signed. Then:
 
-> Based on what we looked at, would you run a 30-day paid pilot to answer [their question]?
+> Based on what we looked at, would [the plan or pilot] answer [their question]?
 > What would the report need to show for you to keep using it?
 
 ### The brand pilot: $400 (Matthew, Dec 29: "I like $400")
@@ -159,7 +182,8 @@ Every talk ends with one question:
 - One brand, 30 days, Central Illinois, the menus we can read.
 - Eighths, 1g carts and 100mg gummies (what the reader saves today).
 - Day 1: agree on the brand's product names. Record the starting read.
-- By day 5: private report link (prints as a PDF).
+- By day 5: private report link (prints as a PDF), only once `STORE_LINK_SECRET` is set and a link tested; if it
+  isn't, agree on a later date before signing.
 - Day 30: read the same products and menus again; show what changed between the two reads.
 - By day 35: the updated report and a 30-minute call.
 - $400 one time, no ongoing commitment. The lawyer's service agreement is signed before any invoice.
@@ -186,8 +210,9 @@ all three. Find their problem, then offer the one that fits.
 
 **The two questions that decide whether they'd pay (GPT-1, round 14).** GPT-1's re-grade as a skeptical owner after Dec 29 night: owner value 8/10, trust 8.5, clarity of what they'd pay for 9, likely to take the free report and tally 7. The biggest gap left isn't on the site: "I understand what the report tells me. I don't yet know whether it changes a business decision enough to justify $150." So:
 1. In the follow-up talk on the free report, ask: "Looking at this report, is there anything you'd change about your own pricing, promotions or how you watch other stores? What, specifically?" Write the answer in the tracker's notes, word for word.
-2. At the end of the first month, ask: "Would seeing this every month be worth $150 to you?" Write down the actual answer, not whether they said the report looks good.
-The tally proves something else (whether Puff Price sends people they can name). Both matter; they prove different kinds of value.
+2. At the end of the first month, ask: "Would [the plan you offered] at [its monthly price] be worth it to you?" Write down the actual answer, not whether they said the report looks good.
+The tally is something else: how many customers staff asked and how many said they found the store through Puff
+Price. It stays apart from our taps and doesn't prove visits or sales. Both matter; they show different things.
 
 ---
 
@@ -199,11 +224,12 @@ Plain text, one page, no graphics. Fill in the brackets. Send from your own mail
 > A 30-day look at where your products are listed and how they're priced.
 >
 > PuffPrice reads Central Illinois dispensaries' own online menus. We put that into a private report:
-> where [brand] is listed, what its products are listed for, and where the same product is priced differently.
+> where [brand] is listed, what its products are listed for, and where the same menu-listed product (brand, name
+> and size; we don't check maker SKU codes) is priced differently.
 >
 > **What you get**
 > 1. A starting report: how many of the menus we read list [brand]; which products each store lists;
->    prices for the same product across stores, marked regular or sale; the biggest price differences;
+>    prices for the same menu-listed product across stores, marked regular or sale; the biggest price differences;
 >    stores where we didn't find it online.
 > 2. A 30-day update: the same products and menus read again, and what changed between the two reads.
 > 3. A 30-minute call to go through it and talk about whether it helps your team.
@@ -215,7 +241,7 @@ Plain text, one page, no graphics. Fill in the brackets. Send from your own mail
 > **What it does and doesn't tell you**
 > Prices come from each store's own online menu. A listing means it was listed online, not that it's in
 > stock, sold, or that the store buys it. A store that doesn't list it online may still carry it.
-> Same-product comparisons are exact matches only: same brand, name and size.
+> Same-product comparisons match the menus' own listings: same brand, name and size (not maker SKU codes).
 >
 > **Price**
 > $400 for the 30-day pilot. One time, no ongoing commitment.
@@ -241,7 +267,7 @@ not checked tonight). Send a test to it before using it on the offer.
 >
 > Here's the sample report we talked about: puffprice.com/for-dispensaries/sample-report
 >
-> From what you said, Market Snapshot ($150 a month) may be the right start. Market Watch ($300) adds a Monday briefing and a 5-store watchlist; the sample report shows a real briefing at the bottom.
+> From what you said, Market Snapshot ($150 a month) may be the right start. Market Watch ($300) adds a Monday briefing, a watchlist of up to five nearby stores you choose, same menu-listed product matches where menus allow and 30 days of deal history now; the sample report shows a real briefing at the bottom.
 >
 > What matters most is that we cover the stores you actually watch. Could you send me the 5 nearby stores you watch most by Tuesday, January 5? I'll check which of their menus we can read before suggesting a plan.
 
@@ -251,7 +277,7 @@ not checked tonight). Send a test to it before using it on the offer.
 >
 > Thanks for the conversation, and for explaining how your team works with stores here.
 >
-> From what we discussed, a 30-day pilot seems worth a look: one brand across the Central Illinois menus we can read, exact-product price comparisons, regular and sale prices, and a second read after 30 days.
+> From what we discussed, a 30-day pilot seems worth a look: one brand across the Central Illinois menus we can read, same menu-listed product price comparisons (brand, name and size), regular and sale prices, and a second read after 30 days.
 >
 > It's $400, one time. It doesn't measure stock, sell-through or market share. We agree on scope and sign a short agreement before any invoice.
 >

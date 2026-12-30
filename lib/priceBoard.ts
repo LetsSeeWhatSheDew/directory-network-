@@ -27,6 +27,7 @@
 // by only importing it from server components.
 import type { PriceBoardProps, PriceBoardStore } from "../app/components/PriceBoard";
 import { getCityProfile, milesBetween } from "./cityProfiles";
+import { menuOtd, tierOfCategory } from "./otd";
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -253,16 +254,19 @@ export async function getLivePriceBoard(
     for (const [dispId, item] of cheapestByStore.entries()) {
       const disp = dispById.get(dispId);
       if (!disp || !disp.name || item.price_out_the_door == null) continue;
+      // Refigured from the shelf price with today's tax rule (lib/otd menuOtd).
+      const otd = menuOtd(item.price_pretax, tierOfCategory(item.canonical_category), disp.city, disp.slug, item.price_out_the_door);
+      if (otd == null) continue;
       sampleItem = sampleItem || item;
       const shelf =
-        item.price_pretax != null && item.price_pretax > item.price_out_the_door
+        item.price_pretax != null && item.price_pretax > otd
           ? item.price_pretax
           : null;
       const linkable = disp.slug ? linkableSlugs.has(disp.slug) : false;
       stores.push({
         slug: disp.slug || undefined,
         storeName: disp.city ? `${disp.name} · ${disp.city}` : disp.name,
-        otdPrice: Number(item.price_out_the_door),
+        otdPrice: otd,
         shelfPrice: shelf,
         href: linkable && disp.slug ? `/dispensary/${disp.slug}` : undefined,
       });

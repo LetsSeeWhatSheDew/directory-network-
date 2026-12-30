@@ -18,7 +18,7 @@ import { itemWords, MIN_DROP_CENTS } from "../../lib/priceWatch";
 export const metadata: Metadata = {
   title: "Price Watch: Get an Email When a Dispensary Price Drops",
   description:
-    "Watch the cheapest eighth, 1g vape cart or 100mg gummies at any Central Illinois dispensary. We read each store's own menu twice a day and email you when the price with tax drops. Free.",
+    "Watch the cheapest eighth, 1g vape cart or 100mg gummies at any Central Illinois dispensary. We read each store's own menu several times a day and email you when the price with tax drops. Free.",
   alternates: { canonical: `${brand.url}/price-watch` },
 };
 
@@ -50,7 +50,7 @@ export default async function PriceWatchPage({ searchParams }: { searchParams: P
       crumbs={[{ href: "/cheapest", label: "Cheapest today" }]}
       eyebrow="Price watch"
       title="Tell me when it drops"
-      lede={<>Pick an item at a store. We read the store&apos;s own menu twice a day and send one short email when the price with tax falls. No drop, no email.</>}
+      lede={<>Pick an item at a store. We read the store&apos;s own menu several times a day and send one short email when the price with tax falls. No drop, no email.</>}
       jsonLd={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }}
     >
       <style>{GUIDE_EXTRA_CSS + `

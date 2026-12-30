@@ -27,6 +27,7 @@ export const metadata: Metadata = {
 
 const MORE: { id: string; label: string; href: string }[] = [
   { id: "onestop", label: "One stop for your whole list", href: "/one-stop" },
+  { id: "find", label: "Find a product you already buy", href: "/find-product" },
   { id: "budget", label: "Shop by budget", href: "/budget#bb-h" },
   { id: "compare", label: "Compare every store", href: "/cheapest" },
   { id: "shelf", label: "Any product's tax (pre-rolls, concentrates, drinks)", href: "/illinois-cannabis-tax-calculator" },
@@ -104,7 +105,7 @@ export default async function PuffPricePage() {
           </dl>
           <p className="pp-demo-note">
             {exSplit?.cart != null && exSplit.gummies != null && (
-              <>Flower at 35% THC or under gets Illinois&apos;s lowest cannabis tax. The same {money(ex.pretax)} shelf price in {ex.city} would be {money(exSplit.cart)} as a vape cart (25%) and {money(exSplit.gummies)} as gummies (20%). Sales tax is charged on the price plus the cannabis tax.{" "}</>
+              <>Flower at 35% THC or under gets Illinois&apos;s lowest cannabis tax. The same {money(ex.pretax)} shelf price in {ex.city} would be {money(exSplit.cart)} as a vape cart (25%) and {money(exSplit.gummies)} as gummies (20%). Each tax is figured on the shelf price.{" "}</>
             )}
             From {ex.storeName}&apos;s own menu, read {checkedLabel(ex.checkedAt)} Central. Prices change; the counter has the final word.
             {totalStores > 0 && board.stores > 0 ? ` We can read ${board.stores} of the ${totalStores} Central Illinois stores' menus right now.` : ""}

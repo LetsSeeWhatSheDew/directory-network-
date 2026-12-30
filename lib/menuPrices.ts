@@ -22,6 +22,7 @@
 
 import { unstable_cache } from "next/cache";
 import { cityCenter, milesBetween } from "./cityProfiles";
+import { menuOtd } from "./otd";
 import { CENTRAL_IL_CITIES } from "./constants/regions";
 
 export type RefUnit = "eighth" | "cart_1g" | "gummies_100mg";
@@ -81,7 +82,7 @@ export const REF_DEF: Record<
 export const RUNG_LABEL = "Same size, any brand — lowest price per store";
 
 /** How long a store's latest menu read counts as "today". The reader runs
- *  twice a day; 36h tolerates one missed run, never shows last week. */
+ *  several times a day; 36h tolerates one missed run, never shows last week. */
 export const MENU_FRESH_HOURS = 36;
 
 /** Stores within this many miles of a city count as "near" it. */
@@ -355,7 +356,8 @@ async function computeStoreBests(strict = false, until?: Date): Promise<StoreBes
     // Dec 29, 2026: a cart listed at 35% THC or under is taxed at 10%, not 25%.
     if (ref === "cart_1g" && r.thc_pct != null && Number(r.thc_pct) <= 35) continue;
     const pretax = Number(r.price_pretax);
-    const otd = Number(r.price_out_the_door);
+    // Refigured from the shelf price with today's tax rule (lib/otd menuOtd).
+    const otd = menuOtd(pretax, REF_DEF[ref].taxTier, l.city, slug, Number(r.price_out_the_door)) ?? NaN;
     const regular = Number(r.raw_price);
     const [lo, hi] = REF_DEF[ref].band;
     if (!(pretax >= lo && pretax <= hi) || !(otd > pretax) || !(regular >= pretax)) continue; // belt and braces

@@ -108,7 +108,7 @@ export function faqsFor(board: CheapestBoard, where: string): Faq[] {
     q: `How much is an eighth ${where} today?`,
     a: e
       ? `The lowest we found is ${money(e.otd)} with tax (${money(e.pretax)} shelf price) for ${itemLine(e)} at ${e.storeName} in ${e.city}, checked ${checkedLabel(e.checkedAt)} Central on the store's own menu. Across the ${board.byRef.eighth.length} store${board.byRef.eighth.length === 1 ? "" : "s"} we read, each store's cheapest eighth runs ${money(board.byRef.eighth[0].otd)} to ${money(board.byRef.eighth[board.byRef.eighth.length - 1].otd)} with tax.`
-      : "We don't have a fresh menu price for an eighth here right now. Our menu reader checks each store's own online menu twice a day.",
+      : "We don't have a fresh menu price for an eighth here right now. Our menu reader checks each store's own online menu several times a day.",
   });
   out.push({
     q: `What does a 1g vape cart cost ${where}?`,
@@ -221,7 +221,7 @@ export default function CheapestView({
         <div className="cp-empty">
           <b>No menu prices {where} yet.</b>
           <p className="gp-p" style={{ marginTop: 8 }}>
-            Our menu reader opens each store&apos;s own online menu twice a day, around 6 AM and noon Central, and writes down the shelf
+            Our menu reader opens each store&apos;s own online menu several times a day and writes down the shelf
             price of every eighth, 1g cart and 100mg gummy pack it finds. Prices show up here after its next run. We only show a
             price we read today; we never fill the gap with an estimate.
           </p>
@@ -337,8 +337,8 @@ export default function CheapestView({
       <p className="gp-p">
         Each store&apos;s row is the cheapest product it lists at exactly that size: {REF_UNITS.map((r) => REF_DEF[r].size).join(", ")}. Brands differ from
         row to row, so this answers &ldquo;where is the cheapest eighth right now,&rdquo; not &ldquo;where is this exact product cheapest.&rdquo; A sale
-        price counts only when the menu shows it as a plain price anyone pays; bundle, buy-several and first-time offers don&apos;t count. Any price
-        outside a sane range for its size is thrown out rather than shown.
+        price counts only when the menu shows it as a plain price anyone pays; bundle, buy-several and first-time offers don&apos;t count. Any shelf price
+        outside our screening range for its size (before tax: {REF_UNITS.map((r) => `${REF_DEF[r].size} $${REF_DEF[r].band[0]}–$${REF_DEF[r].band[1]}`).join(", ")}) is thrown out rather than shown.
       </p>
       <p className="gp-p">
         We can read {board.stores > 0 ? `${board.stores} store menu${board.stores === 1 ? "" : "s"} ${where} right now` : "only some store menus so far"}. Some stores load
@@ -346,7 +346,7 @@ export default function CheapestView({
         <Link href="/illinois-cannabis-tax">Illinois cannabis tax</Link> table; how the number is worked out: <Link href="/puff-price">Puff Price</Link>.
         Want to hear when one of these drops? <Link href="/price-watch">Watch a price</Link>.
       </p>
-      <h2 className="gp-h2" id="usual">Is it actually a deal?</h2>
+      <h2 className="gp-h2" id="usual">Is it a deal?</h2>
       <p className="gp-p">
         &ldquo;Usually&rdquo; is the store&apos;s own usual cheapest price at that size (not always the same product): the middle of its cheapest price at that size on each day we read its menu
         in the last {USUAL_WINDOW_DAYS} days, with tax added the same way. &ldquo;Usual price&rdquo; means today is within 50 cents (or 3%) of it. A store we&apos;ve

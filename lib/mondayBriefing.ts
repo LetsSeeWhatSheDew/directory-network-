@@ -39,7 +39,7 @@ export function briefPriceLines(
       );
       facts.push(`${label} ${tied.length ? "tied for cheapest" : "cheapest"}`);
     } else {
-      lines.push(`${label}: you're ${ord(rank)} of ${list.length} at ${money(me.otd)}. Cheapest is ${name(low)} at ${money(low.otd)}, ${money(me.otd - low.otd)} under you.`);
+      lines.push(`${label}: you're ${ord(rank)} of ${list.length} stores at ${money(me.otd)}. Cheapest is ${name(low)} at ${money(low.otd)}, ${money(me.otd - low.otd)} under you.`);
       facts.push(`${label} ${ord(rank)} of ${list.length}`);
     }
   }

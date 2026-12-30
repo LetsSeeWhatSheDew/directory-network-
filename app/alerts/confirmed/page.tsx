@@ -40,7 +40,7 @@ export default async function AlertsConfirmedPage({
 
           <p style={{ fontSize: "1.05rem", color: "var(--pp-body)", fontFamily: "var(--font-body)", lineHeight: 1.6, marginBottom: 32 }}>
             {watch === "price"
-              ? <>Confirmed. We&apos;ll email you when that price drops, read from the store&apos;s own menu twice a day. No drop, no email. Every email has a one-tap way out.</>
+              ? <>Confirmed. We&apos;ll email you when that price drops, read from the store&apos;s own menu several times a day. No drop, no email. Every email has a one-tap way out.</>
               : watch === "event"
               ? <>Confirmed. We&apos;ll send one email the morning of the sale day with the best deals we find, and that&apos;s it.</>
               : watch === "law"

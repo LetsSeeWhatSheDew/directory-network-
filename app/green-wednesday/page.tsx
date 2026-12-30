@@ -183,7 +183,7 @@ export default async function GreenWednesdayPage() {
 
       <h2 className="gp-h2">Plan it the calm way</h2>
       <div className="gw-tips">
-        <Link href="/out-the-door"><b>Know the real price</b><span>Tax adds about a quarter to almost half of the shelf price. See deals with tax already added.</span></Link>
+        <Link href="/out-the-door"><b>Know the real price</b><span>Tax adds about a quarter to two-fifths of the shelf price. See deals with tax already added.</span></Link>
         <Link href="/ways-to-buy#compare"><b>Order ahead, skip the line</b><span>Which stores take online orders and curbside, side by side.</span></Link>
         <Link href="/open-late"><b>Who&apos;s open latest</b><span>Every store sorted by tonight&apos;s closing time.</span></Link>
         <Link href="/medical"><b>Medical card?</b><span>Your medical supply at a store licensed for medical: no cannabis taxes, only the lower sales tax on medicine. Stores that serve patients.</span></Link>

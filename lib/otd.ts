@@ -1,8 +1,8 @@
 // lib/otd.ts — out-the-door prices: what a deal really costs at the register.
 // Only for deals that state a real price in their own words ("$120 OZ",
 // "2 for $60 … concentrate"). Percent deals have no shelf price, so they get
-// no dollar figure — never a guess. Tax math is lib/taxRates (IL DOR stacking:
-// excise on the shelf price, then sales + cannabis ROTs on shelf + excise).
+// no dollar figure — never a guess. Tax math is lib/taxRates (each tax on the
+// shelf price; none is charged on the excise — corrected Dec 30, 2026).
 // Product type decides the excise tier; if we can't tell the type, no number.
 
 import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, storeRates, TAX_RATES_LAST_UPDATED, type ThcTier, type CityTaxRates } from "./taxRates";
@@ -59,6 +59,34 @@ export function tierOf(kind: PriceParse["kind"]): ThcTier | null {
   if (kind === "vape" || kind === "concentrate") return "concentrate";
   if (kind === "edible") return "edible";
   return null;
+}
+
+/** The tax tier for a menu item's canonical_category (lib/menuPrices REF_DEF). */
+export function tierOfCategory(cat: string | null | undefined): ThcTier | null {
+  const c = String(cat || "").toLowerCase();
+  if (c === "flower") return "flower";
+  if (c === "vape") return "concentrate";
+  if (c === "edible") return "edible";
+  return null;
+}
+
+/** A menu item's Puff Price, figured now from its shelf price with today's
+ *  tax rule and the store's own rates. Menu reads save a total too, but reads
+ *  before Dec 30, 2026 used the old rule (the excise taxed), so pages refigure
+ *  it here and every store sits on the same math. Falls back to the saved
+ *  total only when the town has no rates in our table. */
+export function menuOtd(
+  pretax: number | null | undefined,
+  tier: ThcTier | null | undefined,
+  city: string | null | undefined,
+  storeSlug?: string | null,
+  saved?: number | null
+): number | null {
+  const p = Number(pretax);
+  const rates = ratesFor(city, storeSlug);
+  if (p > 0 && tier && rates) return Math.round(calculateOutTheDoor(p, tier, rates).outTheDoor * 100) / 100;
+  const s = Number(saved);
+  return saved != null && s > 0 ? s : null;
 }
 
 /** Tax rates for a city; pass the store's slug to correct for a store that

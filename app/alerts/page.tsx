@@ -3,7 +3,6 @@
 // 2026-11-19 (Matthew): shoppers never pay; stores can buy a market report.
 
 import Link from "next/link";
-import AlertsCalculator from "./AlertsCalculator";
 import WeeklySignup from "../components/WeeklySignup";
 import { Band } from "../components/gold/Kit";
 import { TipGal, Spot } from "../components/gold/Mascot";
@@ -49,7 +48,7 @@ export const revalidate = 300;
 
 const OG_IMAGE = "https://www.puffprice.com/og-image.png";
 const OG_DESC =
-  "Central Illinois cannabis deal alerts. Free forever, no account needed. One email every Monday with the best deals in your town.";
+  "Central Illinois cannabis deal alerts. Free, no account. Local deals by email every Monday, or one phone ping a day when the top deal near you changes.";
 
 export const metadata = {
   alternates: { canonical: `${brand.url}/alerts` },
@@ -74,7 +73,7 @@ export const metadata = {
 
 const FREE_FEATURES = [
   "The best deals we can see near you, from the stores' own sites",
-  "Browse every Central Illinois dispensary we track — checked daily",
+  "Browse the Central Illinois dispensaries we track, read several times a day",
   "Map view with deal pins",
   "Search by city or dispensary name",
   "Weekly Monday digest (just email + city, no account)",
@@ -100,9 +99,6 @@ export default async function AlertsPage() {
         .tier{background:var(--pp-surface);border:1px solid var(--pp-border);border-radius:16px;padding:28px 26px;display:flex;flex-direction:column;gap:14px;position:relative}
         .tier-eyebrow{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pp-signal);font-family:var(--font-body)}
         .tier-name{font-size:1.35rem;font-weight:700;letter-spacing:-.02em;font-family:var(--font-body);line-height:1.1}
-        .tier-price{display:flex;align-items:baseline;gap:6px}
-        .tier-price-big{font-size:2.4rem;font-weight:500;color:var(--pp-signal-ink);letter-spacing:-.04em;line-height:1;font-family:var(--font-mono)}
-        .tier-price-period{font-size:.85rem;color:var(--pp-muted);font-family:var(--font-body)}
         .tier-anchor{font-size:.82rem;color:var(--pp-muted);font-family:var(--font-body);line-height:1.5}
         .tier-anchor strong{color:var(--pp-signal);font-weight:700}
         .tier-shield{float:left;margin:0 8px 2px 0}
@@ -117,17 +113,16 @@ export default async function AlertsPage() {
 
 
         .tier-spot{position:absolute;top:18px;right:18px;width:64px;height:64px;transform:rotate(-6deg)}
-        .calc{max-width:640px;margin:0 auto;padding:12px 20px 64px}
       `}</style>
 
       <Band
         eyebrow="Free alerts"
         title="Know the best deal"
         italic="before you go."
-        sub="Check this before you buy. You might be leaving money on the table."
-        aside={<TipGal tip="Psst. The best deals in your town, in your inbox every Monday." small="Free. No account. Unsubscribe in one tap." />}
+        sub="Today's deals near you, from the stores' own sites: by email every Monday, or one ping on your phone."
+        aside={<TipGal tip="Psst. Your town's top deals, in your inbox every Monday." small="Free. No account. Unsubscribe in one click." />}
       >
-        {alertCount !== null && alertCount > 0 && (
+        {alertCount !== null && alertCount >= 25 && (
           <p className="g-band-sub">
             <b>{alertCount.toLocaleString()}</b>{" "}
             {alertCount === 1 ? "person is" : "people are"} already getting deal alerts in Central Illinois.
@@ -139,15 +134,11 @@ export default async function AlertsPage() {
         {/* FREE */}
         <article className="tier">
           <Spot name="coupon" size={64} className="tier-spot" />
-          <div className="tier-eyebrow">Free · no account</div>
-          <div className="tier-name">Start here</div>
-          <div className="tier-price">
-            <span className="tier-price-big">$0</span>
-            <span className="tier-price-period">forever</span>
-          </div>
+          <div className="tier-eyebrow">Weekly email</div>
+          <div className="tier-name">Every Monday</div>
           <p className="tier-anchor">
             <Spot name="shield" size={34} className="tier-shield" />
-            No account, no friction, forever. Actually free, not a trial. Nobody pays to see deals, and nobody pays to rank.</p>
+            Local deals, every Monday morning. Free, no account. Nobody pays to rank. Unsubscribe in one click.</p>
           <ul className="tier-features">
             {FREE_FEATURES.map((f) => (
               <li key={f}><span className="check">✓</span>{f}</li>
@@ -161,17 +152,14 @@ export default async function AlertsPage() {
         {/* Phone alerts (web push), Dec 27, 2026. Texts aren't possible: carriers bar cannabis SMS. */}
         <article className="tier">
           <Spot name="sunrise" size={64} className="tier-spot" />
-          <div className="tier-eyebrow">Free · on your phone</div>
-          <div className="tier-name">Ping my phone</div>
-          <p className="tier-anchor">When today&apos;s best deal near you is a new one, your phone gets one notification. Once a day at most, around 10 AM. No account, no phone number, off in one tap.</p>
+          <div className="tier-eyebrow">On your phone</div>
+          <div className="tier-name">Phone alerts</div>
+          <p className="tier-anchor">When today&apos;s top deal near you is a new one, your phone gets one notification. Once a day at most, around 10 AM. Your browser asks to allow notifications. No account, no phone number, off in one tap.</p>
           <div style={{ flex: 1 }} />
           <PushToggle />
         </article>
       </section>
 
-      <section className="calc">
-        <AlertsCalculator />
-      </section>
     </>
   );
 }

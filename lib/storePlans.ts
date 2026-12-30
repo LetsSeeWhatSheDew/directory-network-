@@ -39,11 +39,11 @@ export const PLANS: Plan[] = [
     locations: "1 store",
     includes: [
       "A private report for your store every month, as a link and a PDF",
-      "Every store within 15 miles of yours (miles between town centers)",
-      "What nearby stores ran: which deals, how deep, and on how many days",
-      "Your cheapest eighth, 1g cart and 100mg gummies against theirs, with tax, where we can read the menu",
+      "The stores we track within 15 miles of yours (miles between town centers), and which of their menus we could read",
+      "Which deals we saw on nearby stores' own sites, their listed discounts, and on how many days we saw them",
+      "Your cheapest eighth, 1g cart and 100mg gummies against each nearby store's cheapest, any brand, with each store's own town tax, where we can read the menu",
       "Price moves near you this week",
-      "Your page on PuffPrice: views, taps to order on your own menu, directions, calls and website taps",
+      "Your page on PuffPrice: views and taps to open your own online menu, get directions, call you or visit your website",
       "The Google searches PuffPrice showed up for, and how many times",
       "What stands out, in plain words, and how many nearby menus we could read",
     ],
@@ -62,9 +62,9 @@ export const PLANS: Plan[] = [
     includes: [
       "A short briefing every Monday morning: who's cheapest near you that morning, and what changed since last week",
       "A watchlist of up to 5 nearby stores you pick, called out by name in every briefing and report",
-      "New, changed and ended deals at the stores you watch",
-      "Price and deal history past 30 days: 60 and 90 days as our history builds",
-      "Same-product matches: the exact product (same brand, name and size) at your store and theirs, where we can match it",
+      "Deals first seen, changed or no longer seen at the stores you watch",
+      "30 days of deal history now; 60- and 90-day views as our history builds",
+      "Same-product matches: the same menu-listed product (same brand, name and size) at your store and nearby stores, where the menus let us match it",
       "A short note on what changed and why it may be worth a look",
     ],
     know: "What changed around you this week, and which nearby stores are moving.",
@@ -76,7 +76,8 @@ export const PLANS: Plan[] = [
     name: "Market Intelligence",
     price: 550,
     promise: "See all your stores at once.",
-    oneLine: "Market Watch for up to 3 of your stores, plus one summary across all of them.",
+    // GPT-1 round 14: a skeptical owner shouldn't have to guess what the extra $250 over Market Watch buys.
+    oneLine: "Everything in Market Watch for up to 3 of your stores, plus one combined summary, one custom question answered each month and a 30-minute call every quarter.",
     bestFor: "Owners with two or three stores in Central Illinois.",
     locations: "Up to 3 stores",
     plus: "Everything in Market Watch, for each store, plus:",
@@ -97,11 +98,12 @@ export const PLANS: Plan[] = [
 export const PLAN_TABLE: { row: string; cells: [boolean | string, boolean | string, boolean | string] }[] = [
   { row: "Stores covered", cells: ["1", "1", "Up to 3"] },
   { row: "Private monthly report (link + PDF)", cells: [true, true, "Each store"] },
-  { row: "Every store within 15 miles", cells: [true, true, "Each store"] },
+  { row: "Stores we track within 15 miles", cells: [true, true, "Each store"] },
   { row: "Nearby deals: what, how deep, how often", cells: [true, true, true] },
   { row: "Shelf prices with tax: eighth, 1g cart, gummies", cells: [true, true, true] },
-  { row: "Your PuffPrice page: views, order taps, directions, calls", cells: [true, true, true] },
-  { row: "Price and deal history", cells: ["30 days", "30, 60, 90 days*", "30, 60, 90 days*"] },
+  { row: "Your PuffPrice page: views; menu, directions, phone and website taps", cells: [true, true, true] },
+  { row: "Deal history (what we saw)", cells: ["30 days", "30, 60, 90 days*", "30, 60, 90 days*"] },
+  { row: "Price changes vs a week ago", cells: ["Near you", "Near you + stores you watch", "Each store"] },
   { row: "Monday briefing by email", cells: [false, true, "Each store"] },
   { row: "Watchlist of stores you pick", cells: [false, "Up to 5", "Up to 5 each"] },
   { row: "Same-product price matches", cells: [false, "Where we can match", "Where we can match"] },
@@ -113,13 +115,13 @@ export const PLAN_TABLE_NOTE = "* 60 and 90 days as our history builds.";
 
 /** True of every plan. */
 export const EVERY_PLAN: string[] = [
-  "Your first report is free: a one-time Market Snapshot report for your store, like the sample. No paid plan starts unless you ask for one.",
+  "Your first report is free: one private Market Snapshot report, once per owner group, for the store you pick, like the sample, which may include clearly labeled previews of higher-plan features. No paid plan starts unless you ask for one.",
   "Nobody pays to rank, including subscribers. Paying never changes where your deals show up, or anyone else's.",
   "We say what we could read. If we could read 5 of 10 nearby menus, the report says 5 of 10.",
   "Every number says where it came from and when we read it.",
-  "Send a fix with the page on your site that shows it, and we correct it the same day.",
-  "Your report is private. Only people with your link can see it.",
-  "Month to month, billed by invoice. No long-term contract: a short service agreement is signed before the first invoice. Cancel any time.",
+  "Send us the page on your site that shows a fix. We check it and correct what it confirms, usually within one business day.",
+  "Your report is private: anyone with an active private link can open it, so share it only with people you choose.",
+  "Month to month, billed by invoice. No long-term contract: a short service agreement is signed before the first invoice. Cancel any time with the notice it sets.",
   "Shoppers never pay, and never need an account.",
 ];
 
@@ -127,7 +129,7 @@ export const EVERY_PLAN: string[] = [
 export const NO_PLAN: { what: string; why: string }[] = [
   { what: "Another store's sales, units sold or stock", why: "A menu listing doesn't prove it's on the shelf, and menus don't show sales." },
   { what: "Anyone's costs or margins", why: "We only see posted prices." },
-  { what: "Instant alerts", why: "We read deals daily and menus twice a day." },
+  { what: "Instant alerts", why: "We read each store's own site several times a day, not minute by minute." },
   { what: "Menus we can't read", why: "Some load in ways we can't read yet. Your report names them." },
   { what: "A promise of more customers", why: "We show what happened on PuffPrice. We don't promise traffic." },
   { what: "Better placement on PuffPrice", why: "Not for sale, at any price." },

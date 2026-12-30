@@ -73,6 +73,27 @@ test("buildPriceCheck: typical = townTable median, low = cheapest store in scope
   assert.equal(readWindow(m), "Saturday, December 12, 2026, 5:09 AM to 12:16 PM Central");
 });
 
+test("buildPriceCheck: every store's price is kept, cheapest first, and its median is the typical", () => {
+  const item = (city: string, otd: number, store: string, pretax: number) => ({ ...full("eighth", city, otd, store), pretax });
+  const board = {
+    byRef: {
+      eighth: [item("Peoria", 30, "Store C", 24), item("Normal", 22.92, "Store A", 18.25), item("Peoria", 25.3, "Store B", 20.24)],
+      cart_1g: [],
+      gummies_100mg: [],
+    },
+    stores: 3, newest: "2027-01-08T18:16:00Z", oldest: "2027-01-08T11:09:00Z",
+  } as never;
+  const m = buildPriceCheck(board, { month: "2027-01", storesListed: 26 })!;
+  const rows = m.prices!.eighth;
+  assert.deepEqual(rows.map((r) => r.store), ["Store A", "Store B", "Store C"]);
+  assert.deepEqual(rows.map((r) => [r.shelf, r.otd]), [[18.25, 22.92], [20.24, 25.3], [24, 30]]);
+  assert.equal(rows[0].product, "Blue Dream");
+  assert.equal(rows[0].brand, "Acme");
+  const mid = rows.map((r) => r.otd).sort((a, b) => a - b)[1];
+  assert.equal(mid, m.region.cells.eighth?.typical);
+  assert.deepEqual(m.prices!.cart_1g, []);
+});
+
 test("buildPriceCheck: an empty read is no Price Check", () => {
   const empty = { byRef: { eighth: [], cart_1g: [], gummies_100mg: [] }, stores: 0, newest: null, oldest: null } as never;
   assert.equal(buildPriceCheck(empty, { month: "2026-12", storesListed: 26 }), null);

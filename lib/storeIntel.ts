@@ -72,6 +72,10 @@ export type Move = {
   before: number | null; // their cheapest a week ago (null = not on their menu then)
   now: number;
   product: string;
+  /** The product that was their cheapest a week ago (null when unknown). Dec 30,
+   *  2026 (GPT-2): a lower "lowest listed" price can be a different product
+   *  becoming the cheapest, so the line says which it is. */
+  beforeProduct?: string | null;
   mine: number | null; // this store's cheapest now
   undercut: boolean; // they're now below you and weren't a week ago
 };
@@ -87,7 +91,9 @@ export function competitorMoves(slug: string, storeCity: string, nowBests: Best[
     return !!c && milesBetween(center, c) <= MOVE_RADIUS;
   };
   const key = (b: Best) => `${b.ref}|${b.listingSlug}`;
+  const label = (b: Best) => [b.brand, b.product].filter(Boolean).join(" ").trim() || b.product;
   const before = new Map(weekBests.map((b) => [key(b), b.otd]));
+  const beforeLabel = new Map(weekBests.map((b) => [key(b), label(b)]));
   const mineNow = new Map(nowBests.filter((b) => b.listingSlug === slug).map((b) => [b.ref, b.otd]));
   const mineBefore = new Map(weekBests.filter((b) => b.listingSlug === slug).map((b) => [b.ref, b.otd]));
   const moves: Move[] = [];
@@ -99,8 +105,8 @@ export function competitorMoves(slug: string, storeCity: string, nowBests: Best[
     const dropped = was != null && was - b.otd >= MIN_DROP;
     const undercut = mine != null && b.otd < mine && (was == null || wasMine == null || was >= wasMine);
     if (!dropped && !undercut) continue;
-    const product = [b.brand, b.product].filter(Boolean).join(" ").trim() || b.product;
-    moves.push({ ref: b.ref, store: b.storeName, slug: b.listingSlug, city: b.city, before: was, now: b.otd, product, mine, undercut });
+    const product = label(b);
+    moves.push({ ref: b.ref, store: b.storeName, slug: b.listingSlug, city: b.city, before: was, now: b.otd, product, beforeProduct: beforeLabel.get(key(b)) ?? null, mine, undercut });
   }
   moves.sort((a, b) => Number(b.undercut) - Number(a.undercut) || (b.before ?? b.now) - b.now - ((a.before ?? a.now) - a.now) || a.now - b.now);
   return moves.slice(0, max);
@@ -111,21 +117,35 @@ export function moveLine(m: Move): string {
   const what = REF_DEF[m.ref].short;
   // Dec 29, 2026: the cheapest listed item at a size, a week apart; not always
   // the same product, so say "lowest listed", never "cut their price".
-  const change =
-    m.before != null && m.before - m.now >= MIN_DROP
-      ? `lowest listed ${what} went from ${money(m.before)} to ${money(m.now)} with tax`
-      : `lowest listed ${what} is now ${money(m.now)} with tax`;
-  const vs = m.mine != null ? (m.now < m.mine ? `, ${money(m.mine - m.now)} under your ${money(m.mine)}` : `; yours is ${money(m.mine)}`) : "";
-  return `${m.store} (${m.city}): ${change} (${m.product})${vs}.`;
+  const dropped = m.before != null && m.before - m.now >= MIN_DROP;
+  const change = dropped
+    ? `lowest listed ${what} went from ${money(m.before!)} to ${money(m.now)} with tax`
+    : `lowest listed ${what} is now ${money(m.now)} with tax`;
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const which =
+    dropped && m.beforeProduct
+      ? same(m.beforeProduct, m.product)
+        ? `${m.product}, the same product both weeks`
+        : `now ${m.product}; a different product was their cheapest a week ago`
+      : m.product;
+  // Dec 30, 2026 (GPT-2): "your lowest listed eighth", so it never reads as the same product as theirs.
+  const vs = m.mine != null ? (m.now < m.mine ? `, ${money(m.mine - m.now)} under your lowest listed ${what} (${money(m.mine)})` : `; your lowest listed ${what} is ${money(m.mine)}`) : "";
+  return `${m.store} (${m.city}): ${change} (${which})${vs}.`;
+}
+
+/** Moves near `slug`, and the week-ago bests they came from (Dec 30, 2026: the
+ *  watchlist block reuses them, so the heavy week-ago read happens once). */
+export async function getMovesAndWeek(slug: string, storeCity: string, now = new Date()): Promise<{ moves: Move[] | null; week: StoreBest[] }> {
+  try {
+    const [board, week] = await Promise.all([getCheapestBoard(), getStoreBestsAt(new Date(now.getTime() - 7 * 864e5))]);
+    if (!board.stores || week.length === 0) return { moves: null, week }; // no read to compare: say so, don't guess
+    const nowBests = REF_UNITS.flatMap((r) => board.byRef[r]);
+    return { moves: competitorMoves(slug, storeCity, nowBests, week), week };
+  } catch {
+    return { moves: null, week: [] };
+  }
 }
 
 export async function getCompetitorMoves(slug: string, storeCity: string, now = new Date()): Promise<Move[] | null> {
-  try {
-    const [board, week] = await Promise.all([getCheapestBoard(), getStoreBestsAt(new Date(now.getTime() - 7 * 864e5))]);
-    if (!board.stores || week.length === 0) return null; // no read to compare: say so, don't guess
-    const nowBests = REF_UNITS.flatMap((r) => board.byRef[r]);
-    return competitorMoves(slug, storeCity, nowBests, week);
-  } catch {
-    return null;
-  }
+  return (await getMovesAndWeek(slug, storeCity, now)).moves;
 }

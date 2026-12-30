@@ -240,8 +240,8 @@ export default function IllinoisCannabisTaxPage() {
 
         <p>
           <strong>State Retailers&apos; Occupation Tax — {formatPercent(STATE_SALES_TAX, 2)}.</strong>{" "}
-          The standard Illinois sales tax. Applies on top of the excise tax,
-          not the shelf price — which means the excise tax gets taxed too.
+          The standard Illinois sales tax, on the shelf price. Like every tax
+          here, it isn&apos;t figured on another tax.
         </p>
 
         <p>

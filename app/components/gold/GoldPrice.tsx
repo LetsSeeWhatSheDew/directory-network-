@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { compareHref, findHref } from "./PuffPriceBox";
 import OrderMenuLink from "../OrderMenuLink";
 import ShareLink from "../ShareLink";
 import { milesLabel } from "../../../lib/exhale";
@@ -66,7 +67,7 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
           </div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
             <Link className="g-more" href="/budget">What $40 buys</Link>
-            <Link className="g-more" href="/cheapest">All prices</Link>
+            <Link className="g-more" href={hero.region ? "/cheapest" : compareHref(hero.city)}>All prices</Link>
           </div>
         </div>
         {hero.guessed && (
@@ -115,6 +116,10 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
         <p className="g-note">
           {REF_DEF[hero.unit].label}, any brand, lowest price per store, tax included. Read off each store&rsquo;s own menu
           {hero.board.newest ? `, newest ${checkedLabel(hero.board.newest)}` : ""}: the {hero.board.stores} store{hero.board.stores === 1 ? "" : "s"}{hero.region ? "" : ` near ${hero.city}`} whose menus we can read today. Stores whose sites block automated reading aren&rsquo;t in this list. The counter always has the final word.
+        </p>
+        <p className="g-note">
+          Know the brand you want?{" "}
+          <Link href={findHref(hero.region ? null : hero.city)} data-track="puff_way" data-track-from="home-find">Find the same product at nearby stores →</Link>
         </p>
         {best && (
           <ShareLink

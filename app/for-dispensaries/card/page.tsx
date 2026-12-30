@@ -25,10 +25,10 @@ export default async function GeneralCounterCard({
       svg={svg}
       url={url}
       store="Peoria · Bloomington-Normal · Champaign-Urbana · Springfield"
-      headline="Compare today's dispensary deals, all in one place"
-      smallPrint="PuffPrice is independent. We read Central Illinois stores' deals from their own websites every day; confirm prices at the register. Free, no account. For adults 21 and over."
+      headline="Compare dispensary deals across Central Illinois"
+      smallPrint="PuffPrice is independent. We check dispensary deals on the stores' own websites; coverage varies by store. Confirm prices at the register. Free, no account. For adults 21 and over."
       screenTitle="A card for the bulletin board"
-      screenText={<>For a coffee shop counter, a break room or a community board. The code opens today&apos;s Central Illinois deals, compared. Print as many as you like.</>}
+      screenText={<>For a private business that says yes, like a coffee shop counter or a break room. Illinois bars cannabis ads within 1,000 feet of a school, playground, recreation center, child care center, public park or public library, on public transit, and on public property (410 ILCS 705/55-20(b)), so check the spot first. The code opens today&apos;s Central Illinois deals, compared.</>}
       backHref="/for-dispensaries"
       backLabel="For dispensaries"
       sizeHref="/for-dispensaries/card"

@@ -30,6 +30,8 @@ import { getCityProfile, nearbyCities } from "../../../lib/cityProfiles";
 import { getCityMonth, dayCountsReliable } from "../../../lib/dealHistory";
 import { getNewDealTimes } from "../../../lib/newDeals";
 import { getCheapestBoard } from "../../../lib/menuPrices";
+import { townCheapest, joinStores, productName } from "../../../lib/townCheapest";
+import OrderMenuLink from "../../components/OrderMenuLink";
 import ShareLink from "../../components/ShareLink";
 import { withMenuTotals } from "../../../lib/menuDealTotals";
 import {
@@ -465,22 +467,28 @@ export default async function CityPage({
   // Real totals from the stores' own menus (Dec 27, 2026): the cheapest eighth and
   // 1g cart at a store in this town, tax in. Skipped when no fresh menu read here.
   const board = await getCheapestBoard({ nearCity: slug }).catch(() => null);
+  // Round 8 (Dec 29, 2026): say how many of the town's stores this covers.
+  // Stores whose menu we read today (any size), from today's reads, not a fixed list.
+  const readHere = new Set(Object.values(board?.byRef || {}).flat().filter((x) => x.citySlug === slug).map((x) => x.listingSlug));
+  const notRead = stores.filter((x) => !readHere.has(x.l.slug)).map((x) => String(x.l.name || x.l.slug).replace(/^nuera\b/i, "nuEra"));
+  const coverage = stores.length <= 1
+    ? ""
+    : notRead.length === 0
+      ? `The lowest price across all ${stores.length} ${city} stores' menus, read today.`
+      : `The lowest price on the ${city} menus we read today: ${readHere.size} of ${stores.length} stores (not read: ${notRead.join(", ")}).`;
+  const cleanWhat = productName;
+  // Dec 30, 2026 (GPT-2's parking-lot test): the answer people come for sits near the
+  // top of the page, and a tie names every store at that total.
+  const eighthHere = townCheapest(board?.byRef.eighth, slug);
   for (const [ref, label] of [["eighth", "eighth (3.5g of flower)"], ["cart_1g", "1g vape cart"]] as const) {
-    const top = board?.byRef[ref]?.find((x) => x.citySlug === slug);
-    if (!top) continue;
-    const what = [top.brand, top.product].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-    // Round 8 (Dec 29, 2026): say how many of the town's stores this covers.
-    // Stores whose menu we read today (any size), from today's reads, not a fixed list.
-    const readHere = new Set(Object.values(board?.byRef || {}).flat().filter((x) => x.citySlug === slug).map((x) => x.listingSlug));
-    const notRead = stores.filter((x) => !readHere.has(x.l.slug)).map((x) => String(x.l.name || x.l.slug).replace(/^nuera\b/i, "nuEra"));
-    const scope = stores.length <= 1
-      ? ""
-      : notRead.length === 0
-        ? ` The lowest price across all ${stores.length} ${city} stores' menus, read today.`
-        : ` The lowest price on the ${city} menus we read today: ${readHere.size} of ${stores.length} stores (not read: ${notRead.join(", ")}).`;
+    const low = ref === "eighth" ? eighthHere : townCheapest(board?.byRef[ref], slug);
+    if (!low) continue;
+    const at = low.items.length > 1
+      ? `at ${joinStores(low.items.map((x) => x.storeName))}, tied`
+      : `${cleanWhat(low.items[0]) || "the cheapest one listed"} at ${low.items[0].storeName}`;
     faqs.push({
       q: `What's the cheapest ${label} in ${city} right now?`,
-      a: `$${top.otd.toFixed(2)} with tax: ${what || "the cheapest one listed"} at ${top.storeName} ($${top.pretax.toFixed(2)} on the shelf).${scope} Read from each store's own menu. Prices change daily; the counter has the final word.`,
+      a: `$${low.otd.toFixed(2)} with tax: ${at} ($${low.pretax.toFixed(2)} on the shelf).${coverage ? ` ${coverage}` : ""} Read from each store's own menu. Prices change daily; the counter has the final word.`,
     });
   }
   faqs.push({
@@ -569,6 +577,30 @@ export default async function CityPage({
               {" "}· Nobody pays to rank · <Link href="/how-we-rank">How we rank</Link>
             </p>
           </div>
+
+          {eighthHere && (
+            <div className="g-block" id="cheapest-eighth">
+              <div className="g-eyebrow">{brand.otd.name} · tax in</div>
+              <h2 className="g-display">Cheapest eighth in {city}</h2>
+              <p className="g-answer">
+                <b>${eighthHere.otd.toFixed(2)}</b> with tax (${eighthHere.pretax.toFixed(2)} on the shelf) at {joinStores(eighthHere.items.map((x) => x.storeName))}{eighthHere.items.length > 1 ? ", tied" : ""}. Any brand, not always the same product.
+              </p>
+              {eighthHere.items.map((it) => (
+                <p key={it.listingSlug} className="g-note">
+                  <b>{it.storeName}</b>{cleanWhat(it) ? `: ${cleanWhat(it)}` : ""} <OrderMenuLink it={it} from="town" />
+                </p>
+              ))}
+              <p className="g-note">
+                {coverage ? `${coverage} ` : ""}The counter has the final word.{" "}
+                <Link href={`/cheapest/${slug}`}>Every store&apos;s price within 15 miles →</Link>
+              </p>
+              {/* Dec 30, 2026 (GPT-1): the one other place a shopper meets Find this product. */}
+              <p className="g-note">
+                Looking for a particular brand or product? Compare the same menu-listed product across nearby menus.{" "}
+                <Link href={`/find-product?town=${slug}`} data-track="puff_way" data-track-from="town-find">Find this product →</Link>
+              </p>
+            </div>
+          )}
 
           <div className="g-block">
             <div className="g-eyebrow">Every deal, by store</div>

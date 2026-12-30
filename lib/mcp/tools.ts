@@ -306,7 +306,7 @@ export async function callTool(name: string, rawArgs: unknown): Promise<Record<s
         ...(one
           ? { summary: `$${shelf.toFixed(2)} ${category} in ${one.city} is about $${one.out_the_door.toFixed(2)} out the door (${one.effective_tax_rate_percent}% total tax).`, result: one }
           : { summary: `$${shelf.toFixed(2)} ${category}: $${Math.min(...r.results.map((x) => x.out_the_door)).toFixed(2)}–$${Math.max(...r.results.map((x) => x.out_the_door)).toFixed(2)} out the door across Central Illinois.`, results: r.results }),
-        method: "Excise on the shelf price; state sales, local sales, county and municipal cannabis taxes on shelf + excise (IL Department of Revenue stacking). Recreational only; registered medical patients pay the 1% state rate.",
+        method: "Every tax on the shelf price: excise, state sales, local sales, county and municipal cannabis taxes; none is charged on the excise (86 Ill. Adm. Code 424.105, 425.105). Recreational only; registered medical patients pay the 1% state rate.",
         source_url: `${u}/illinois-cannabis-tax-calculator`,
         as_of: r.ratesUpdated, // ISO date the tax rates were last verified
         cite_as: citeAs(`${ctDay(r.ratesUpdated)} (tax rates)`),

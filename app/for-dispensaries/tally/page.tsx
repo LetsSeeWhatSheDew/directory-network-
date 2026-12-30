@@ -50,18 +50,20 @@ export default function TallySheet() {
         <h1>Two-week tally sheet</h1>
         <p>
           Puff Price tracks taps from our site to your menu, directions and phone, and shows them in your free
-          report. A tap shows someone meant to come; it doesn&apos;t prove they walked in. This sheet fills that gap:
-          for two weeks your staff ask one question and keep a tally. At the end we put your tally next to your taps.
+          report. A tap shows interest; it doesn&apos;t prove someone visited or bought anything. This sheet helps measure
+          shopper referrals: your staff ask one question and keep a tally for two weeks. At the end we show your
+          staff&apos;s tally beside the taps Puff Price counted separately. We don&apos;t check or match individual customers.
         </p>
-        <p>Print one sheet and keep it by the register. It takes a few seconds a customer, and you can stop any time.</p>
+        <p>Print one sheet and keep it behind the register, for staff. It takes a few seconds a customer, and you can stop any time.</p>
+        <p>Before you start, ask your compliance contact whether this needs the state&apos;s three-business-day notice for third-party vendors (68 Ill. Adm. Code 1291.335).</p>
         <PrintButton label="Print tally sheet" />
       </div>
       <div className="ts-sheet">
         <h2>Did you find us through Puff Price?</h2>
         <p className="ts-q">Ask at checkout. One tick per customer asked.</p>
         <p className="ts-how">
-          Tick &ldquo;Asked&rdquo; for every customer you ask, and &ldquo;Yes&rdquo; when they say they saw us on Puff Price
-          (puffprice.com). Don&apos;t count anyone twice. Skip it when the line is long; just tick who you asked.
+          Tick &ldquo;Asked&rdquo; for every customer you ask, and &ldquo;Yes&rdquo; only when they answer yes to the question
+          above. Don&apos;t count anyone twice. Skip it when the line is long; just tick who you asked.
         </p>
         <table>
           <thead>

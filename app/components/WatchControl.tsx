@@ -47,7 +47,7 @@ export default function WatchControl(props: Props) {
     : props.eventName;
   const lede =
     props.kind === "price"
-      ? <>One short email when the cheapest {props.itemLabel} at {props.storeName} drops below {props.nowLabel} with tax. We read the store&apos;s own menu twice a day. No drop, no email. Free.</>
+      ? <>One short email when the cheapest {props.itemLabel} at {props.storeName} drops below {props.nowLabel} with tax. We read the store&apos;s own menu several times a day. No drop, no email. Free.</>
       : props.kind === "law"
       ? <>A short email when an Illinois or Central Illinois law changes what you can buy, where, or how, and a heads-up the day it takes effect. Plain words, the source every time. A few times a year. Free.</>
       : props.kind === "event"

@@ -29,6 +29,11 @@ export type ShelfRow = {
   /** The shelf price before tax (the sale price when on sale). */
   pretax: number;
   onSale: boolean;
+  /** The menu's THC % (carts, flower); null = none listed. Dec 30, 2026: the store
+   *  report's same-product page leaves out carts listed at 35% or under (10% tax). */
+  thcPct?: number | null;
+  /** The menu page this row was read from (for the store's own menu link). */
+  src?: string | null;
 };
 
 export type BrandSummary = {

@@ -94,7 +94,7 @@ export default async function StoreReport({
             <div className="gp-card"><span>Unique visitors</span><span className="gp-big">{traffic.uniqueVisitors.toLocaleString("en-US")}</span><span>browsers that opened your page or a deal</span></div>
             <div className="gp-card"><span>Directions taps</span><span className="gp-big">{traffic.directions.toLocaleString("en-US")}</span><span /></div>
             <div className="gp-card"><span>Call taps</span><span className="gp-big">{traffic.calls.toLocaleString("en-US")}</span><span /></div>
-            <div className="gp-card"><span>Website and order taps</span><span className="gp-big">{traffic.websiteOrOrder.toLocaleString("en-US")}</span><span /></div>
+            <div className="gp-card"><span>Website and menu taps</span><span className="gp-big">{traffic.websiteOrOrder.toLocaleString("en-US")}</span><span /></div>
             <div className="gp-card"><span>Counter card scans</span><span className="gp-big">{traffic.qrScans.toLocaleString("en-US")}</span><span /></div>
           </div>
           <p className="gp-note">
@@ -120,7 +120,7 @@ export default async function StoreReport({
       )}
 
       <h2 className="gp-h2">Counter card</h2>
-      <p className="gp-p">A free 4×6 card for your register: &ldquo;Compare today&apos;s deals in {store.city}&rdquo; with a code that opens your PuffPrice page. Prints two to a letter sheet.</p>
+      <p className="gp-p">A free 4×6 card, &ldquo;This store&apos;s posted deals, on your phone&rdquo;, with a code that opens your PuffPrice page, your deals first. Ask your compliance contact first: they approve the card and pick the spot, and the store sends the state its notice naming PuffPrice 3 business days ahead. Prints two to a letter sheet.</p>
       <p className="gp-p"><Link href={`/for-dispensaries/${slug}/card${q}`} style={{ fontWeight: 700, color: "var(--pp-signal-ink)" }}>Print counter card →</Link></p>
 
       <h2 className="gp-h2">Ways to buy we confirmed</h2>

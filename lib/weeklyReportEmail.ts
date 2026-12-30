@@ -51,7 +51,7 @@ export function renderWeeklyReportEmail(
       ${section("New this week", r.newDeals.slice(0, 5))}
       <p style="text-align:center;margin:28px 0 8px"><a href="${opts.baseUrl}/this-week" style="background:#1C3A22;color:#F4F1E8;padding:12px 20px;border-radius:10px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700">See the full week</a></p>
       <p style="font-family:Arial,sans-serif;font-size:12px;color:#6B7268;margin-top:22px;line-height:1.5">
-        ${winkSignoff(opts.baseUrl)}Checked on each store's own site. No store pays to rank. Always confirm with the dispensary before you go.<br>
+        ${winkSignoff(opts.baseUrl)}Read from the stores' own sites. No store pays to rank. Always confirm with the dispensary before you go.<br>
         You're getting this because you signed up at puffprice.com. <a href="${opts.unsubscribeUrl}" style="color:#6B7268">Unsubscribe</a>.
       </p>
     </td></tr>

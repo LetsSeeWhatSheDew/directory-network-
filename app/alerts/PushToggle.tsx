@@ -91,6 +91,7 @@ export default function PushToggle({ defaultCity }: { defaultCity?: string | nul
               ))}
             </select>
           </label>
+          <p className="push-msg">Pick the town you shop near. A town with no store of its own gets the deals nearest it.</p>
           <button type="button" className="g-btn g-btn-sm" onClick={turnOn} disabled={state === "busy" || state === "checking"}>
             {state === "busy" ? "Turning on…" : "Ping my phone"}
           </button>

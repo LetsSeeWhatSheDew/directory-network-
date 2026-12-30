@@ -16,6 +16,7 @@ const MENU: [string, string][] = [
   ["Check a shelf price", "/illinois-cannabis-tax-calculator"],
   ["Is this a good price?", "/good-price"],
   ["One stop", "/one-stop"],
+  ["Find this product", "/find-product"],
   ["Law updates", "/law-updates"],
   ["How we rank", "/how-we-rank"],
 ];
@@ -60,6 +61,7 @@ const FOOT_LINKS: [string, string][] = [
   ["How we rank", "/how-we-rank"],
   ["Puff Price", "/puff-price"],
   ["One stop", "/one-stop"],
+  ["Find this product", "/find-product"],
   ["Check a shelf price", "/illinois-cannabis-tax-calculator"],
   ["Price Check", "/price-check"],
   ["Sale days", "/sale-days"],

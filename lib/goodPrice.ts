@@ -7,9 +7,24 @@
 export type RefUnit = "eighth" | "cart_1g" | "gummies_100mg";
 import type { ThcTier } from "./taxRates";
 
-export type GoodPriceStore = { otd: number; store: string; slug: string; city: string };
+export type GoodPriceStore = {
+  otd: number;
+  store: string;
+  slug: string;
+  city: string;
+  /** The store's own menu page (lib/orderLink.ts, built on the server), or null. */
+  order?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+};
 export type GoodPriceRef = { otds: number[]; cheapest: GoodPriceStore | null };
-export type GoodPriceTown = { slug: string; name: string; refs: Record<RefUnit, GoodPriceRef> };
+export type GoodPriceTown = {
+  slug: string;
+  name: string;
+  refs: Record<RefUnit, GoodPriceRef>;
+  /** Licensed stores within 15 miles, read or not (0 when unknown). GPT-2 round 14: say "5 of the 10", not "5 of the 5". */
+  allStores?: number;
+};
 
 export const GOOD_SIZES: ReadonlyArray<{ ref: RefUnit; label: string; word: string; one: string }> = [
   { ref: "eighth", label: "Eighth (3.5g flower)", word: "eighth", one: "an eighth" },
@@ -28,12 +43,16 @@ export function tierFor(ref: RefUnit, cartOver35 = true): ThcTier {
 export const cents = (n: number) => Number(n.toFixed(2));
 
 /** One row per store (its cheapest at this size, tax in), cheapest first. */
-export function townRef(items: ReadonlyArray<{ otd: number; storeName: string; listingSlug: string; city: string }>): GoodPriceRef {
+export function townRef(
+  items: ReadonlyArray<{ otd: number; storeName: string; listingSlug: string; city: string; order?: string | null; lat?: number | null; lng?: number | null }>
+): GoodPriceRef {
   const sorted = [...items].filter((i) => Number.isFinite(i.otd) && i.otd > 0).sort((a, b) => a.otd - b.otd);
   const top = sorted[0];
   return {
     otds: sorted.map((i) => cents(i.otd)),
-    cheapest: top ? { otd: cents(top.otd), store: top.storeName, slug: top.listingSlug, city: top.city } : null,
+    cheapest: top
+      ? { otd: cents(top.otd), store: top.storeName, slug: top.listingSlug, city: top.city, order: top.order ?? null, lat: top.lat ?? null, lng: top.lng ?? null }
+      : null,
   };
 }
 

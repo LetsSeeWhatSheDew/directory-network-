@@ -91,7 +91,7 @@ export default async function OutTheDoorPage() {
       title="What you actually pay at the counter"
       lede={
         <>
-          Illinois tax adds about a quarter to almost half on top of the shelf price, and most deals are a percent off with no
+          Illinois tax adds about a quarter to two-fifths on top of the shelf price, and most deals are a percent off with no
           price at all. So every deal we can price on PuffPrice carries its {brand.otd.name}: the number you hand over at the
           counter, tax in, figured for that store&apos;s own town.
         </>
@@ -210,8 +210,8 @@ export default async function OutTheDoorPage() {
       <h2 className="gp-h2" style={{ marginTop: 36 }}>How we figure it, and how we keep it right</h2>
       <p className="gp-p">
         We take the price the store posts, add Illinois&apos; cannabis excise (10% at 35% adjusted THC or under, meaning delta-9 THC plus 0.877 × THCA, and 25% over it, for flower,
-        pre-rolls, vapes and concentrates alike; 20% for infused products like edibles, drinks, tinctures and topicals), then state sales tax plus the city and county cannabis and sales taxes on top,
-        the way the Illinois Department of Revenue stacks them. Rates last checked {TAX_RATES_LAST_UPDATED} against the
+        pre-rolls, vapes and concentrates alike; 20% for infused products like edibles, drinks, tinctures and topicals), then state sales tax plus the city and county cannabis and sales taxes. Each one is
+        figured on the shelf price; none is figured on another tax (Illinois&apos; rules for the county and city cannabis taxes say so outright). Rates last checked {TAX_RATES_LAST_UPDATED} against the
         Department&apos;s own rate-change notices (<a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-06.html" rel="nofollow noopener" target="_blank">cannabis</a>,{" "}
         <a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-14.html" rel="nofollow noopener" target="_blank">sales tax</a>), and
         again every quarter before local rates change. Percent-off deals don&apos;t post a shelf

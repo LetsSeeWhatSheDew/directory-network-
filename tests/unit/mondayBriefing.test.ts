@@ -20,7 +20,7 @@ const near = (i: CheapestItem) => i.listingSlug !== "far";
 test("Monday briefing: rank, cheapest store and gap; ties share #1; far stores and lone sizes left out", () => {
   const { lines, facts } = briefPriceLines(board, "me", near, (i) => i.storeName);
   assert.equal(lines.length, 2, "gummies has no nearby store to compare, so no line");
-  assert.match(lines[0], /^Eighths? .*#2 of 3 at \$40\.00\. Cheapest is Bee at \$35\.00, \$5\.00 under you\.$/);
+  assert.match(lines[0], /^Eighths? .*#2 of 3 stores at \$40\.00\. Cheapest is Bee at \$35\.00, \$5\.00 under you\.$/);
   assert.match(lines[1], /tied for cheapest of 2 stores at \$30\.00 out the door, with Bee\.$/, "the far $20 cart doesn't count");
   assert.deepEqual(facts.length, 2);
 });

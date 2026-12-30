@@ -25,3 +25,49 @@ test("One stop: tapping all three sizes gives a whole-list answer that fits the 
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways).toBeLessThanOrEqual(1);
 });
+
+// Is this a good price? (round 14, GPT-2): a typed shelf price gives a Puff Price total and a
+// verdict; when a store lists it for less, the answer ends in a store tap (its own menu or
+// directions), and the coverage line never says "N of the N" when more stores are nearby.
+test("Good price: a typed shelf price gives a total, a verdict and a store to go to", async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.fulfill({ status: 200, body: "" }));
+  await page.goto("/good-price");
+  await page.getByLabel("Price on the shelf").fill("60");
+  const out = page.locator(".gpt-out");
+  await expect(out).toContainText(/\$\d+\.\d\d/);
+  const text = await out.innerText();
+  for (const bad of [/\bNaN\b/, /\bundefined\b/, /\$0\.00\b/, /\bnull\b/]) expect(text).not.toMatch(bad);
+  if (/for less \(any brand or strain\)/.test(text)) {
+    const go = page.locator(".gpt-go a");
+    expect(await go.count()).toBeGreaterThan(0);
+    for (const href of await go.evaluateAll((as) => as.map((a) => a.getAttribute("href") || ""))) expect(href).toMatch(/^https:\/\//);
+  }
+  const m = text.match(/We read (\d+) of the (\d+) store menus/);
+  if (m) expect(Number(m[2])).toBeGreaterThan(Number(m[1]));
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sideways).toBeLessThanOrEqual(1);
+});
+
+// Find this product (Dec 30, 2026; GPT-1's pick): the first screen compares the same product
+// across menus near the town, every price is a real amount, a search narrows it, and nothing
+// scrolls sideways on a phone.
+test("Find this product: same product, different prices, searchable, fits the screen", async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.fulfill({ status: 200, body: "" }));
+  await page.goto("/find-product");
+  const res = page.locator(".fpt-res");
+  await expect(res).toContainText(/Same menu-listed product, different prices near|nothing to compare/);
+  const text = await page.locator("main").innerText();
+  for (const bad of [/\bNaN\b/, /\bundefined\b/, /\$0\.00\b/, /\bnull\b/]) expect(text).not.toMatch(bad);
+  const cards = page.locator(".fpt-card");
+  if ((await cards.count()) > 0) {
+    await expect(cards.first()).toContainText(/\$\d+\.\d\d/);
+    await expect(page.locator(".fpt-cover")).toContainText(/We read the online menus of \d+/);
+    const brandWord = ((await cards.first().locator(".fpt-name").innerText()).split(/\s+/)[0] || "").replace(/[^A-Za-z0-9]/g, "");
+    await page.getByLabel("Brand or product").fill(brandWord);
+    await expect(res).toContainText(/match(es)? “/);
+    await page.getByLabel("Brand or product").fill("zzqx-no-such-product");
+    await expect(res).toContainText(/Nothing near .* matches/);
+  }
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sideways).toBeLessThanOrEqual(1);
+});

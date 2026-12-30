@@ -35,7 +35,7 @@ export default function MedicalFriendlyToggle({
         color: "var(--pp-body)",
         fontFamily: "var(--font-body)",
       }}
-      title={disabled ? "Coming soon — we're verifying which IL dispensaries honor the medical tax rate." : undefined}
+      title={disabled ? "Coming soon — we're checking which IL dispensaries honor the medical tax rate." : undefined}
     >
       <input
         type="checkbox"

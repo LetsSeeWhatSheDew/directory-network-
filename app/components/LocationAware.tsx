@@ -109,8 +109,8 @@ function save(loc: Loc, lat?: number, lng?: number) {
   // without sessionStorage. See lib/location.ts:getServerLocation.
   try {
     const payload: Record<string, string | number> = { city: loc.city, source: loc.source };
-    if (lat != null) payload.lat = lat;
-    if (lng != null) payload.lng = lng;
+    if (lat != null) payload.lat = coarse(lat);
+    if (lng != null) payload.lng = coarse(lng);
     const value = encodeURIComponent(JSON.stringify(payload));
     const maxAge = 30 * 24 * 60 * 60; // 30 days
     document.cookie = `pp_loc=${value}; path=/; max-age=${maxAge}; samesite=lax`;
@@ -136,10 +136,17 @@ function quickSignal(): AbortSignal | undefined {
   }
 }
 
+/** About half a mile (2 decimal places). Dec 30, 2026: the exact GPS spot stays in this
+ *  browser (sessionStorage); the pp_loc cookie, which goes to our server with every page, and
+ *  the OpenStreetMap town lookup only ever get this rounded spot (/privacy says so). */
+export function coarse(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=12&addressdetails=1`,
+      `https://nominatim.openstreetmap.org/reverse?lat=${coarse(lat)}&lon=${coarse(lng)}&format=json&zoom=12&addressdetails=1`,
       { headers: { "Accept-Language": "en" }, signal: quickSignal() }
     );
     if (!res.ok) return null;

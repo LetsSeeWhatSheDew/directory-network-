@@ -16,11 +16,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Host_Grotesk } from "next/font/google";
 import { getRegionStores, type RegionStore } from "../../lib/waysToBuy";
-import { getCheapestBoard, REF_DEF, REF_UNITS, money, citySlugOf, type CheapestItem } from "../../lib/menuPrices";
+import { getCheapestBoard, REF_DEF, REF_UNITS, money, citySlugOf, cleanBrand, cleanProduct, checkedLabel, type CheapestItem } from "../../lib/menuPrices";
+import { getShelf } from "../../lib/brandShelf";
+import { menuOtd } from "../../lib/otd";
+import { sameProductNear, diffWords } from "../../lib/sameProduct";
 import { cityCenter, milesBetween } from "../../lib/cityProfiles";
 import { CITY_IMPRESSIONS, SEARCH_WINDOW, TOP_SEARCHES } from "../../lib/searchDemand";
 import { talliesFor, tallyLine } from "../../lib/storeTally";
-import { getStoreActivity, getCompetitorMoves, moveLine } from "../../lib/storeIntel";
+import { getStoreActivity, getMovesAndWeek, moveLine } from "../../lib/storeIntel";
+import { watchlistFor, watchBlock, NOT_READ_LINE, WATCH_MAX, centralDay } from "../../lib/storeWatchlist";
+import { getWatchObs } from "../../lib/storeWatchData";
 import { briefPriceLines } from "../../lib/mondayBriefing";
 import { storeAliases } from "../../lib/reportAlias";
 import { PLANS } from "../../lib/storePlans";
@@ -55,7 +60,7 @@ function median(xs: number[]) {
 
 /** "Taps: 1 for directions. None for ordering, calls or your site." */
 function tapWords(a: { orders: number; directions: number; calls: number; website: number }): string {
-  const parts: [number, string, string][] = [[a.orders, "to order on your menu", "ordering"], [a.directions, "for directions", "directions"], [a.calls, "to call", "calls"], [a.website, "to visit your site", "your site"]];
+  const parts: [number, string, string][] = [[a.orders, "to open your online menu", "your menu"], [a.directions, "for directions", "directions"], [a.calls, "to call", "calls"], [a.website, "to visit your site", "your site"]];
   const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs[0]);
   const some = parts.filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`);
   const none = parts.filter(([n]) => n === 0).map(([, , w]) => w);
@@ -161,17 +166,39 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   const CITY_WORDS = ["peoria", "springfield", "champaign", "urbana", "bloomington", "normal", "pekin"];
   const searches = TOP_SEARCHES.filter(([q]) => !CITY_WORDS.some((c) => q.includes(c)) || q.includes(store.city.toLowerCase())).slice(0, 6);
   const checks: Array<[string, boolean, string]> = [
-    ["Deals on your PuffPrice page today", me.liveNow > 0, me.liveNow > 0 ? `${me.liveNow} live, re-checked daily` : "none found on your site right now"],
+    ["Deals on your PuffPrice page today", me.liveNow > 0, me.liveNow > 0 ? `${me.liveNow} live, re-checked several times a day` : "none found on your site right now"],
     ["Shelf prices in the price comparison", pricedHere, pricedHere ? "read from your online menu" : "we can't read your menu yet; send us its link"],
     ["Phone number", !!store.phone, store.phone ? (sample ? "on your page" : store.phone) : "missing"],
     ["Link to your website", !!store.website, store.website ? "linked from your page" : "missing"],
   ];
   const today = new Date(now).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
-  const name = sample ? `A ${store.city}-area store` : nice(store);
+  const name = sample ? `${/^[aeiou]/i.test(store.city) ? "An" : "A"} ${store.city}-area store` : nice(store);
   // Dec 28, 2026: the store's own shoppers on PuffPrice + price moves near it this week.
-  const [activity, rawMoves] = await Promise.all([getStoreActivity(slug), getCompetitorMoves(slug, store.city)]);
+  const [activity, movesWeek, shelf] = await Promise.all([getStoreActivity(slug), getMovesAndWeek(slug, store.city), getShelf()]);
+  const rawMoves = movesWeek.moves;
+  // Dec 30, 2026 (round 16): Market Watch's watchlist (lib/storeWatchlist.ts): the
+  // stores this customer picked, within RADIUS, in its own order. The public sample
+  // shows example picks: the first three nearby stores in the table whose menu we read.
+  const boardItems = REF_UNITS.flatMap((r) => board.byRef[r]);
+  const readSlugs = new Set(boardItems.map((i) => i.listingSlug));
+  const watchSlugs = sample
+    ? rows.filter((r) => r.store.slug !== slug && readSlugs.has(r.store.slug)).slice(0, 3).map((r) => r.store.slug)
+    : watchlistFor(slug).filter((w) => rows.some((r) => r.store.slug === w));
+  const watchToday = centralDay(now);
+  const watch = await Promise.all(
+    watchSlugs.map(async (w) => {
+      const r = rows.find((x) => x.store.slug === w)!;
+      return { mi: r.mi, block: watchBlock({ slug: w, name: nm(r.store), items: boardItems, weekItems: movesWeek.week, obs: await getWatchObs(w), today: watchToday, countsOnly: sample }) };
+    }),
+  );
+  // Dec 30, 2026 (GPT-2's decision-value review, all four agreed): the same
+  // menu-listed product here and at the stores within RADIUS miles.
+  const same = sameProductNear(shelf.rows, shelf.stores, slug, new Set(rows.map((r) => r.store.slug)), (r, s) => menuOtd(r.pretax, REF_DEF[r.ref].taxTier, s.city, s.slug), 8); // 8 rows fit the letter page with long product names
+  const miOf = (s: string) => rows.find((r) => r.store.slug === s)?.mi;
+  // Miles are between town centers, so 0 means the same town.
+  const miLabel = (mi: number | undefined) => (mi === undefined ? "? mi" : mi === 0 ? "same town" : `${mi} mi`);
   // Sample: no town either (a town with one store would name it).
-  const moves = rawMoves?.map((m) => (sample ? { ...m, store: label(m.slug, m.store), city: `${rows.find((r) => r.store.slug === m.slug)?.mi ?? "?"} mi` } : m)) ?? null;
+  const moves = rawMoves?.map((m) => (sample ? { ...m, store: label(m.slug, m.store), city: miLabel(rows.find((r) => r.store.slug === m.slug)?.mi) } : m)) ?? null;
   // A store's own PuffPrice counts stay in its private report; the public sample shows labeled examples.
   const act = sample ? null : activity?.last30;
   const actPrior = sample ? null : activity?.prior30;
@@ -214,7 +241,8 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   const observations = obsByStore.reduce((n, o) => n + o.length, 0);
   const at = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" }) : "—";
-  const pages = 3;
+  const pages = 3 + (same.lines.length ? 1 : 0) + (watch.length ? 1 : 0);
+  const watchPage = same.lines.length ? 4 : 3;
 
   return (
     <div className={`mr-root ${sans.variable}`} tabIndex={0} role="region" aria-label={`Market report for ${name}`}>
@@ -241,11 +269,11 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           {name}
         </h1>
         <p className="mr-lede">
-          How your deals and prices compare with the {others.length} other stores within {RADIUS} miles of {store.city} (miles between town centers). We watch the deals on all {rows.length} stores&apos; own sites daily.
+          How your deals and prices compare with the {others.length} other stores within {RADIUS} miles of {store.city} (miles between town centers). We watch the deals on all {rows.length} stores&apos; own sites several times a day.
         </p>
         <p className="mr-cover">
           <b>{rows.filter((r) => pricedSlugs.has(r.store.slug)).length} of {rows.length}</b>
-          <span>nearby store menus we could read for prices in the latest run. Deals are watched at all {rows.length}; prices only where the menu can be read.</span>
+          <span>store menus we could read for prices in the latest run: yours and the {others.length} near you. Deals are watched at all {rows.length}; prices only where the menu can be read.</span>
         </p>
 
         <div className="mr-stats">
@@ -328,7 +356,21 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <span>{name}</span>
         </header>
 
-        <h2 className="mr-h2 first" data-keep-font="">Shelf prices near you, with tax</h2>
+        {/* Dec 30, 2026 (GPT-2): what changed near you leads page 2, before the shelf prices. */}
+        <h2 className="mr-h2 first" data-keep-font="">Price moves near you this week</h2>
+        {moves === null ? (
+          <p className="mr-note">We don&apos;t have a menu read from a week ago to compare yet.</p>
+        ) : moves.length ? (
+          <ol className="mr-find">
+            {moves.map((m) => (
+              <li key={`${m.ref}|${m.slug}`}>{m.undercut ? <b>Under you: </b> : null}{moveLine(m)}</li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mr-note">No store within {RADIUS} miles dropped its lowest listed eighth, cart or gummies by $1 or more this week.</p>
+        )}
+
+        <h2 className="mr-h2" data-keep-font="">Shelf prices near you, with tax</h2>
         {board.stores ? (
           <div className="mr-prices">
             {prices.map((p) => (
@@ -353,7 +395,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             ))}
           </div>
         ) : (
-          <p className="mr-p">The menu reader hasn&apos;t read a store within {RADIUS} miles of {store.city} in the last 36 hours. This section fills in on the next daily read.</p>
+          <p className="mr-p">The menu reader hasn&apos;t read a store within {RADIUS} miles of {store.city} in the last 36 hours. This section fills in on the next read.</p>
         )}
         <p className="mr-note">
           Lowest price per store for the same size, any brand (not the same product), from each store&apos;s own online menu, with that store&apos;s own town taxes added. Flower over 35% THC and infused flower are left out (they&apos;re taxed at a higher rate), and so are carts the menu lists at 35% THC or under; a cart with no THC listed is taxed as over 35%.
@@ -366,7 +408,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             <div className="mr-stats mr-stats-sm">
               <div><span>Visitors</span><b>31</b><em>example number</em></div>
               <div><span>Views</span><b>58</b><em>example: 40 store-page views, 18 deal-page views</em></div>
-              <div><span>Order taps</span><b>4</b><em>example number</em></div>
+              <div><span>Menu taps</span><b>4</b><em>example number</em></div>
               <div><span>Other taps</span><b>6</b><em>example: 4 directions, 1 call, 1 to your site</em></div>
             </div>
             <p className="mr-note"><b>Example numbers, not this store&apos;s.</b> A store&apos;s real visitor and tap counts appear only in its own private report.</p>
@@ -375,7 +417,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <div className="mr-stats mr-stats-sm">
             <div><span>Visitors</span><b>{act.browsers}</b><em>the 30 days before: {actPrior?.browsers ?? "—"}</em></div>
             <div><span>Views</span><b>{act.storeViews + act.dealViews}</b><em>{act.storeViews} of your page, {act.dealViews} of your deals</em></div>
-            <div><span>Order taps</span><b>{act.orders}</b><em>to your own online menu</em></div>
+            <div><span>Menu taps</span><b>{act.orders}</b><em>&ldquo;Order on their menu&rdquo; to your own online menu, not orders</em></div>
             <div><span>Directions, calls, site</span><b>{act.directions + act.calls + act.website}</b><em>{act.directions} directions, {act.calls} calls, {act.website} to your site</em></div>
           </div>
         ) : (
@@ -406,19 +448,6 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           </>
         ) : null}
 
-        <h2 className="mr-h2" data-keep-font="">Price moves near you this week</h2>
-        {moves === null ? (
-          <p className="mr-note">We don&apos;t have a menu read from a week ago to compare yet.</p>
-        ) : moves.length ? (
-          <ol className="mr-find">
-            {moves.map((m) => (
-              <li key={`${m.ref}|${m.slug}`}>{m.undercut ? <b>Under you: </b> : null}{moveLine(m)}</li>
-            ))}
-          </ol>
-        ) : (
-          <p className="mr-note">No store within {RADIUS} miles cut its cheapest eighth, cart or gummies by $1 or more this week.</p>
-        )}
-
         <h2 className="mr-h2" data-keep-font="">Your listing, as shoppers see it today</h2>
         <ul className="mr-checks">
           {checks.map(([k, ok, v]) => (
@@ -429,7 +458,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             </li>
           ))}
         </ul>
-        <p className="mr-note">Something wrong? Send the page on your site that shows the change and we fix it the same day.</p>
+        <p className="mr-note">Something wrong? Send the page on your site that shows the change and we fix it, usually within one business day.</p>
 
         <h2 className="mr-h2" data-keep-font="">What PuffPrice showed up for on Google</h2>
         <div className="mr-search">
@@ -468,7 +497,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <div className="mr-price">
             <b>${PLANS[0].price}</b>
             <span>a month, {PLANS[0].name}</span>
-            <em>{PLANS[1].name} (${PLANS[1].price}) adds a Monday briefing and a watchlist of 5 stores. {PLANS[2].name} (${PLANS[2].price}) covers up to 3 of your stores. This first report is free. Billed by invoice, month to month. All plans: puffprice.com/for-dispensaries/plans</em>
+            <em>{PLANS[1].name} (${PLANS[1].price}) adds a Monday briefing and a watchlist of up to 5 nearby stores. {PLANS[2].name} (${PLANS[2].price}) covers up to 3 of your stores. This first report is free. Billed by invoice, month to month. All plans: puffprice.com/for-dispensaries/plans</em>
           </div>
         </div>
         <p className="mr-rule">
@@ -479,6 +508,104 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <span>2 / {pages}</span>
         </footer>
       </section>
+      {same.lines.length ? (
+        <section className="mr-page">
+          <header className="mr-top">
+            <span className="mr-word">
+              <i aria-hidden="true" />
+              PuffPrice
+            </span>
+            <span>{name}</span>
+          </header>
+
+          <p className="mr-kicker">Included in {PLANS[1].name} (${PLANS[1].price}) and up</p>
+          <h2 className="mr-h2 flat" data-keep-font="">Same product near you</h2>
+          <p className="mr-p">
+            What your menu lists for a product, against the lowest shelf price for the same menu-listed product at a store within {RADIUS} miles. {same.matched === same.mineListed && same.matched > 1 ? `All ${same.matched}` : `${same.matched} of the ${same.mineListed}`} eighths, 1g carts and 100mg gummies on your menu also appear on at least one nearby menu we can read{same.matched > same.lines.length ? `; the ${same.lines.length} with the biggest difference are shown` : ""}.
+          </p>
+          <table className="mr-t mr-same" tabIndex={0} aria-label="Same product near you">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Your shelf price</th>
+                <th scope="col">Lowest nearby shelf price</th>
+                <th scope="col">Store</th>
+                <th scope="col">Difference</th>
+              </tr>
+            </thead>
+            <tbody>
+              {same.lines.map((l) => (
+                <tr key={l.productId}>
+                  <td>
+                    {cleanProduct(l.product, l.brand) || l.product}
+                    <span className="sub">{[cleanBrand(l.brand), REF_DEF[l.ref].label].filter(Boolean).join(" · ")}</span>
+                  </td>
+                  <td data-l="Your shelf price">
+                    {money(l.mine.pretax)}
+                    <span className="sub">{l.mine.otd != null ? `${money(l.mine.otd)} Puff Price` : "no tax rate"}{l.mine.onSale ? " · your menu says sale" : ""}</span>
+                  </td>
+                  <td data-l="Lowest nearby shelf price">
+                    {money(l.low.pretax)}
+                    <span className="sub">{l.low.otd != null ? `${money(l.low.otd)} Puff Price` : "no tax rate"}{l.low.onSale ? " · their menu says sale" : ""}</span>
+                  </td>
+                  <td data-l="Store">
+                    {label(l.low.slug, nice({ name: l.low.store, city: l.low.city }))}
+                    <span className="sub">
+                      {sample ? `${miLabel(miOf(l.low.slug))} · ` : ""}read {checkedLabel(l.low.checkedAt)}{l.stores > 1 ? ` · on ${l.stores} nearby menus` : ""}
+                    </span>
+                  </td>
+                  <td data-l="Difference">{diffWords(l.diff, money)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mr-note">
+            The difference is in shelf price, the price each store sets; the Puff Price adds that store&apos;s own town taxes. Matched by each menu&apos;s own product record (brand, product name and size), not maker SKU or barcode codes. A menu listing isn&apos;t proof of stock, and prices change. A product not shown here may still be sold at stores whose menus we couldn&apos;t read or that name it differently. Carts showing 35% THC or less on their menus are left out of this comparison. Read times are Central.
+          </p>
+          <footer className="mr-foot">
+            <span>Questions or corrections: hi@puffprice.com · puffprice.com/for-dispensaries</span>
+            <span>3 / {pages}</span>
+          </footer>
+        </section>
+      ) : null}
+      {watch.length ? (
+        <section className="mr-page">
+          <header className="mr-top">
+            <span className="mr-word">
+              <i aria-hidden="true" />
+              PuffPrice
+            </span>
+            <span>{name}</span>
+          </header>
+
+          <p className="mr-kicker">Included in {PLANS[1].name} (${PLANS[1].price}) and up</p>
+          <h2 className="mr-h2 flat" data-keep-font="">The stores you watch</h2>
+          <p className="mr-p">
+            {sample
+              ? `Example picks: a ${PLANS[1].name} customer picks up to ${WATCH_MAX} nearby stores, and each one is named in every report and Monday briefing. These are the first ${watch.length} nearby stores in the table whose menu we read.`
+              : `The ${watch.length === 1 ? "nearby store" : `${watch.length} nearby stores`} you chose to watch, in your order. For each: its latest menu read, shelf-price changes on the same products since a week ago, and the deals we saw on its own site this week and last.`}
+          </p>
+          <div className="mr-watch">
+            {watch.map(({ mi, block }) => (
+              <div key={block.slug} className="mr-watch-store">
+                <h3 data-keep-font="">
+                  {block.name} <span className="sub">{miLabel(mi)}</span>
+                </h3>
+                <p><b>Menu</b><span>{block.price ?? NOT_READ_LINE}</span></p>
+                {block.moves ? <p><b>Prices</b><span>{block.moves}</span></p> : null}
+                <p><b>Deals</b><span>{block.deals.replace(/^Deals: (.)/, (_m, c: string) => c.toUpperCase())}</span></p>
+              </div>
+            ))}
+          </div>
+          <p className="mr-note">
+            Lowest listed means the cheapest item at that size on the store&apos;s menu, any brand. A price change is shown only when it&apos;s the same product both weeks; a different cheapest product isn&apos;t a price cut. &ldquo;First seen&rdquo; is when we first saw a deal, not when the store started it; &ldquo;not seen this week&rdquo; means we didn&apos;t see it on the store&apos;s own site this week, not that it ended. With tax = that store&apos;s own town taxes; the register has the final word.
+          </p>
+          <footer className="mr-foot">
+            <span>Questions or corrections: hi@puffprice.com · puffprice.com/for-dispensaries</span>
+            <span>{watchPage} / {pages}</span>
+          </footer>
+        </section>
+      ) : null}
       <section className="mr-page">
         <header className="mr-top">
           <span className="mr-word">
@@ -489,7 +616,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
         </header>
 
         <h2 className="mr-h2 first" data-keep-font="">How this report was made</h2>
-        <p className="mr-p">Deals and shelf prices come from what stores post on their own websites and menus, read by PuffPrice daily. Prices with tax are worked out by PuffPrice: the posted price plus the store&apos;s city-area tax. Cannabis tax rates come from the Illinois Department of Revenue; each town&apos;s general sales tax comes from salestaxhandbook.com, checked against the Department&apos;s rate-change bulletins. The store&apos;s register has the final word. Where we have no reading, the report says so.</p>
+        <p className="mr-p">Deals and shelf prices come from what stores post on their own websites and menus, read by PuffPrice several times a day. Prices with tax are worked out by PuffPrice: the posted price plus the store&apos;s city-area tax. Cannabis tax rates come from the Illinois Department of Revenue; each town&apos;s general sales tax comes from salestaxhandbook.com, checked against the Department&apos;s rate-change bulletins. The store&apos;s register has the final word. Where we have no reading, the report says so.</p>
 
         <ul className="mr-trust">
           <li>
@@ -517,8 +644,14 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           </li>
           <li>
             <b>Same size, not same product</b>
-            <span>Shelf prices compare each store&apos;s cheapest item at the same size (an eighth, a 1g cart, 100mg of gummies), any brand. Price moves compare each store&apos;s lowest listed price at that size a week apart, which may be a different product. They are not the same product at every store. Miles are between town centers, not storefronts.</span>
+            <span>Shelf prices compare each store&apos;s cheapest item at the same size (an eighth, a 1g cart, 100mg of gummies), any brand. Price moves compare each store&apos;s lowest listed price at that size a week apart, which may be a different product. They are not the same product at every store. Miles are between town centers, not storefronts.{same.lines.length ? " The “Same product near you” page is the exception: it matches each menu's own product record." : ""}</span>
           </li>
+          {!same.lines.length && shelf.rows.length ? (
+            <li>
+              <b>Same product near you</b>
+              <span>No product on your menu matched a nearby menu we could read in the last 36 hours. That doesn&apos;t mean other stores don&apos;t carry them: their menus may be unreadable or list them differently.</span>
+            </li>
+          ) : null}
           <li>
             <b>Tax</b>
             <span>Prices with tax add the store&apos;s city-area taxes to the shelf price. Flower over 35% THC and infused flower are left out (higher tax).</span>
@@ -536,10 +669,10 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             <span>Nobody pays to rank, including you. We never sell personal data. Stores can buy this report; buying it never changes where anyone shows up on PuffPrice.</span>
           </li>
         </ul>
-        <p className="mr-note">Something wrong? Send the page on your site that shows it and we fix it the same day: hi@puffprice.com.</p>
+        <p className="mr-note">Something wrong? Send the page on your site that shows it and we fix it, usually within one business day: hi@puffprice.com.</p>
         <footer className="mr-foot">
           <span>puffprice.com · Nobody pays to rank, including you.</span>
-          <span>3 / {pages}</span>
+          <span>{pages} / {pages}</span>
         </footer>
       </section>
       {sample && briefing.length ? (
@@ -548,8 +681,8 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <h2 className="mr-h2 flat" id="mr-brief-h" data-keep-font="">A Monday briefing, by email</h2>
           <p className="mr-note">An example of this store&apos;s Monday email, from the same menu read as the report above, other stores&apos; names hidden. With {PLANS[1].name} it comes every Monday morning, and you also name up to 5 stores to follow.</p>
           <div className="mr-mail">
-            <p><b>Subject:</b> Your prices vs. {store.city} this week</p>
-            <p>Here&apos;s where your store stood this morning against every store within {RADIUS} miles, out the door with tax:</p>
+            <p><b>Subject:</b> Monday price check: your store</p>
+            <p><b>Your price position this week</b> (among the stores within {RADIUS} miles whose menus we read that list that size, out the door with tax)</p>
             <ul>{briefing.map((l) => <li key={l}>{l}</li>)}</ul>
             {moves && moves.length ? (
               <>
@@ -599,6 +732,14 @@ const CSS = `
 .mr-t td{border-bottom:1px solid var(--rule);padding:.055in .06in;font-variant-numeric:tabular-nums}
 .mr-t tr.me td{background:var(--gold-soft);font-weight:600}
 .mr-t sup{color:var(--gold-ink);margin-left:2px}
+.mr-t .sub{display:block;font-size:8pt;font-weight:400;color:var(--muted);margin-top:1px}
+.mr-same td{vertical-align:top}
+.mr-watch{margin:.12in 0 0}
+.mr-watch-store{border-top:1px solid var(--rule);padding:.1in 0 .08in}
+.mr-root .mr-watch-store h3{margin:0 0 .04in;font-family:var(--mr-sans),sans-serif!important;font-size:10.5pt;font-weight:600;color:var(--ink)}
+.mr-watch-store h3 .sub{font-weight:400;color:var(--muted);font-size:8.5pt;margin-left:6px}
+.mr-watch-store p{margin:.02in 0;font-size:9pt;line-height:1.4;display:grid;grid-template-columns:.6in 1fr;column-gap:.06in}
+.mr-watch-store p b{font-size:7.5pt;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding-top:.02in}
 .mr-bar{display:inline-block;width:.6in;height:6px;border-radius:3px;background:var(--rule);margin-right:6px;position:relative;vertical-align:middle;overflow:hidden}
 .mr-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--green)}
 .mr-note{margin:.08in 0 0;font-size:8pt;line-height:1.4;color:var(--muted)}
@@ -670,7 +811,16 @@ const CSS = `
   .mr-prices,.mr-search,.mr-offer{grid-template-columns:1fr}
   .mr-price{border-left:0;padding-left:0;border-top:1px solid rgba(244,239,228,.2);padding-top:12px}
   .mr-t{display:block;overflow-x:auto;font-size:12px;white-space:nowrap}
-  .mr-foot{flex-wrap:wrap;gap:6px}
+  /* Dec 30, 2026: on a phone each same-product row is a small card, not a sideways scroll. */
+  .mr-same{white-space:normal;overflow:visible;font-size:13px}
+  .mr-same thead{display:none}
+  .mr-same tbody,.mr-same td{display:block}
+  .mr-same tr{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;border-bottom:1px solid var(--rule);padding:10px 0}
+  .mr-same td:first-child{grid-column:1/-1}
+  .mr-same td{border:0;padding:2px 0}
+  .mr-same td:first-child{font-weight:600}
+  .mr-same td[data-l]::before{content:attr(data-l);display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+  .mr-foot{flex-wrap:wrap;gap:6px;padding-bottom:.5in}
   .mr-checks li{grid-template-columns:26px 1fr;row-gap:2px}
   .mr-checks em{grid-column:2}
   .mr-trust li{grid-template-columns:1fr;gap:2px}

@@ -6,8 +6,8 @@
 // Source verification (2026-05-01):
 //   1. State Cannabis Purchaser Excise Tax — 10 / 20 / 25% by THC tier.
 //      Source: https://tax.illinois.gov/research/taxinformation/other/cannabis-taxes.html
-//   2. State sales (Retailers' Occupation Tax) — 6.25% statewide, applies
-//      to cannabis on top of the excise.
+//   2. State sales (Retailers' Occupation Tax) — 6.25% statewide, on the
+//      shelf price (not on the excise; see the calculation order below).
 //      Source: https://tax.illinois.gov/research/taxrates.html
 //   3. Municipal Cannabis ROT — set per city, capped at 3%.
 //      Source: IL Municipal League PDF "Municipal Cannabis Tax Rates"
@@ -24,10 +24,25 @@
 //      Source: salestaxhandbook.com/illinois/rates/<city>, retrieved
 //      2026-05-01.
 //
-// Calculation order (matches IL DOR stacking rule):
-//   1. Cannabis excise applies to the shelf price.
-//   2. State sales, local sales, county cannabis ROT, muni cannabis ROT
-//      all apply to (shelfPrice + excise) — i.e. the excise IS taxed.
+// Calculation order (corrected Dec 30, 2026; until then the sales and
+// cannabis ROT lines were taken on shelf + excise, which overstated every
+// total by 1.5% to 3% of the shelf price):
+//   1. Cannabis excise applies to the shelf price (410 ILCS 705/65-10(a)).
+//   2. State sales, local sales, county cannabis ROT and muni cannabis ROT
+//      each apply to the shelf price only. None is charged on the excise or
+//      on each other. Sources, read on ilga.gov Dec 30, 2026:
+//      - 86 Ill. Adm. Code 424.105 (county) and 425.105 (municipal): their
+//        "selling price" leaves out "any amounts added to a purchaser's bill
+//        because of charges made under ... the Cannabis Purchaser Excise Tax Law".
+//      - 410 ILCS 705/65-10(a): the excise is "imposed upon purchasers"; 65-15:
+//        stated "separate and apart from the purchase price".
+//      - 86 Ill. Adm. Code 130.435: a tax on the consumer (its example is the
+//        motor fuel tax) is not part of the ROT "selling price".
+//      - IDOR ST 26-0013-GIL (Apr 28, 2026; non-binding), page 1: "Cannabis
+//        purchaser excise tax is not part of the seller's gross receipts subject
+//        to tax." (tax.illinois.gov taxarchive letter-rulings/sales-tax/2026/
+//        st26-0013-gil.pdf, read Dec 30.) A 2019 ICPAS article agrees. A real register
+//      receipt is the final check: "The counter always has the final word."
 //   See `calculateOutTheDoor` below for the deterministic implementation.
 
 export type ThcTier = "flower" | "concentrate" | "edible";
@@ -240,11 +255,10 @@ export function findCityRates(slug: string): CityTaxRates | undefined {
 /**
  * Calculate out-the-door price + breakdown.
  *
- * IL DOR stacking order (load-bearing — match it exactly):
- *   1. Cannabis excise applies to the shelf price.
- *   2. Subtotal = shelf + excise.
- *   3. State sales, local sales, county cannabis ROT, muni cannabis ROT
- *      ALL apply to subtotal (i.e. the excise tax IS itself taxed).
+ * Each tax is figured on the shelf price (load-bearing; sources at the top):
+ *   1. Cannabis excise: shelf x 10 / 20 / 25%.
+ *   2. State sales, local sales, county cannabis ROT, muni cannabis ROT:
+ *      each shelf x its rate. None is charged on the excise.
  *
  * Returns dollar amounts to 4 decimal precision; UI rounds for display.
  */
@@ -268,12 +282,12 @@ export function calculateOutTheDoor(
   const safePrice = Math.max(0, Number(shelfPrice) || 0);
   const exciseRate = STATE_EXCISE_RATES[tier];
   const cannabisExcise = safePrice * exciseRate;
-  const subtotal = safePrice + cannabisExcise;
 
-  const stateSalesTax = subtotal * rates.stateSalesTax;
-  const countyCannabisTax = subtotal * rates.countyCannabisRot;
-  const municipalCannabisTax = subtotal * rates.municipalCannabisRot;
-  const localSalesTax = subtotal * rates.localSalesTax;
+  // Every line on the shelf price: none of these is charged on the excise.
+  const stateSalesTax = safePrice * rates.stateSalesTax;
+  const countyCannabisTax = safePrice * rates.countyCannabisRot;
+  const municipalCannabisTax = safePrice * rates.municipalCannabisRot;
+  const localSalesTax = safePrice * rates.localSalesTax;
 
   const totalTax =
     cannabisExcise +

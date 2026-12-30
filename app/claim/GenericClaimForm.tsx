@@ -71,8 +71,8 @@ export default function GenericClaimForm() {
           Got it — we&apos;ll be in touch.
         </div>
         <div style={{ fontSize: ".88rem", color: "var(--pp-signal)", lineHeight: 1.55 }}>
-          We&apos;ll verify and reach out via{" "}
-          <strong>{email}</strong> within 24 hours. In the meantime, keep selling.
+          We&apos;ll check that you work for this store and reach out at{" "}
+          <strong>{email}</strong>, usually within one business day. In the meantime, keep selling.
         </div>
       </div>
     );

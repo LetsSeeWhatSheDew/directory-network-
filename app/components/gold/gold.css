@@ -125,6 +125,15 @@
 }
 .g-city { font-family: inherit; cursor: pointer; }
 .g-city svg { width: 14px; height: 14px; color: var(--g-gold); }
+/* Dec 30, 2026: on the smallest phones (375px) both pills wrapped onto two lines each. */
+.g-head-nav a.g-hl.g-hl-pp, .g-city { white-space: nowrap; }
+@media (max-width: 380px) {
+  .g-head-in { gap: 8px; }
+  .g-head-nav { gap: 4px; }
+  .g-head-nav a.g-hl.g-hl-pp { font-size: 12.5px; padding: 5px 8px; }
+  .g-city { font-size: 12.5px; padding: 6px 9px; gap: 4px; }
+  .g-city svg { width: 12px; height: 12px; }
+}
 .g-menu { position: relative; }
 .g-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--g-cream); }
 .g-menu summary::-webkit-details-marker { display: none; }

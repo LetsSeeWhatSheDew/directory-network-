@@ -581,7 +581,7 @@ export default async function DispensaryProfilePage({
           {shelf.items.length > 0 && (
             <section className="g-block" aria-label="Shelf prices here today">
               <div className="g-eyebrow">On their menu today · tax included</div>
-              <h2 className="g-display">Is it actually a deal?</h2>
+              <h2 className="g-display">Is it a deal?</h2>
               <div className="g-hours">
                 {shelf.items.map((it) => {
                   const c = shelf.cmp[`${it.ref}|${slug}`];

@@ -83,7 +83,9 @@ async function handle(req: NextRequest): Promise<NextResponse> {
       rate_limited_hosts: summary.rate_limited_hosts,
       verification: {
         scanned: verification.scanned,
-        bumped: verification.bumped,
+        // bumped is always 0 since Dec 30 (the sweep never moves verified_at);
+        // trusted = deals at stores read in the last 48 h, kept active as they were.
+        trusted: verification.trusted,
         held: verification.held,
         deactivated: verification.deactivated,
         skipped: verification.skipped ?? false,

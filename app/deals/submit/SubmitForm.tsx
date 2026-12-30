@@ -177,7 +177,7 @@ export default function SubmitForm({ listings }: Props) {
           Thanks — we got your deal submission.
         </div>
         <p style={{ fontSize: ".95rem", color: "var(--pp-signal)", lineHeight: 1.55, marginBottom: 14 }}>
-          We&apos;ll review and publish it within 24 hours. If there&apos;s anything we need
+          We&apos;ll check it against your own website and publish it once it&apos;s there, usually within one business day. If there&apos;s anything we need
           to double-check, we&apos;ll email you at <strong>{form.submitter_email}</strong>.
         </p>
         <button

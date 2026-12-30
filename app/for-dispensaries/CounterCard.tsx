@@ -59,6 +59,7 @@ export default function CounterCard({
   url,
   store,
   headline,
+  scanLine = "Psst. Scan to compare deals nearby.",
   smallPrint,
   screenTitle,
   screenText,
@@ -71,6 +72,8 @@ export default function CounterCard({
   url: string;
   store?: string | null;
   headline: string;
+  /** The line under the QR. A store's own card leads with that store (its QR opens the store's page). */
+  scanLine?: string;
   smallPrint: string;
   screenTitle: string;
   screenText: React.ReactNode;
@@ -95,7 +98,7 @@ export default function CounterCard({
         <img className="cc-dot-art" src="/brand/mascot/dot.webp" alt="" width={480} height={392} />
         <div className="cc-qr" dangerouslySetInnerHTML={{ __html: svg }} />
       </div>
-      <div className="cc-scan">Psst. Point your phone camera here.</div>
+      <div className="cc-scan">{scanLine}</div>
       <div className="cc-url">{shown}</div>
       <div className="cc-trust">
         {/* eslint-disable-next-line @next/next/no-img-element -- print art */}

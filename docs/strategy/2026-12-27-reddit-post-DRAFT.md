@@ -1,4 +1,34 @@
-# DRAFT: Reddit post, December price check (Matthew posts; refreshes the Nov 24 draft)
+# DRAFT: Reddit (Matthew posts; nothing is posted for him)
+
+> **Dec 30, 2026: don't post any December number in this file** (e.g. "Peoria's typical eighth is $22.77"). They
+> were figured before the tax correction and run high. Post after January's Price Check (about Jan 9) with its numbers.
+
+## Round 14 (Dec 30, 2026; GPT-1 + Claude 1): ask the moderators first, then post this shorter version
+
+The Peoria subreddit is **r/PeoriaIL** (a mirror shows its rule since March 2025: posts must be about the Peoria area; its self-promotion rule wasn't readable: UNVERIFIED, check the live sidebar). The older list below said r/peoria. GPT-1's rule: don't post anywhere until the moderators say yes. Then one disclosed post, and answer questions like a neighbor. Second ask: **r/centralillinois** (about 42K members in an archived snapshot; its self-promotion rule: UNKNOWN).
+
+**1. Modmail to the r/PeoriaIL moderators (from your own account):**
+
+> Hi mods. I'm local to Central Illinois and built PuffPrice, a free, no-account, 21+ tool that reads Central Illinois dispensaries' own websites; nobody pays to rank. May I make one post about it, or is there a weekly thread where that belongs? If it's not a fit, no problem: I'll take no for an answer and won't post.
+
+**2. The post, only after a yes (about 80 words):**
+
+> **A local cannabis price check, with tax included**
+>
+> I'm local to Peoria and built PuffPrice, a free, no-account tool for adults 21+ that reads dispensaries' own websites. Nobody pays to rank.
+>
+> One finding: in our [January] Price Check, the median tax-included price for an eighth near Peoria was $[January's number]. In Peoria, tax adds 25% to an eighth's shelf price.
+>
+> PuffPrice shows local deals, shelf prices with tax, and links to each store's own menu: puffprice.com/price-check
+>
+> I built it. Ask me anything, and tell me what's wrong with it.
+
+Use January's Price Check numbers (about Jan 9): December's totals were figured before the Dec 30 tax correction (they run about 27 cents high on an $18 eighth). No vote asking, no second account, one post.
+
+---
+
+## The Dec 27 draft (replaced: it said "every Central IL dispensary", "what weed actually costs" and "Same eighth")
+
 
 **Status:** draft, not posted. Matthew posts from his own account, one sub at a time, and answers comments.
 Read each sub's self-promotion rules first (weekly thread only, "I made this" flair, or banned: then skip).

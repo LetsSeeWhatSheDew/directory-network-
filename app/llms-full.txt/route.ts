@@ -129,7 +129,7 @@ export async function GET() {
     "## Illinois law, 2026",
     `- Drive-thru dispensaries became legal when SB 3222 was signed on June 12, 2026 (IDFPR must approve each store's setup). None open in Central Illinois yet. ${u}/drive-thru`,
     "- SB 3222 also allows hours until 2 a.m. with city approval and doubled possession limits for residents: 60 g flower, 1,000 mg THC in infused products, 10 g concentrate.",
-    `- Every dispensary can add medical sales; IDFPR issued the first batch of licenses Sept 10, 2026. ${u}/medical`,
+    `- Any adult-use dispensary can apply to add medical sales; IDFPR issued the first batch of licenses Sept 10, 2026. ${u}/medical`,
     `- Cannabis delivery is not legal in Illinois; HB2557 (delivery licenses) died in committee in 2026. ${u}/illinois-cannabis-delivery`,
     `- The Illinois Hemp Act takes effect Nov 12, 2026, capping hemp products at 0.4 mg total THC per container (delta-8 etc. leave gas stations). ${u}/illinois-hemp-law`,
     "",

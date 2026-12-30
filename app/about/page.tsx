@@ -78,7 +78,7 @@ export default function AboutPage() {
 
         <p>
           So we built a smaller thing that does one thing better. Direct from
-          the dispensary&apos;s own website. Verified daily. Honest about
+          the dispensary&apos;s own website. Checked daily. Honest about
           what we know and what we don&apos;t. No paid placement, no
           national-aggregator inventory passed off as real coverage, and we
           don&apos;t resell menus or product feeds: stores pay only for a

@@ -13,7 +13,18 @@ test("storeIntel: a nearby store that drops below you is an undercut, listed fir
   assert.equal(m.length, 1, "Springfield is outside 15 miles");
   assert.equal(m[0].undercut, true);
   assert.equal(m[0].before, 32);
-  assert.match(moveLine(m[0]), /lowest listed eighth went from \$32\.00 to \$27\.00 with tax.*\$3\.00 under your \$30\.00/);
+  assert.match(moveLine(m[0]), /lowest listed eighth went from \$32\.00 to \$27\.00 with tax.*\$3\.00 under your lowest listed eighth \(\$30\.00\)/);
+});
+
+test("storeIntel: a drop says whether it's the same product or a different one now cheapest (GPT-2, Dec 30)", () => {
+  const week = [b("me", "Peoria", "eighth", 30), b("rival", "Peoria", "eighth", 32)];
+  const sameNow = [b("me", "Peoria", "eighth", 30), b("rival", "Peoria", "eighth", 27)];
+  assert.match(moveLine(competitorMoves("me", "Peoria", sameNow, week)[0]), /\(Brand Thing, the same product both weeks\)/);
+  const otherNow = [b("me", "Peoria", "eighth", 30), { ...b("rival", "Peoria", "eighth", 27), product: "Other" }];
+  const line = moveLine(competitorMoves("me", "Peoria", otherNow, week)[0]);
+  assert.match(line, /went from \$32\.00 to \$27\.00 with tax \(now Brand Other; a different product was their cheapest a week ago\)/);
+  const newcomer = [b("me", "Peoria", "eighth", 30), b("new", "Peoria", "eighth", 26)];
+  assert.match(moveLine(competitorMoves("me", "Peoria", newcomer, week)[0]), /is now \$26\.00 with tax \(Brand Thing\)/);
 });
 
 test("storeIntel: small wiggles and unchanged prices are not news", () => {

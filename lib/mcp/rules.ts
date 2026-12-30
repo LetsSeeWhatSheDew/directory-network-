@@ -134,7 +134,7 @@ export const RULES: Record<RuleTopic, Rule> = {
   tax: {
     topic: "tax",
     question: "How is recreational cannabis taxed in Illinois?",
-    answer: `The Cannabis Purchaser Excise Tax applies to the shelf price: ${pct(STATE_EXCISE_RATES.flower)} on flower and pre-rolls with 35% THC or less, ${pct(STATE_EXCISE_RATES.edible)} on cannabis-infused products (edibles, tinctures, drinks, topicals), and ${pct(STATE_EXCISE_RATES.concentrate)} on cannabis with more than 35% THC (concentrates, most vape carts, high-potency flower). Then the ${pct(STATE_SALES_TAX)} state sales tax, local sales tax, and county and municipal cannabis taxes all apply to the shelf price plus the excise, so the excise gets taxed too.`,
+    answer: `The Cannabis Purchaser Excise Tax applies to the shelf price: ${pct(STATE_EXCISE_RATES.flower)} on flower and pre-rolls with 35% THC or less, ${pct(STATE_EXCISE_RATES.edible)} on cannabis-infused products (edibles, tinctures, drinks, topicals), and ${pct(STATE_EXCISE_RATES.concentrate)} on cannabis with more than 35% THC (concentrates, most vape carts, high-potency flower). The ${pct(STATE_SALES_TAX)} state sales tax, local sales tax, and county and municipal cannabis taxes each apply to the shelf price too; none is charged on the excise (86 Ill. Adm. Code 424.105 and 425.105).`,
     points: [
       "County and municipal cannabis retailers' occupation taxes are up to 3% each; every dispensary-active Central Illinois city and its county charge the full 3%, a combined 6%.",
       "Local general sales tax on top of the state 6.25% runs 2.75% to 3.50% across the nine Central Illinois cities with dispensaries.",
