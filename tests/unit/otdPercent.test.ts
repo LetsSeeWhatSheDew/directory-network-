@@ -181,3 +181,35 @@ test("product type: AIO is a vape; a bare size yields to the deal's category", a
   assert.equal(otdFor({ ...at, deal_title: "$10 1g Kush" })!.thcNote, "35% THC or under");
   assert.equal(kindOf("$25 eighths", "Vapes"), "flower");
 });
+
+// The Dec 30, 2026 live check of all 159 priced deals: 7 read as the wrong product type. Names as the
+// stores post them (NOXX East Peoria, SHARE); NOXX's own page shows the Ozone offer is 2g vapes.
+test("live misreads: infused multipacks and moon rocks, Rove Reload, rosin belts, Ozone isn't ounces", async () => {
+  const { kindOf, tierByKind } = await import("../../lib/otd");
+  const read = (t: string) => { const k = kindOf(t, null); return [k, tierByKind(k, t)?.thcNote ?? null]; };
+  assert.deepEqual(read("$10ea Good Green 1g Infused Multipacks"), ["concentrate", "over 35% THC"]);
+  assert.deepEqual(read("$30ea Dogwalkers 2.25g Infused Multipack"), ["concentrate", "over 35% THC"]);
+  assert.deepEqual(read("$35ea Kaviar 1g Moonrock"), ["concentrate", "over 35% THC"]);
+  assert.deepEqual(read("$56 Rove 1g Reload"), ["vape", null]);
+  assert.deepEqual(read("2 for $35 Nomad x Kanha Rosin Belts"), ["edible", null]);
+  assert.deepEqual(read("2/$100 or $60ea Ozone, Good Green, Select, VapinApe, Cookies, and Daze Off"), [null, null]);
+  // What must not change: plain multipacks are pre-rolls, Ozone flower is flower, "Pre Rolls" with a space,
+  // a strain called "Black Belt" stays flower, "Kush Mints Live Resin" stays a concentrate, OZ still means ounces.
+  assert.deepEqual(read("$32 Honor Roll 3.5g Multipack *NEW"), ["preroll", "35% THC or under"]);
+  assert.deepEqual(read("2 for $40 - Ozone 3.5g Flower"), ["flower", "35% THC or under"]);
+  assert.deepEqual(read("5 for $40 - Ozone 1g Pre Rolls"), ["preroll", "35% THC or under"]);
+  assert.deepEqual(read("$40 Black Belt OG 3.5g"), ["flower", "35% THC or under"]);
+  assert.equal(kindOf("Kush Mints Live Resin 1g", null), "concentrate");
+  assert.equal(kindOf("$120 Botanist OZ", null), "flower");
+  assert.equal(kindOf("2/$25 or $14ea 100mg Gummies - Ozone, Cosmic Chews, & Good News", null), "edible");
+});
+
+test("category words follow the same rules (lib/inferCategory)", async () => {
+  const { inferCategory } = await import("../../lib/inferCategory");
+  assert.equal(inferCategory("Nomad x Kanha Rosin Belts"), "edibles");
+  assert.equal(inferCategory("Live Rosin Gummies"), "edibles");
+  assert.equal(inferCategory("Kush Mints Live Resin"), null);
+  assert.equal(inferCategory("Rove 1g Reload"), "vapes");
+  assert.equal(inferCategory("Kaviar 1g Moonrock"), "flower");
+  assert.equal(inferCategory("Good Green 1g Infused Multipacks"), "flower");
+});

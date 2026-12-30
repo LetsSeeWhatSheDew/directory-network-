@@ -7,10 +7,10 @@
 export type DealCategory = "flower" | "edibles" | "vapes" | "concentrate";
 
 const RULES: [DealCategory, RegExp][] = [
-  ["vapes", /\b(vapes?|vape carts?|carts?|cartridges?|pods?|disposables?|all[- ]in[- ]ones?|aio)\b/i],
+  ["vapes", /\b(vapes?|vape carts?|carts?|cartridges?|pods?|disposables?|all[- ]in[- ]ones?|aios?|reloads?)\b/i],
   ["concentrate", /\b(concentrates?|wax|shatter|rosin|resin|live resin|badder|budder|sugar|diamonds?|dabs?|crumble|hash)\b/i],
-  ["edibles", /\b(edibles?|gumm(y|ies)|chocolates?|chews?|mints?|beverages?|drinks?|seltzers?|baked goods?|tinctures?)\b/i],
-  ["flower", /\b(flower|eighths?|ounces?|oz|quarters?|halves|half[- ]ounce|pre[- ]?rolls?|prerolls?|joints?|infused pre[- ]?rolls?|smalls|shake|popcorn)\b/i],
+  ["edibles", /\b(edibles?|gumm(y|ies)|chocolates?|chews?|belts|mints?|beverages?|drinks?|seltzers?|baked goods?|tinctures?)\b/i],
+  ["flower", /\b(flower|eighths?|ounces?|oz|quarters?|halves|half[- ]ounce|pre[- ]?rolls?|prerolls?|joints?|infused pre[- ]?rolls?|multi-?packs?|moon ?rocks?|smalls|shake|popcorn)\b/i],
 ];
 
 export function inferCategory(...texts: Array<string | null | undefined>): DealCategory | null {
@@ -19,6 +19,12 @@ export function inferCategory(...texts: Array<string | null | undefined>): DealC
   let hits = RULES.filter(([, re]) => re.test(t)).map(([c]) => c);
   // "live resin carts" is a vape, not a concentrate.
   if (hits.includes("vapes") && hits.includes("concentrate") && /\b(carts?|cartridges?|pods?|disposables?)\b/i.test(t)) {
+    hits = hits.filter((c) => c !== "concentrate");
+  }
+  // The form wins over what it's made with: "Live Rosin Gummies", Kanha's "Rosin Belts" are edibles
+  // (same rule as lib/otd.ts KIND, Dec 30, 2026). Not mints or chocolates: strain names use them
+  // ("Kush Mints Live Resin" is a concentrate).
+  if (hits.includes("edibles") && hits.includes("concentrate") && /\b(edibles?|gumm(y|ies)|chews?|belts|beverages?|drinks?|seltzers?|tinctures?)\b/i.test(t)) {
     hits = hits.filter((c) => c !== "concentrate");
   }
   // One clear category only — "20% off vapes and edibles" stays null.

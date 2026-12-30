@@ -9,20 +9,33 @@ import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, storeRates, TA
 
 export type PriceParse = { price: number; qty: number; each: number | null; kind: "flower" | "vape" | "concentrate" | "edible" | "preroll" | null; label: string };
 
+// Infused flower (usually over 35% THC → 25%): taxed like a concentrate, and its total says "over 35% THC".
+// The live check of Dec 30, 2026 found "Kaviar 1g Moonrock" and "Good Green 1g Infused Multipacks" read
+// as plain flower: moon rocks and Kaviar are infused on their own; a multipack is a pack of pre-rolls.
+const INF_ALONE = /\b(moon ?rocks?|[ck]aviar)\b/i;
+const INF_PREROLL = /\b(infused|diamond|[ck]aviar|moon ?rocks?)\b[^$]*\b(pre[- ]?rolls?|joints?|blunts?)\b|\b(pre[- ]?rolls?|joints?)\b[^$]*\b(infused|diamond|[ck]aviar)\b/i;
+const INF_MULTIPACK = /\binfused\b[^$]*\bmulti-?packs?\b|\bmulti-?packs?\b[^$]*\binfused\b/i;
 const KIND: Array<[RegExp, PriceParse["kind"]]> = [
-  [/\b(infused|diamond|[ck]aviar|moon ?rocks?)\b[^$]*\b(pre-?rolls?|joints?|blunts?)\b|\b(pre-?rolls?|joints?)\b[^$]*\b(infused|diamond|[ck]aviar)\b/i, "concentrate"], // >35% THC → 25%
-  [/\b(pre-?rolls?|joints?|blunts?)\b/i, "preroll"],
-  [/\b(vapes?|carts?|cartridges?|pods?|tanks?|disposables?|all[- ]in[- ]ones?|aios?)\b/i, "vape"],
+  [INF_ALONE, "concentrate"],
+  [INF_PREROLL, "concentrate"],
+  [/\b(pre[- ]?rolls?|joints?|blunts?)\b/i, "preroll"],
+  // "Rove 1g Reload" is Rove's refill cart (Dec 30 live check: it was read as flower from its "1g").
+  [/\b(vapes?|carts?|cartridges?|pods?|tanks?|disposables?|all[- ]in[- ]ones?|aios?|reloads?)\b/i, "vape"],
   // The form wins over what it's made with: "Live Rosin Gummies" is an infused product (20%), not a concentrate
-  // (Dec 30, 2026). Chocolates and mints stay below: strain names use them ("Kush Mints Live Resin").
-  [/\b(edibles?|gumm(y|ies)|chews?|drinks?|beverages?|tinctures?|capsules?|tablets?|softgels?|lozenges?)\b/i, "edible"],
+  // (Dec 30, 2026); so are Kanha's "Rosin Belts" (gummy belts; the Dec 30 live check had them at 25%).
+  // Chocolates and mints stay below: strain names use them ("Kush Mints Live Resin").
+  [/\b(edibles?|gumm(y|ies)|chews?|belts|drinks?|beverages?|tinctures?|capsules?|tablets?|softgels?|lozenges?)\b/i, "edible"],
+  [INF_MULTIPACK, "concentrate"],
   [/\b(concentrates?|rosin|resin|wax|shatter|badder|budder|dabs?|diamonds?|rso|fso|sauce|crumble|distillates?|hash|kief)\b/i, "concentrate"],
+  [/\bmulti-?packs?\b/i, "preroll"],
   [/\b(chocolates?|mints?)\b/i, "edible"],
   // Oils, syringes and applicators are extracts (FSO/RSO), taxed by THC: over 35% = 25%. After the edible
   // lines, so a tincture oil stays an infused product. Before the gram rule, which once read "1g Full Spectrum
   // Oil" as flower at 10% (Claude 2's find, Dec 30, 2026).
   [/\b(oils?|syringes?|applicators?)\b/i, "concentrate"],
-  [/\b(oz|ounces?|flower|eighths?|quarters?|halves|half[- ]oz)/i, "flower"],
+  // "oz" only as a word: the brand Ozone read as ounces of flower ("2/$100 or $60ea Ozone, ... VapinApe,
+  // Cookies, and Daze Off" is 2g vapes on NOXX's own page; Dec 30, 2026 live check).
+  [/\b(oz\b|ounces?|flower|eighths?|quarters?|halves|half[- ]oz\b)/i, "flower"],
 ];
 // A bare size ("1g") says flower only when the deal's category doesn't name its type: "1g Full Spectrum
 // AIO" listed under vapes was taxed as flower (found live Dec 30, 2026, after the THC words made it show).
@@ -114,14 +127,14 @@ export function ratesFor(city: string | null | undefined, storeSlug?: string | n
  *  since the THC isn't known (over 35% pays the 25% excise, 35% or under 10%). */
 export const THC_UNDER = "35% THC or under";
 export const THC_OVER = "over 35% THC";
-const INFUSED_WORDS = KIND[0][0];
+const isInfusedFlower = (words: string) => INF_ALONE.test(words) || INF_PREROLL.test(words) || INF_MULTIPACK.test(words);
 
 /** The tax tier for a deal by its product type, and the THC words its total carries (Matthew's rule
  *  above). `words` = the deal's own words, read for infused pre-rolls. null = the type isn't known. */
 export function tierByKind(kind: PriceParse["kind"], words: string): { tier: ThcTier; thcNote: string | null } | null {
   const tier = tierOf(kind);
   if (!tier) return null;
-  return { tier, thcNote: tier === "flower" ? THC_UNDER : kind === "concentrate" && INFUSED_WORDS.test(words) ? THC_OVER : null };
+  return { tier, thcNote: tier === "flower" ? THC_UNDER : kind === "concentrate" && isInfusedFlower(words) ? THC_OVER : null };
 }
 
 export type Otd = {
