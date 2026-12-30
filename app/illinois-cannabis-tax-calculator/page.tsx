@@ -12,10 +12,12 @@ import { TAX_RATES_LAST_UPDATED } from "../../lib/taxRates";
 // static prose.
 
 const PAGE_DESC =
-  "Calculate your Puff Price, your cannabis total with tax, at any Central Illinois dispensary. Enter the shelf price, product type, and city; see every tax broken out — state, county, city — and what you'll actually pay.";
+  "Calculate your Puff Price, your cannabis total with tax, at any Central Illinois dispensary. Enter the shelf price, product type, and city; see every tax broken out — state, county, city — and what you'll pay.";
 
 export const metadata = {
-  title: "Illinois Cannabis Tax Calculator — Your Total With Tax, Central IL",
+  // Searches (Dec 2026): "illinois dispensary tax calculator" (pos 22), "illinois cannabis
+  // tax calculator" (14.6), "weed tax calculator" (6). The old title had no "dispensary".
+  title: "Illinois Cannabis & Dispensary Tax Calculator (by Town)",
   description: PAGE_DESC,
   alternates: { canonical: "https://www.puffprice.com/illinois-cannabis-tax-calculator" },
   openGraph: {

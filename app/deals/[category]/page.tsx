@@ -38,6 +38,16 @@ const CATEGORY_LABELS: Record<string, string> = {
   all: "All deals",
 };
 
+// The words people search (Search Console, Dec 1-30, 2026): "vape cart deals
+// near me" (101 impressions), "edibles deals near me" (89), "pre-roll deals
+// near me" (58), "cannabis concentrate deals near me" (48). "Vapes Deals" matched none.
+const SEARCH_LABELS: Record<string, string> = {
+  flower: "Flower & Pre-Roll",
+  edibles: "Edibles",
+  vapes: "Vape Cart",
+  concentrate: "Concentrate",
+};
+
 const CATEGORY_SUBTITLES: Record<string, string> = {
   flower: "Biggest flower deals in Central Illinois today",
   edibles: "Biggest edibles deals in Central Illinois today",
@@ -317,15 +327,15 @@ export async function generateMetadata({
   const title = city
     ? category === "all"
       ? `${city} Dispensary Deals Today`
-      : `${city} ${label} Deals Today`
+      : `${city} ${SEARCH_LABELS[category] || label} Deals Today`
     : category === "all"
       ? "Every Cannabis Deal in Central Illinois Today"
-      : `${label} Deals in Central Illinois Today`;
+      : `${SEARCH_LABELS[category] || label} Deals Today in Central Illinois`;
   const description = city
     ? `Browse today's best dispensary deals in ${city}, Illinois. Save money on cannabis with live offers.`
     : category === "all"
       ? "Every active dispensary deal in Central Illinois, biggest everyday savings first. Read from the stores' own sites daily."
-      : `Find the cheapest ${label.toLowerCase()} deals at Central Illinois dispensaries right now. Real prices, real savings.`;
+      : `Today's ${(SEARCH_LABELS[category] || label).toLowerCase()} deals at Central Illinois dispensaries in Peoria, Springfield, Champaign-Urbana, Bloomington-Normal and Pekin, read from each store's own site. Nobody pays to rank.`;
   // Canonical never carries ?city= (Search Console, Oct 29-Nov 25, 2026:
   // /deals/all?city=Peoria, /deals/flower?city=Peoria etc. were indexed as
   // their own pages, competing with /city/peoria under the same title).

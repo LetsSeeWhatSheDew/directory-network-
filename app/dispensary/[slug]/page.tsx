@@ -31,6 +31,8 @@ import { getApprovedReviews, getReviewStats, reviewsEnabled } from "../../../lib
 import { MapPin, Phone, Menu as MenuIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { storeMeta } from "../../../lib/storeMeta";
+import { formerName } from "../../../lib/formerNames";
 import { brand } from "../../../lib/brand";
 import { estimateSavings, formatSavingsDollars } from "../../../lib/dealScoring";
 import { cleanDealTitle, amountOf, nearestExhale, stripStaleDealClaims } from "../../../lib/exhale";
@@ -309,10 +311,10 @@ export async function generateMetadata({
   }
   const name = listing.name || slug;
   const city = listing.city || cityFromSlug(slug) || null;
-  const title = `${nameWithCity(name, city)} — Deals, Hours & Directions`;
-  const description = city
-    ? `${name} in ${city}, IL. See current cannabis deals, full week hours, phone, and directions.`
-    : `${name} — Illinois cannabis dispensary. See current deals, full week hours, phone, and directions.`;
+  // Store-name searches are the biggest pool in Search Console; lead with the
+  // town, IL and today's deal count (lib/storeMeta.ts).
+  const deals = await getDeals(slug);
+  const { title, description } = storeMeta(name.replace(/^nuera\b/i, "nuEra"), city, deals.map((d) => ({ ...d, deal_title: d.title, name })), formerName(slug, name));
   const url = `${brand.url}/dispensary/${slug}`;
   const safeImg = storeImageUrl(listing.logo_url, listing.slug);
   const ogImage = safeImg ? (safeImg.startsWith("/") ? `${brand.url}${safeImg}` : safeImg) : `${brand.url}/og-image.png`;
@@ -379,6 +381,7 @@ export default async function DispensaryProfilePage({
     pageUrl: `${brand.url}/dispensary/${slug}`,
     ownHost: brand.domain,
     name,
+    alternateName: formerName(slug, name),
     listing,
     image: schemaImage ? schemaImage.replace(/^\//, `${brand.url}/`) : null,
     hours,
@@ -438,7 +441,7 @@ export default async function DispensaryProfilePage({
       <Band spot="storefront"
         eyebrow={<Link href={citySlugStr ? `/city/${citySlugStr}` : "/deals"} style={{ color: "inherit", textDecoration: "none" }}>{city ? `← ${city} deals` : "← All deals"}</Link>}
         title={name}
-        sub={listing.address1 ? `${listing.address1.replace(/,\s*IL\s*\d{5}.*$/, "")}${city && !listing.address1.includes(city) ? `, ${city}` : ""}` : city ? `${city}, IL` : "Illinois"}
+        sub={`${listing.address1 ? `${listing.address1.replace(/,\s*IL\s*\d{5}.*$/, "")}${city && !listing.address1.includes(city) ? `, ${city}` : ""}` : city ? `${city}, IL` : "Illinois"}${formerName(slug, name) ? ` · Formerly ${formerName(slug, name)}` : ""}`}
       >
         <div className="g-stats">
           <span className="g-stat" style={{ color: status.open ? "#9fe3b4" : "#f2b48f", fontWeight: 700 }}>

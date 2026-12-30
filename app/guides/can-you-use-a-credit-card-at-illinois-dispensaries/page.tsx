@@ -9,20 +9,20 @@ import { QuickAnswer, FaqBlock, Sources, RelatedGuides, GUIDE_EXTRA_CSS, GUIDE_C
 
 export const revalidate = 3600;
 const SLUG = "can-you-use-a-credit-card-at-illinois-dispensaries";
-const TITLE = "Can you use a credit card at an Illinois dispensary?";
+const TITLE = "Can you use a credit card or Apple Pay at an Illinois dispensary?";
 const CHECKED = fmtDay(FACTS_VERIFIED);
 
 export const metadata: Metadata = {
-  title: "Can You Use a Credit Card at Illinois Dispensaries? Cash, Debit & ATMs (2026)",
+  title: "Do Illinois Dispensaries Take Credit Cards or Apple Pay? (2026)",
   description:
-    "No credit cards at Illinois dispensaries: bring cash or a debit card. What nuEra, Beyond Hello and Ascend say they accept in Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield, and which stores list an ATM.",
+    "No credit cards and generally no Apple Pay at Illinois dispensaries: bring cash or a debit card. What nuEra, Ascend and Beyond Hello (now Bloom Wellness) say they accept in Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield, and which stores have an ATM.",
   alternates: { canonical: `${brand.url}/guides/${SLUG}` },
 };
 
 // What each chain with Central Illinois stores says on its own site.
 const CHAINS: { prefix: string; name: string; says: string; href: string }[] = [
   { prefix: "nuera-", name: "nuEra", says: "Cash or debit card; debit carries a $3.50 fee. ATMs on site.", href: "https://nueracannabis.com/faq/" },
-  { prefix: "beyond-hello-", name: "Beyond Hello", says: "Cash preferred; all locations take Visa/Mastercard debit, most take CanPay. On-site ATM at each location. No Apple Pay or Google Pay.", href: "https://customercare.beyond-hello.com/hc/en-us/articles/360058636412-What-payment-types-are-accepted" },
+  { prefix: "beyond-hello-", name: "Beyond Hello (now Bloom Wellness)", says: "Beyond Hello's help page: cash preferred; all locations take Visa/Mastercard debit, most take CanPay. On-site ATM at each location. No Apple Pay or Google Pay. The Peoria store now runs as Bloom Wellness, so confirm at the counter.", href: "https://customercare.beyond-hello.com/hc/en-us/articles/360058636412-What-payment-types-are-accepted" },
   { prefix: "ascend-cannabis-", name: "Ascend", says: "Cash, debit cards and Ascend Pay (bank transfer). ATMs on site. No credit cards.", href: "https://letsascend.com/faq/faq-general/what-payment-methods-are-accepted-at-ascend/" },
 ];
 
@@ -56,6 +56,8 @@ export default async function CreditCardPage() {
     { q: "Why can't you use a credit card to buy weed?", a: "Marijuana sold for adult use is still a Schedule I drug under federal law, and card networks follow federal law. In July 2023 Mastercard told banks to stop processing cannabis purchases on its debit cards; Visa moved against cashless ATM setups in 2021. That's why cash, debit and bank-transfer apps are the norm." },
     { q: "Do dispensaries have ATMs?", a: "Usually. nuEra, Beyond Hello and Ascend say their stores have ATMs on site. ATM fees are set by the machine, so taking cash out at your own bank first is usually cheaper." },
     { q: "Can I use Apple Pay or Google Pay at a dispensary?", a: "Generally no. Beyond Hello says plainly that it does not accept Apple Pay or Google Pay. Some chains offer their own bank-transfer app instead (Ascend Pay, CanPay)." },
+    { q: "Does Beyond Hello take Apple Pay or credit cards?", a: "Its help page (updated May 15, 2026) says no: no Apple Pay, no Google Pay, and debit rather than credit, with an ATM at each location. Its Peoria store now operates as Bloom Wellness, and we haven't seen a newer policy, so ask at the counter." },
+    { q: "Does Sunnyside take Apple Pay?", a: "We don't have Sunnyside's payment policy in writing. Plan on cash or debit, which every Central Illinois chain we've checked takes, and call the Champaign store if it matters." },
   ];
 
   return (
@@ -83,6 +85,9 @@ export default async function CreditCardPage() {
         ))}
       </div>
       <p className="gp-note">Checked on each chain&apos;s site {CHECKED}. We don&apos;t have a payment policy in writing yet for: {others.map((s) => `${s.name} (${s.city})`).join(", ")}. Expect cash and debit, and call ahead if it matters.</p>
+
+      <h2 className="gp-h2">Apple Pay, Google Pay and CanPay</h2>
+      <p className="gp-p">Generally no Apple Pay or Google Pay: tap-to-pay runs on the same card networks that won&apos;t process cannabis. What some stores offer instead is a bank-transfer app: Ascend has Ascend Pay, and Beyond Hello said most of its stores take CanPay. Cash and debit work everywhere we&apos;ve checked.</p>
 
       {atm.size > 0 && (
         <>
