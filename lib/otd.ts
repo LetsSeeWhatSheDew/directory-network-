@@ -105,7 +105,7 @@ export function otdFor(d: DealLike, cityOverride?: string | null): Otd | null {
     rate: r.effectiveRate,
     tier,
     kind: p.kind,
-    city: rates.city,
+    city: rates.taxTown ?? rates.city,
     excise: Math.round(r.cannabisExcise * 100) / 100,
   };
 }

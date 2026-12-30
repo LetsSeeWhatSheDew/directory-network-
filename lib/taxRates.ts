@@ -50,6 +50,9 @@ export interface CityTaxRates {
   localSalesTax: number;
   /** ISO date this row's rates were last verified against IL DOR sources */
   verifiedDate: string;
+  /** Town whose taxes apply when it isn't the store's mailing city
+   *  (set only by a store override, e.g. SHARE: Southern View). */
+  taxTown?: string;
 }
 
 export const STATE_EXCISE_RATES: Record<ThcTier, number> = {
@@ -72,7 +75,7 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     countyCannabisRot: 0.03,
     municipalCannabisRot: 0.03,
     localSalesTax: 0.0275,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
   {
     city: "East Peoria",
@@ -82,7 +85,7 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     countyCannabisRot: 0.03,
     municipalCannabisRot: 0.03,
     localSalesTax: 0.0325,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
   {
     city: "Peoria Heights",
@@ -92,7 +95,7 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     countyCannabisRot: 0.03,
     municipalCannabisRot: 0.03,
     localSalesTax: 0.035,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
   {
     city: "Pekin",
@@ -102,7 +105,7 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     countyCannabisRot: 0.03,
     municipalCannabisRot: 0.03,
     localSalesTax: 0.0325,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
   {
     city: "Bloomington",
@@ -112,7 +115,7 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     countyCannabisRot: 0.03,
     municipalCannabisRot: 0.03,
     localSalesTax: 0.035,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
   {
     city: "Normal",
@@ -122,7 +125,7 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     countyCannabisRot: 0.03,
     municipalCannabisRot: 0.03,
     localSalesTax: 0.035,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
   {
     city: "Champaign",
@@ -132,7 +135,7 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     countyCannabisRot: 0.03,
     municipalCannabisRot: 0.03,
     localSalesTax: 0.03,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
   {
     city: "Urbana",
@@ -142,7 +145,7 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     countyCannabisRot: 0.03,
     municipalCannabisRot: 0.03,
     localSalesTax: 0.0275,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
   {
     city: "Springfield",
@@ -154,34 +157,57 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
     // Sangamon County public safety tax +0.50% from July 1, 2026 (IL DOR
     // bulletin FY 2026-26-A): 3.5% → 4.0% local, 9.75% → 10.25% total.
     localSalesTax: 0.04,
-    verifiedDate: "2026-10-04",
+    verifiedDate: "2026-12-29",
   },
 ];
 
-/** Stores whose street address sits outside their city's business-district
- *  sales tax, so the city row above overstates their tax. Value replaces
- *  `localSalesTax` for that store only.
+/** Every store's street address, checked 2026-12-29 against IL DOR's own
+ *  address files for Jan 1, 2027 and Aug 1, 2026 (mrfcannabisaddress-current,
+ *  mrfcannabis-current, ordmacha-current/-prior, ordmache-current) and the US
+ *  Census geocoder (which town's limits the address is inside). Results:
+ *  - Business districts: Cloud 9 East Peoria (406 W Camp St, 9.50%), Cookies
+ *    Peoria Heights (1209 E War Memorial Dr, 9.75%), nuEra Pekin (3249 Court
+ *    St, 9.50%) are listed district addresses; the city rows above already
+ *    carry those rates. Every other store pays its town's base rate.
+ *  - Peoria: no W Glen Ave address is in any district (Aroma Hill, Trinity on
+ *    Glen). The one Peoria address added July 1, 2026 at 10.00% is 5001 N Big
+ *    Hollow Rd. Beyond Hello's map point is inside Peoria city limits.
+ *  - SHARE (3600 S 6th St, "Springfield" mail) is in the Village of Southern
+ *    View: 7.75% general, 13.75% on adult-use cannabis since July 1, 2026
+ *    (IDOR location 084-0046-6). Census geocoder + Springfield Business
+ *    Journal / SJ-R opening coverage (Sept 2023) agree.
+ *  - No rate for any of our stores changes on Jan 1, 2027.
+ *  - Bloomington, Normal, Champaign and Urbana have one rate town-wide (no
+ *    address overrides), so stores there need no street check.
+ *
+ *  Stores whose street address sits outside their city row's sales tax, so
+ *  the city row overstates their tax. Value replaces `localSalesTax` for that
+ *  store only; `taxTown` names the town whose taxes apply when it isn't the
+ *  mailing city.
  *  Source: IL DOR address rate file ordmacha-current.txt, read 2026-12-12.
  *  East Peoria's 9.50% rate covers a listed set of addresses, including
  *  406 W Camp St (Cloud 9). 300 S Main St (NOXX) and 504 Riverside Dr (nuEra)
  *  are not in that list, so they pay the city's base 8.50% (6.25% + 2.25%).
  *  The cannabis address file (mrfcannabisaddress-current.txt) agrees:
  *  14.50% base, 15.50% at Cloud 9. Re-check whenever the city table is. */
-export const STORE_LOCAL_SALES_TAX: Readonly<Record<string, { city: string; localSalesTax: number }>> = {
+export const STORE_LOCAL_SALES_TAX: Readonly<Record<string, { city: string; localSalesTax: number; taxTown?: string }>> = {
   "noxx-east-peoria": { city: "East Peoria", localSalesTax: 0.0225 },
   "nuera-east-peoria": { city: "East Peoria", localSalesTax: 0.0225 },
+  // Southern View: 6.25% state + 1.50% local = 7.75%; cannabis ROT 3% + 3% = 13.75%.
+  "share-springfield": { city: "Springfield", localSalesTax: 0.015, taxTown: "Southern View" },
 };
 
 /** City rates, corrected for a store that sits outside the city's district.
  *  Applies only when the store is in that city. */
 export function storeRates(rates: CityTaxRates, storeSlug?: string | null): CityTaxRates {
   const o = storeSlug ? STORE_LOCAL_SALES_TAX[storeSlug] : undefined;
-  return o && o.city === rates.city ? { ...rates, localSalesTax: o.localSalesTax } : rates;
+  if (!o || o.city !== rates.city) return rates;
+  return o.taxTown ? { ...rates, localSalesTax: o.localSalesTax, taxTown: o.taxTown } : { ...rates, localSalesTax: o.localSalesTax };
 }
 
 /** Display copy: when this calculator was last verified, used by the
  *  "Tax rates current as of …" line under the breakdown. */
-export const TAX_RATES_LAST_UPDATED = "2026-12-27";
+export const TAX_RATES_LAST_UPDATED = "2026-12-29";
 
 /** Jan 1, 2027 check (done 2026-12-27): IL DOR bulletins FY 2027-06 (municipal
  *  and county cannabis ROT changes, N-11/26) and FY 2027-14 (sales tax rate

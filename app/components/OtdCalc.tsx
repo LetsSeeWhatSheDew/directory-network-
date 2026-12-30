@@ -72,7 +72,7 @@ export default function OtdCalc({ rates, pct, tier }: { rates: CityTaxRates; pct
               </>
             ) : null}
             <span><i>{takeOff ? "Price after the deal" : "Price"}</i><b>{money(afterDeal)}</b></span>
-            <span><i>Illinois and {rates.city} tax</i><b>+{money(Math.round((r.outTheDoor - afterDeal) * 100) / 100)}</b></span>
+            <span><i>Illinois and {rates.taxTown ?? rates.city} tax</i><b>+{money(Math.round((r.outTheDoor - afterDeal) * 100) / 100)}</b></span>
             <span className="tot"><i>Total</i><OtdTag value={money(r.outTheDoor)} note="tax in" size="md" /></span>
           </span>
         ) : (
