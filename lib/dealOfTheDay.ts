@@ -21,7 +21,7 @@
 // nothing eligible → status "none" with the true live count.
 
 import { amountOf, isConditional, needsQuantity, productOf, storeWithCity, cleanDealTitle, type Amount, type ExDeal } from "./exhale";
-import { isFreshFeatured } from "./dealFreshness";
+import { isFreshFeatured, preferRecent } from "./dealFreshness";
 import { AVG_SPEND_BY_CATEGORY } from "./dealScoring";
 import { effectiveCategory } from "./inferCategory";
 import { capPerStore, dealStoreKey } from "./storeCap";
@@ -111,8 +111,10 @@ export function pickDealOfTheDay(deals: LiveDeal[] | null, opts: { now?: number;
   if (!deals) return { status: "unknown", day };
   const live = deals.filter((d) => isLive(d, now));
   const stores = new Set(live.map(dealStoreKey).filter(Boolean)).size;
-  const pool = live.filter((d) => isEligible(d, now));
-  if (!pool.length) return { status: "none", day, live: live.length, stores };
+  const eligiblePool = live.filter((d) => isEligible(d, now));
+  if (!eligiblePool.length) return { status: "none", day, live: live.length, stores };
+  // Seen in the last two reads first; older (up to 7 days) only when nothing was.
+  const pool = preferRecent(eligiblePool, now);
 
   const ranked = [...pool].sort((a, b) => {
     const diff = comparablePercent(b)! - comparablePercent(a)!;
@@ -134,7 +136,7 @@ export function pickDealOfTheDay(deals: LiveDeal[] | null, opts: { now?: number;
     amount: amountOf(pick)!,
     runnersUp: others.slice(0, opts.runnersUp ?? 3),
     live: live.length,
-    eligible: pool.length,
+    eligible: eligiblePool.length,
     stores,
   };
 }

@@ -27,3 +27,20 @@ export function isFreshFeatured(
   if (!Number.isFinite(t)) return false;
   return now - t <= SEVEN_DAYS_MS;
 }
+
+/** Round 13 (Dec 29, 2026, all four agreed): the top pick must have been seen on the
+ *  store's own site in the last two menu reads (they run every 4 hours), so a deal the
+ *  store may have pulled is never the headline. 9 hours covers two reads. */
+export const TOP_PICK_RECENT_MS = 9 * 3_600_000;
+
+export function seenRecently(verifiedAt: string | null | undefined, now: number = Date.now()): boolean {
+  if (!verifiedAt) return false;
+  const t = new Date(verifiedAt).getTime();
+  return Number.isFinite(t) && now - t <= TOP_PICK_RECENT_MS && t <= now + 60_000;
+}
+
+/** The deals seen in the last two reads, or all of them when none were (the homepage never loses its pick). */
+export function preferRecent<T extends { verified_at?: string | null }>(pool: T[], now: number = Date.now()): T[] {
+  const recent = pool.filter((d) => seenRecently(d.verified_at, now));
+  return recent.length ? recent : pool;
+}

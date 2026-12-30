@@ -25,6 +25,7 @@ import {
 import { effectiveCategory } from "../../../lib/inferCategory";
 import { CENTRAL_IL_PUBLIC_CITIES } from "../../../lib/constants/regions";
 import { ctTime, ctDay, pickOpenFirst, type GoldHome as Data, type GoldDeal } from "../../../lib/home/goldData";
+import { preferRecent } from "../../../lib/dealFreshness";
 
 const CATS: { slug: string; label: string }[] = [
   { slug: "flower", label: "Flower" },
@@ -46,7 +47,11 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
   const mineWith = mine.filter((m) => m.deal);
   const mineWithout = mine.filter((m) => !m.deal);
   // Open stores first: the best deal at a store you can walk into right now.
-  const near = pickOpenFirst(data.pool, origin, data.open);
+  // Seen in the last two reads wins, as long as it doesn't send you farther away (round 13).
+  const nearAll = pickOpenFirst(data.pool, origin, data.open);
+  const recentPool = preferRecent(data.pool);
+  const nearRecent = recentPool === data.pool ? nearAll : pickOpenFirst(recentPool, origin, data.open);
+  const near = nearRecent && nearAll && nearRecent.scope === nearAll.scope ? nearRecent : nearAll;
   // No location: the hero is exactly today's Deal of the Day (same rules,
   // same tie rotation), so the two pages never name different "best" deals.
   const dotd = near?.scope === "region" ? pickDealOfTheDay(data.all as LiveDeal[]) : null;
