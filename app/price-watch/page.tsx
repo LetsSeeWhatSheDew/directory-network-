@@ -18,7 +18,7 @@ import { itemWords, MIN_DROP_CENTS } from "../../lib/priceWatch";
 export const metadata: Metadata = {
   title: "Price Watch: Get an Email When a Dispensary Price Drops",
   description:
-    "Watch the cheapest eighth, 1g vape cart or 100mg gummies at any Central Illinois dispensary. We read each store's own menu twice a day and email you when the out-the-door price drops. Free.",
+    "Watch the cheapest eighth, 1g vape cart or 100mg gummies at any Central Illinois dispensary. We read each store's own menu twice a day and email you when the price with tax drops. Free.",
   alternates: { canonical: `${brand.url}/price-watch` },
 };
 
@@ -29,7 +29,7 @@ const FAQS: Faq[] = [
   },
   {
     q: "When will you email me?",
-    a: `When the out-the-door price falls at least $${(MIN_DROP_CENTS / 100).toFixed(2)} below the price you started watching at (or the last price we emailed you). If it goes back up, the next drop counts again. Set an "only if it's under" price and we'll wait for that. At most one email a day, and nothing at all until you tap the confirm link.`,
+    a: `When the price with tax falls at least $${(MIN_DROP_CENTS / 100).toFixed(2)} below the price you started watching at (or the last price we emailed you). If it goes back up, the next drop counts again. Set an "only if it's under" price and we'll wait for that. At most one email a day, and nothing at all until you tap the confirm link.`,
   },
   {
     q: "Where do the prices come from?",
@@ -50,7 +50,7 @@ export default async function PriceWatchPage({ searchParams }: { searchParams: P
       crumbs={[{ href: "/cheapest", label: "Cheapest today" }]}
       eyebrow="Price watch"
       title="Tell me when it drops"
-      lede={<>Pick an item at a store. We read the store&apos;s own menu twice a day and send one short email when the out-the-door price falls. No drop, no email.</>}
+      lede={<>Pick an item at a store. We read the store&apos;s own menu twice a day and send one short email when the price with tax falls. No drop, no email.</>}
       jsonLd={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }}
     >
       <style>{GUIDE_EXTRA_CSS + `
@@ -76,7 +76,7 @@ export default async function PriceWatchPage({ searchParams }: { searchParams: P
           <p className="gq-l">No menu prices yet</p>
           <p>
             We only let you watch a price we read today, and we don&apos;t have a fresh menu read right now. The menu reader runs around 6 AM and noon Central.
-            In the meantime, <Link href="/cheapest">today&apos;s cheapest</Link> and <Link href="/out-the-door">out-the-door deal prices</Link> cover the same question.
+            In the meantime, <Link href="/cheapest">today&apos;s cheapest</Link> and <Link href="/puff-price">Puff Prices on deals</Link> cover the same question.
           </p>
         </div>
       ) : (

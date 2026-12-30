@@ -64,7 +64,7 @@ test("buildPriceCheck: typical = townTable median, low = cheapest store in scope
   assert.equal(m.towns.find((t) => t.city === "Normal")!.cells.cart_1g, null);
   assert.equal(
     priceCheckLead(m),
-    "In December 2026, the typical out-the-door price in Central Illinois was an eighth of flower $25.30 and a 1g vape cart $36.23, at the 3 dispensaries whose menus we read."
+    "In December 2026, the typical price with tax in Central Illinois was an eighth of flower $25.30 and a 1g vape cart $36.23, at the 3 dispensaries whose menus we read."
   );
   const sp = townSpread(m, "eighth")!;
   assert.equal(sp.gap, 4.73);

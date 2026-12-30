@@ -427,10 +427,10 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
   if (top) {
     const a = amountOf(top)!;
     answer.push(
-      `As of ${asOf}, the biggest discount ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
+      `As of ${asOf}, today's top pick ${where} is ${a.big} off — "${cleanDealTitle(top.deal_title)}" at `,
       { text: storeName(top), href: `/dispensary/${top.slug || top.listing_slug}` },
       `${scope === "near" ? ` in ${top.city}` : ""}${verified(top)}. `,
-      `${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today; first-time, veteran and buy-several deals are listed below but don't lead.`
+      `It's the biggest discount any adult can get; "up to" deals don't say what you'll save, so they don't lead. ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live at ${storesWith} ${plural(storesWith, "store", "stores")} ${where} today; first-time, veteran and buy-several deals are listed below too.`
     );
     summary = `${a.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} live ${plural(inScope.length, "deal", "deals")} ${where}, checked daily on each store's own site.`;
   } else if (inScope.length) {
@@ -495,7 +495,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       {
         q: `What are the best weed deals in ${city.name} today?`,
         a: top
-          ? `The biggest discount is ${amountOf(top)!.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}.`
+          ? `Today's top pick is ${amountOf(top)!.big} off at ${storeName(top)}: "${cleanDealTitle(top.deal_title)}". ${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}.`
           : inScope.length
             ? `${inScope.length} ${plural(inScope.length, "deal is", "deals are")} live ${where}, all bundles, set prices or conditional offers.`
             : `No store ${where} has a deal posted on its own site right now.`,

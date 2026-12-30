@@ -12,10 +12,10 @@ import { TAX_RATES_LAST_UPDATED } from "../../lib/taxRates";
 // static prose.
 
 const PAGE_DESC =
-  "Calculate the out-the-door price of cannabis at any Central Illinois dispensary. Enter the shelf price, product type, and city; see every tax broken out — state, county, city — and what you'll actually pay.";
+  "Calculate your cannabis total with tax (the out-the-door price) at any Central Illinois dispensary. Enter the shelf price, product type, and city; see every tax broken out — state, county, city — and what you'll actually pay.";
 
 export const metadata = {
-  title: "Illinois Cannabis Tax Calculator — out-the-door prices for Central IL",
+  title: "Illinois Cannabis Tax Calculator — Your Total With Tax, Central IL",
   description: PAGE_DESC,
   alternates: { canonical: "https://www.puffprice.com/illinois-cannabis-tax-calculator" },
   openGraph: {
@@ -160,11 +160,12 @@ export default function TaxCalculatorPage() {
             Illinois Department of Revenue cannabis tax page
           </a>
           . Per-city Municipal Cannabis ROT and per-county Cannabis ROT come
-          from the IL DOR&apos;s rate publications, cross-checked against the
-          quarterly bulletins FY 2027-06 and FY 2027-14.
-          Per-city general sales tax (the local component on top of the 6.25%
-          state rate) verified per city via salestaxhandbook.com on{" "}
-          {TAX_RATES_LAST_UPDATED}.
+          from the IL DOR&apos;s rate publications. Per-city general sales tax
+          (the local part on top of the 6.25% state rate) comes from
+          salestaxhandbook.com, a third-party site (read May 1, 2026). Both are
+          checked against the Department&apos;s rate-change bulletins; the last
+          check, {TAX_RATES_LAST_UPDATED}, covered the Jan 1, 2027 changes
+          (FY 2027-06 and FY 2027-14): none for these towns.
         </p>
       </main>
 

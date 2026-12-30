@@ -123,7 +123,7 @@ export default function WatchControl(props: Props) {
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value.replace(/[^0-9.]/g, "").slice(0, 7))}
                 placeholder="any drop"
-                aria-label="Only email me when the out-the-door price is under this many dollars (optional)"
+                aria-label="Only email me when the price with tax is under this many dollars (optional)"
                 style={{ width: 110 }}
               />
             </label>

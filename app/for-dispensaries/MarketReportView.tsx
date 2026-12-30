@@ -18,6 +18,7 @@ import { cityCenter, milesBetween } from "../../lib/cityProfiles";
 import { CITY_IMPRESSIONS, SEARCH_WINDOW, TOP_SEARCHES } from "../../lib/searchDemand";
 import { getStoreActivity, getCompetitorMoves, moveLine } from "../../lib/storeIntel";
 import { storeAliases } from "../../lib/reportAlias";
+import { PLANS } from "../../lib/storePlans";
 
 const sans = Host_Grotesk({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--mr-sans" });
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
@@ -177,7 +178,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   }
   if (!pricedHere) findings.push(board.stores ? `We can't read your menu prices yet, so shoppers comparing an eighth, a cart or gummies don't see you. ${board.stores} store${board.stores === 1 ? " is" : "s are"} near you already in that comparison.` : `No store within ${RADIUS} miles is in our shelf-price comparison yet. Send us your menu link and you're the first one shoppers see.`);
   if (act && act.storeViews + act.dealViews > 0)
-    findings.push(`${act.browsers} shopper${act.browsers === 1 ? "" : "s"} looked at your store or its deals on PuffPrice in the last 30 days; ${act.taps} tapped through for directions, a call or your website.`);
+    findings.push(`${act.browsers} visitor${act.browsers === 1 ? "" : "s"} (counted by browser) looked at your store or its deals on PuffPrice in the last 30 days; ${act.taps} tapped through for directions, a call or your website.`);
   const undercuts = (moves ?? []).filter((m) => m.undercut);
   if (undercuts.length) findings.push(`This week ${undercuts.length === 1 ? "one store near you went" : `${undercuts.length} stores near you went`} under your price: ${moveLine(undercuts[0])}`);
   if (impressions) findings.push(`Google showed PuffPrice's ${store.city} page ${impressions.toLocaleString("en-US")} times in four weeks (${SEARCH_WINDOW.from} – ${SEARCH_WINDOW.to}).`);
@@ -286,7 +287,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
         </table>
         <p className="mr-note">
           Miles are between city centers. &ldquo;Typical&rdquo; is the median percent-off of the store&apos;s deals; dollar-off and bundle deals have no percent and aren&apos;t in it.
-          {rows.some((r) => r.browserRead) ? " † Menus that only load in a real browser; until Nov 10 we read those less often than daily, so their day counts can run low." : ""}
+          {rows.some((r) => r.browserRead) ? " † Sites that only load in a real browser. We read those with one, and a blocked or failed read leaves that day out, so their day counts can run low." : ""}
         </p>
         <footer className="mr-foot">
           <span>puffprice.com · Nobody pays to rank, including you.</span>
@@ -354,18 +355,18 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
         </div>
         <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top deal searches PuffPrice appeared for, site-wide, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}, with how many times.</p>
 
-        <h2 className="mr-h2" data-keep-font="">Your shoppers on PuffPrice, last 30 days</h2>
+        <h2 className="mr-h2" data-keep-font="">Your page on PuffPrice, last 30 days</h2>
         {act ? (
           <div className="mr-stats mr-stats-sm">
-            <div><span>Shoppers</span><b>{act.browsers}</b><em>the 30 days before: {actPrior?.browsers ?? "—"}</em></div>
+            <div><span>Visitors</span><b>{act.browsers}</b><em>the 30 days before: {actPrior?.browsers ?? "—"}</em></div>
             <div><span>Views</span><b>{act.storeViews + act.dealViews}</b><em>{act.storeViews} of your page, {act.dealViews} of your deals</em></div>
             <div><span>Directions</span><b>{act.directions}</b><em>taps to get to you</em></div>
             <div><span>Calls + website</span><b>{act.calls + act.website}</b><em>{act.calls} calls, {act.website} to your site</em></div>
           </div>
         ) : (
-          <p className="mr-note">Shopper counts aren&apos;t available right now.</p>
+          <p className="mr-note">Visitor counts aren&apos;t available right now.</p>
         )}
-        <p className="mr-note">Counted on PuffPrice only. No names, emails or IP addresses; browsers with Do Not Track aren&apos;t counted.</p>
+        <p className="mr-note">Counted on PuffPrice only, one count per browser: a person on a phone and a laptop counts twice, and two people on one phone count once. No names, emails or IP addresses; browsers with Do Not Track aren&apos;t counted.</p>
 
         <h2 className="mr-h2" data-keep-font="">Price moves near you this week</h2>
         {moves === null ? (
@@ -399,14 +400,14 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             <ul>
               <li>Where your deals and shelf prices land against every store within {RADIUS} miles</li>
               <li>Which nearby stores ran what, and how deep</li>
-              <li>What Central Illinois shoppers search for, and how often</li>
+              <li>The Google searches PuffPrice showed up for, and how many times</li>
               <li>One plain-English takeaway, delivered as a PDF</li>
             </ul>
           </div>
           <div className="mr-price">
-            <b>$99</b>
-            <span>a month, founding price for the first five stores</span>
-            <em>This first report is free. Billed by invoice. Cancel any time.</em>
+            <b>${PLANS[0].price}</b>
+            <span>a month, {PLANS[0].name}</span>
+            <em>{PLANS[1].name} (${PLANS[1].price}) adds a Monday briefing and a watchlist of 5 stores. {PLANS[2].name} (${PLANS[2].price}) covers up to 3 of your stores. This first report is free. Billed by invoice, month to month. All plans: puffprice.com/for-dispensaries/plans</em>
           </div>
         </div>
         <p className="mr-rule">
@@ -427,7 +428,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
         </header>
 
         <h2 className="mr-h2 first" data-keep-font="">How this report was made</h2>
-        <p className="mr-p">Deals and shelf prices come from what stores post on their own websites and menus, read by PuffPrice daily. Prices with tax are worked out by PuffPrice: the posted price plus the store&apos;s city-area tax at Illinois Department of Revenue rates; the store&apos;s register has the final word. Where we have no reading, the report says so.</p>
+        <p className="mr-p">Deals and shelf prices come from what stores post on their own websites and menus, read by PuffPrice daily. Prices with tax are worked out by PuffPrice: the posted price plus the store&apos;s city-area tax. Cannabis tax rates come from the Illinois Department of Revenue; each town&apos;s general sales tax comes from salestaxhandbook.com, checked against the Department&apos;s rate-change bulletins. The store&apos;s register has the final word. Where we have no reading, the report says so.</p>
 
         <ul className="mr-trust">
           <li>

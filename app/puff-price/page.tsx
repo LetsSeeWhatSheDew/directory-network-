@@ -38,7 +38,7 @@ export default async function PuffPricePage() {
       spot="coins"
       eyebrow="Only on PuffPrice"
       title={`Know your ${brand.otd.name}.`}
-      lede={<>{brand.otd.promise} No mental math, no surprise at the counter.</>}
+      lede={<>{brand.otd.promise} No mental math. The counter always has the final word.</>}
       jsonLd={{
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",

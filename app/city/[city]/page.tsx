@@ -530,7 +530,7 @@ export default async function CityPage({
             <p className="g-answer">
               <b>Quick answer ({asOf} CT):</b>{" "}
               {topPct
-                ? <>the biggest discount in {city} right now is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}. </>
+                ? <>today&apos;s top pick in {city} is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}, the biggest discount any adult can get (&ldquo;up to&rdquo; deals don&apos;t lead). </>
                 : deals.length > 0
                   ? <>{city} deals right now are bundles and set prices, not straight discounts. </>
                   : <>no {city} store has a deal posted on its own site right now. </>}

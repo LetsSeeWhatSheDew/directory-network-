@@ -583,7 +583,7 @@ export default async function DealPage({
                 <b>{usd(otd.total)}</b>
               </div>
               <p className="sv-line">
-                {otd.each ? `That's ${usd(otd.each)} each, tax included.` : "Tax included. No surprise at the counter."}
+                {otd.each ? `That's ${usd(otd.each)} each, tax included.` : "Tax included. The counter has the final word."}
               </p>
               <p className="sv-sub">
                 {usd(otd.shelf)} on the shelf + {usd(otd.tax)} Illinois and {otd.city} tax. The counter always has the final word.

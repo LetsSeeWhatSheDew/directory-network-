@@ -417,6 +417,13 @@ function buildBreadcrumbSchema(categoryLabel: string, category: string) {
 }
 
 const VALID_CATEGORIES = new Set(["flower", "edibles", "vapes", "concentrate", "all"]);
+const CATEGORY_ALIASES: Record<string, string> = {
+  concentrates: "concentrate", dabs: "concentrate", dab: "concentrate", wax: "concentrate", "dabs-wax": "concentrate", "dabs-and-wax": "concentrate", extracts: "concentrate", rosin: "concentrate", "live-resin": "concentrate",
+  vape: "vapes", carts: "vapes", cart: "vapes", cartridges: "vapes", cartridge: "vapes", "vape-carts": "vapes",
+  edible: "edibles", gummies: "edibles", gummy: "edibles",
+  bud: "flower", flowers: "flower", eighths: "flower", eighth: "flower",
+  deals: "all", everything: "all",
+};
 
 export default async function DealsPage({
   params,
@@ -434,6 +441,14 @@ export default async function DealsPage({
   // city name as a city filter instead, and redirect to /deals/all?city=X.
   // Heuristic: alphabetic + hyphens + short (<= 40 chars), not a recognized
   // category slug.
+  // Dec 29, 2026: near-miss category words ("concentrates", "dabs", "vape")
+  // were read as a town ("No deals within 15 miles of Concentrates, IL").
+  // Send them to the real category first; only then try the town guess.
+  const alias = CATEGORY_ALIASES[category.toLowerCase()];
+  if (alias) {
+    const c = Array.isArray(sp?.city) ? sp.city[0] : sp?.city;
+    redirect(`/deals/${alias}${c ? `?city=${encodeURIComponent(c)}` : ""}`);
+  }
   if (!VALID_CATEGORIES.has(category)) {
     const looksLikeCity =
       category.length <= 40 && /^[a-z][a-z-]*$/i.test(category);

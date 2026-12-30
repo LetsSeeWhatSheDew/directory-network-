@@ -11,6 +11,7 @@ import { brand } from "../../lib/brand";
 import { storeImageUrl } from "../../lib/storeImage";
 import { getRegionStores, REGION_CITIES } from "../../lib/waysToBuy";
 import { STORE_CAP } from "../../lib/storeCap";
+import { PLANS, PLANS_FROM } from "../../lib/storePlans";
 
 export const revalidate = 3600;
 
@@ -59,7 +60,8 @@ const FAQ: { q: string; a: string; link?: { href: string; label: string } }[] = 
   },
   {
     q: "How does PuffPrice make money?",
-    a: "Shoppers never pay to see deals. Stores can buy a market report: a monthly read on how your deals stack up against the stores around you, with the first one free. Being listed stays free, and nobody can buy position, including you.",
+    a: `Shoppers never pay to see deals. Stores can buy a market report plan, from $${PLANS_FROM} a month: a private read on how your deals and prices stack up against the stores around you, with the first report free. Being listed stays free, and nobody can buy position, including you.`,
+    link: { href: "/for-dispensaries/plans", label: "See the plans" },
   },
 ];
 
@@ -95,9 +97,22 @@ export default async function ForDispensariesPage() {
 
       <h2 className="gp-h2">What&apos;s free, and what isn&apos;t</h2>
       <p className="gp-p">
-        Being listed is free, and nobody can buy position. What stores can buy is a monthly market report: how your deals and
-        shelf prices compare with the stores within 15 miles (prices only where we can read the menu). $99 a month, the founding price for the first five stores, billed by invoice, cancel any time. Your first one is free. Find your store below and claim it;
-        we&apos;ll send your private report link.
+        Being listed is free, and nobody can buy position. What stores can buy is a private market report: how your deals and
+        shelf prices compare with the stores within 15 miles (prices only where we can read the menu). Three plans, billed by invoice, month to month.
+        Your first report is free. Find your store below and claim it; we&apos;ll send your private report link.
+      </p>
+      <div className="gp-grid">
+        {PLANS.map((p) => (
+          <Link key={p.id} href={`/for-dispensaries/plans#${p.id}`} className="gp-card">
+            <span>{p.name}{p.pick ? " · our pick for one store" : ""}</span>
+            <span className="gp-big">${p.price}<span style={{ fontSize: ".9rem" }}> a month</span></span>
+            <b>{p.promise}</b>
+            <span>{p.oneLine}</span>
+          </Link>
+        ))}
+      </div>
+      <p className="gp-p" style={{ marginTop: 12 }}>
+        <Link href="/for-dispensaries/plans">Everything in each plan, side by side →</Link>
       </p>
       <p className="gp-p">
         <Link href="/for-dispensaries/sample-report">See a real sample report →</Link> One store&apos;s actual report, with every store name hidden.
@@ -110,7 +125,7 @@ export default async function ForDispensariesPage() {
         <div className="gp-card"><b>3. Put a counter card by the register</b><span>A free 4×6 card with a code to your page. Yours is on your private report, or print the <Link href="/for-dispensaries/card">general card</Link>.</span></div>
       </div>
 
-      <h2 className="gp-h2">Find your store</h2>
+      <h2 className="gp-h2" id="find-your-store">Find your store</h2>
       <p className="gp-note">Your free report (your traffic on PuffPrice, live deals, how your discounts compare with your city) is private to your store. Claim your listing and we&apos;ll send you the link.</p>
       <div className="gp-list">
         {stores.map((s) => (

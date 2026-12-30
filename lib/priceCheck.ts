@@ -108,7 +108,7 @@ export function priceCheckLead(m: PriceCheckMonth): string {
   const parts = REF_UNITS.filter((r) => m.region.cells[r]).map((r) => `${ITEM_WORDS[r]} ${usd(m.region.cells[r]!.typical)}`);
   if (!parts.length) return "";
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  return `In ${m.label}, the typical out-the-door price in Central Illinois was ${list}, at the ${m.storesRead} dispensaries whose menus we read.`;
+  return `In ${m.label}, the typical price with tax in Central Illinois was ${list}, at the ${m.storesRead} dispensaries whose menus we read.`;
 }
 
 /** "Saturday, December 12, 2026, 5:09 AM to 12:16 PM Central" */

@@ -338,9 +338,10 @@ export default function IllinoisCannabisTaxPage() {
             Illinois Department of Revenue cannabis tax page
           </a>
           ; per-city Municipal and per-county Cannabis ROTs from the IL DOR
-          rate publications and verified against the most recent quarterly
-          bulletin (FY 2026-06, effective Jan 1 2026); per-city general sales
-          tax verified per city via salestaxhandbook.com.
+          rate publications, checked against the Department&apos;s rate-change
+          bulletins through the Jan 1, 2027 changes (FY 2027-06 and FY 2027-14:
+          none for these towns); per-city general sales tax from
+          salestaxhandbook.com, a third-party site (read May 1, 2026).
         </p>
       </main>
 

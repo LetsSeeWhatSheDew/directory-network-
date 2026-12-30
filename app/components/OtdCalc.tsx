@@ -73,7 +73,7 @@ export default function OtdCalc({ rates, pct, tier }: { rates: CityTaxRates; pct
             <span className="tot"><i>Your Puff Price</i><b>{money(r.outTheDoor)}</b></span>
           </span>
         ) : (
-          <>Type the tag price to see what you&rsquo;ll pay at the register.</>
+          <>Type the tag price to see your total with tax.</>
         )}
       </p>
     </div>
