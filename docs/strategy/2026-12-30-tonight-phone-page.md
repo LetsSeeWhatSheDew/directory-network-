@@ -61,8 +61,11 @@ Read the homepage count right before you go in; it changes all day.
 
 1. "Here's PuffPrice. Right now it shows [X] deals at [Y] Central Illinois stores, all from the stores' own sites."
 2. "This is the part I want you to see: What's your Puff Price?" Tap the gold button. The receipt opens right there:
-   $40 flower in Peoria comes back **$50.00, tax in**. Tap "What's your Puff Price?" under it: every tax line, each on
-   the price on the tag. "The counter always has the final word."
+   $40 flower in Peoria comes back **$50.00, tax in**, and right under it, in plain sight: "$10.00 in tax: cannabis
+   $4.00 · state $2.50 · local $1.10 · county $1.20 · city $1.20". (If anyone hears "10%" and expects $44: that's only
+   the cannabis tax; the other four are in the line.) "The counter always has the final word."
+2b. The top pick (checked live 1:53 PM): NOXX East Peoria, **$37.35 Puff Price each** for "Cookies 3.5g Flower · 50% off"
+   ($30 each on NOXX's own menu, two eighths). Tap "See every tax line →": the receipt opens filled in at $30 = $37.35.
 3. "Look at these two cards." One with a real price: Pumpkin Bites at Cookies Peoria Heights, **$20.36 Puff Price, tax
    in** (shelf price $15; checked live at 1:08 PM: $15 + 20% + 6.25% + 3.5% + 3% + 3% = $20.36). One without: "Item prices
    vary". "If the store doesn't post one price, we don't make one up."
