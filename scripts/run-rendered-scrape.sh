@@ -1,6 +1,5 @@
 #!/bin/zsh
-# Real-browser deal scrape (launchd: com.puffprice.rendered-scrape; first Mac 06:15 + 12:15,
-# Pearl Mac 09:15 + 15:15).
+# Real-browser deal scrape (launchd: com.puffprice.rendered-scrape, 06:15 + 12:15).
 # Runs from a dedicated clone at ~/puffprice-scraper — launchd jobs can't read
 # ~/Desktop (macOS privacy protection), so the job never touches the working copy.
 # Logs to ~/Library/Logs/puffprice-rendered-scrape.log
@@ -11,10 +10,7 @@
 # → node → Chrome) with TERM, then KILL, when the limit passes. The scraper
 # itself finalizes its scraper_runs row at 12 min and on SIGTERM; the 15 min
 # limit here is the backstop if the node process is wedged.
-# $HOME/.local/bin comes last: on the Pearl Mac (second NOXX reader, set up
-# Dec 30, 2026; Matthew: "Set it up here") Node lives there, not in Homebrew.
-# The first Mac finds Homebrew first, as before.
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 cd "$(dirname "$0")/.." || exit 1
 echo "=== $(date) === $(pwd)"
 
