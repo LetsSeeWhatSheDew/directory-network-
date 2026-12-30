@@ -49,7 +49,7 @@ export default function TallySheet() {
         <Link href="/for-dispensaries" className="back">← For dispensaries</Link>
         <h1>Two-week tally sheet</h1>
         <p>
-          Puff Price counts every tap from our site to your menu, directions and phone, and shows them in your free
+          Puff Price tracks taps from our site to your menu, directions and phone, and shows them in your free
           report. A tap shows someone meant to come; it doesn&apos;t prove they walked in. This sheet fills that gap:
           for two weeks your staff ask one question and keep a tally. At the end we put your tally next to your taps.
         </p>

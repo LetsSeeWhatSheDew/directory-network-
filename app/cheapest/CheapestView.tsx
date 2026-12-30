@@ -65,6 +65,7 @@ const CSS = `
 .cp-towns th{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--pp-muted);font-weight:600}
 .cp-towns tr.cp-region td{font-weight:700}
 .cp-towns small{display:block;font-size:.72rem;color:var(--pp-muted);font-weight:400}
+.cp-towns td:first-child small{white-space:normal;max-width:9.5rem}
 .cp-cities{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .cp-cities a{font-size:.85rem;padding:6px 11px;border-radius:999px;border:1px solid var(--pp-border);background:var(--pp-surface);color:inherit;text-decoration:none}
 .cp-cities a[aria-current=page]{border-color:var(--pp-canopy);font-weight:600}
@@ -136,6 +137,7 @@ export default function CheapestView({
   eyebrow,
   usual = {},
   totalStores = 0,
+  storesByTown = {},
 }: {
   board: CheapestBoard;
   title: string;
@@ -148,6 +150,8 @@ export default function CheapestView({
   usual?: Record<string, UsualComparison>;
   /** Central Illinois stores we list, for "we read X of Y menus" (region page only). */
   totalStores?: number;
+  /** Stores we list per town, for "N of M stores read" in the town table. */
+  storesByTown?: Record<string, number>;
 }) {
   const cmpOf = (ref: RefUnit, it: CheapestItem): UsualComparison | undefined => usual[`${ref}|${it.listingSlug}`];
   const honesty = saleHonesty(REF_UNITS.flatMap((r) => board.byRef[r].map((it) => cmpOf(r, it)).filter(Boolean) as UsualComparison[]));
@@ -298,9 +302,10 @@ export default function CheapestView({
             <h2 className="gp-h2" id="by-town">Median store price, by town</h2>
             <p className="gp-p">
               The median of the stores&apos; cheapest prices in each town (with an even number of stores, halfway between the middle two) for an eighth, a 1g cart and 100mg of gummies, tax in, from the same menus as the lists above. Towns with one store
-              read are that store&apos;s price.
+              read are that store&apos;s price. Each town says how many of its stores&apos; menus we read today; where that&apos;s fewer than half, the
+              median is those stores only, not the whole town.
             </p>
-            <div className="cp-towns">
+            <div className="cp-towns" tabIndex={0} role="region" aria-label="Median store price by town">
               <table>
                 <thead>
                   <tr><th scope="col">Town</th>{REF_UNITS.map((r) => <th key={r} scope="col">{({ eighth: "Eighth", cart_1g: "1g cart", gummies_100mg: "Gummies" } as Record<RefUnit, string>)[r]}</th>)}</tr>
@@ -308,7 +313,16 @@ export default function CheapestView({
                 <tbody>
                   <tr className="cp-region"><td>{t.region.city}</td>{REF_UNITS.map((r) => <td key={r}>{cell(t.region.cells[r])}</td>)}</tr>
                   {t.towns.map((row) => (
-                    <tr key={row.city}><td>{row.city}</td>{REF_UNITS.map((r) => <td key={r}>{cell(row.cells[r])}</td>)}</tr>
+                    <tr key={row.city}>
+                      <td>
+                        {row.city}
+                        {storesByTown[row.city] ? (() => {
+                          const read = new Set(REF_UNITS.flatMap((r) => board.byRef[r].filter((i) => i.city === row.city).map((i) => i.listingSlug))).size;
+                          return <small>{read} of {storesByTown[row.city]} read{read * 2 < storesByTown[row.city] ? " (under half)" : ""}</small>;
+                        })() : null}
+                      </td>
+                      {REF_UNITS.map((r) => <td key={r}>{cell(row.cells[r])}</td>)}
+                    </tr>
                   ))}
                 </tbody>
               </table>

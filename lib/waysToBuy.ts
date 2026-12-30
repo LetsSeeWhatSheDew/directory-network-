@@ -99,6 +99,23 @@ export async function getRegionStoreCount(): Promise<number> {
   }
 }
 
+/** Stores we list per town (Dec 29, 2026, round 8: /cheapest says "N of M stores read" per town). */
+export async function getRegionStoreCountsByCity(): Promise<Record<string, number>> {
+  const inList = `(${REGION_CITIES.map((c) => `"${c}"`).join(",")})`;
+  try {
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/master_listings?select=slug,city&project_tag=eq.green&is_active=eq.true&state=eq.IL&type=eq.dispensary&city=in.${encodeURIComponent(inList)}&limit=200`,
+      { headers: H(), next: { revalidate: 3600 } }
+    );
+    if (!r.ok) return {};
+    const out: Record<string, number> = {};
+    for (const row of (await r.json()) as { city?: string | null }[]) if (row.city) out[row.city] = (out[row.city] || 0) + 1;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export type TonightRow = {
   store: RegionStore;
   closesAt: string | null; // "HH:MM:SS"
