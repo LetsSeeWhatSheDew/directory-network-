@@ -826,3 +826,11 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-hero-trust { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: rgba(244,234,213,.78); letter-spacing: .01em; }
 .g-hero-towns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
 .g-hero-towns-q { width: 100%; font-size: 14px; font-weight: 600; color: var(--g-cream); }
+
+/* Dec 30, 2026 homepage round 2 (GPT-1's calls): More near = three stacked cards; trust + FAQ in one band. */
+.g-stack { display: grid; gap: 12px; }
+@media (min-width: 760px) { .g-stack { grid-template-columns: repeat(3, 1fr); } }
+.g-stack .g-mini { scroll-snap-align: none; }
+.g-more-all { display: inline-block; margin-top: 16px; }
+.g-how { max-width: 760px; margin: 0 0 26px; font-size: 16px; line-height: 1.55; color: var(--g-ink-2); }
+.g-faq-inline .g-faq-h { margin: 0 0 12px; font-family: var(--g-display); font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--g-forest); }

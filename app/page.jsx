@@ -136,7 +136,7 @@ export default async function HomePage({ searchParams }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_SCHEMA) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_SCHEMA) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }} />
-      <GoldHome data={data} origin={origin} price={price} starred={starred} gps={loc?.source === "gps"} faq={<GoldFaq entries={FAQ_ENTRIES} />} />
+      <GoldHome data={data} origin={origin} price={price} starred={starred} gps={loc?.source === "gps"} faq={<GoldFaq entries={FAQ_ENTRIES} inline />} />
     </>
   );
 }

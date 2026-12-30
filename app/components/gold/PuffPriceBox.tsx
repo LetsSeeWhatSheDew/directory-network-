@@ -43,7 +43,7 @@ export default function PuffPriceBox({ town, heading = "h2", from = "home" }: { 
       <div className="g-wrap g-pp-in">
         <div className="g-pp-copy">
           <H id={`g-pp-h-${from}`} className="g-pp-h">What&apos;s your <span className="g-pp-name">{brand.otd.name.toUpperCase()}</span>?</H>
-          <p>The shelf price plus every Illinois and local tax{town ? ` in ${town}` : ""}.</p>
+          <p>The shelf price plus every Illinois and local tax, at the store&apos;s own address.</p>
         </div>
         <div className="g-pp-ask">
           <PuffReceipt town={town} hub={brand.otd.hub} label={brand.otd.name} />

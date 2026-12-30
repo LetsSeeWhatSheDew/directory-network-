@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CategoryArt, Grain } from "./Art";
-import { DealGuyPitch, Spot, CAST, hostOfDay } from "./Mascot";
+import { DealGuyPitch, CAST, hostOfDay } from "./Mascot";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow } from "./Kit";
@@ -61,7 +61,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
   // With a GPS point, the row is literally the closest stores; otherwise the
   // biggest savings in town.
   const nearest = gps && origin?.lat != null && origin?.lng != null;
-  const more = (nearest ? closestList(data.all, 4, origin, hero?.deal_id || null) : lowestList(data.pool, 4, origin, hero?.deal_id || null)) as GoldDeal[];
+  const more = (nearest ? closestList(data.all, 3, origin, hero?.deal_id || null) : lowestList(data.pool, 3, origin, hero?.deal_id || null)) as GoldDeal[];
   const city = origin?.city || null;
   const towns = CENTRAL_IL_PUBLIC_CITIES.map((c) => ({ ...c, n: data.byCity[c.name] || 0 })).filter((c) => c.n > 0);
 
@@ -146,15 +146,16 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
                 <div className="g-eyebrow">{nearest ? "Nearest stores, best deal at each" : "Also worth the trip"}</div>
                 <h2 id="g-more" className="g-display">{nearest ? "Closest to you" : city ? `More near ${city}` : "More across Central Illinois"}</h2>
               </div>
-              <Link className="g-more" href="/deals">All {data.total}</Link>
             </div>
-            <div className="g-row g-row-paper">
+            {/* Dec 30 (GPT-1): three cards stacked on a phone, no sideways scroll; three across on wide screens. */}
+            <div className="g-stack">
               {more.map((d) => (
                 <NewTag key={d.deal_id} isNew={fresh.has(d.deal_id)} inside>
                   <MiniTicket deal={d} origin={origin} />
                 </NewTag>
               ))}
             </div>
+            <Link className="g-more g-more-all" href="/deals">See all {data.total} deals &rarr;</Link>
             {mine.length === 0 && (
               <p className="g-star-hint">
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5 6.6 19.4l1.2-5.9L3.4 9.4l6-.7L12 3.2Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
@@ -221,40 +222,50 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
         </div>
       </section>
 
+      {/* Dec 30, 2026 (GPT-1's call, Claude 1 agreed): "Why trust it" and the FAQ are one section, one band,
+          trust in one paragraph instead of three cards. The top pick carries its own "Seen on ... at" line;
+          the small cards don't (a calmer page, Matthew's ask; their deal pages show when each was checked). */}
       <section className="g-sec g-sec-paper" aria-labelledby="g-trust">
         <div className="g-wrap">
-          <Spot name="divider" size={150} className="g-divider" />
           <div className="g-sec-head">
             <div>
               <div className="g-eyebrow">Why trust it</div>
-              <h2 id="g-trust" className="g-display">Straight from the stores&apos; own sites</h2>
+              <h2 id="g-trust" className="g-display">How PuffPrice works</h2>
             </div>
             <Link className="g-more" href="/how-we-rank">How we rank</Link>
           </div>
-          <div className="g-trust">
-            <div className="g-trust-item">
-              <Spot name="glass" size={52} />
-              <div><b>Straight from the stores</b><span>Every deal is on the store&apos;s own website or menu: we read it there, or the store sends it and we check it there first. Never Leafly or Weedmaps.</span></div>
-            </div>
-            <div className="g-trust-item">
-              <Spot name="clipboard" size={52} />
-              <div><b>Checked daily</b><span>Last check {ctDay(data.lastSeen) || "today"}{ctTime(data.lastSeen) ? ` at ${ctTime(data.lastSeen)}` : ""}. Old deals drop off on their own.</span></div>
-            </div>
-            <div className="g-trust-item">
-              <Spot name="shield" size={52} />
-              <div><b>Nobody pays to rank</b><span>The biggest saving near you goes first. Stores can&rsquo;t buy a spot.</span></div>
-            </div>
-          </div>
+          <p className="g-how">
+            We read each store&apos;s own website and menu several times a day, never Leafly or Weedmaps.
+            {" "}Last read {ctDay(data.lastSeen) || "today"}{ctTime(data.lastSeen) ? ` at ${ctTime(data.lastSeen)}` : ""}.
+            {" "}Nobody pays to rank: the biggest saving near you goes first.
+          </p>
+          {faq}
         </div>
       </section>
-
-      {faq}
     </div>
   );
 }
 
 /** Visible FAQ that backs the home page's FAQPage schema. */
-export function GoldFaq({ entries }: { entries: { q: string; a: string }[] }) {
+export function GoldFaq({ entries, inline = false }: { entries: { q: string; a: string }[]; inline?: boolean }) {
+  const list = (
+    <div className="g-faq-list">
+      {entries.map((e, i) => (
+        <details key={i} className="g-faq-item">
+          <summary>{e.q}</summary>
+          <p>{e.a}</p>
+        </details>
+      ))}
+    </div>
+  );
+  if (inline) {
+    return (
+      <div className="g-faq g-faq-inline">
+        <h3 id="g-faq" className="g-faq-h">Asked a lot</h3>
+        {list}
+      </div>
+    );
+  }
   return (
     <section className="g-sec g-sec-paper g-faq" aria-labelledby="g-faq">
       <div className="g-wrap">
