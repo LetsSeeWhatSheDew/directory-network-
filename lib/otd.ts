@@ -12,7 +12,7 @@ export type PriceParse = { price: number; qty: number; each: number | null; kind
 const KIND: Array<[RegExp, PriceParse["kind"]]> = [
   [/\b(infused|diamond|[ck]aviar|moon ?rocks?)\b[^$]*\b(pre-?rolls?|joints?|blunts?)\b|\b(pre-?rolls?|joints?)\b[^$]*\b(infused|diamond|[ck]aviar)\b/i, "concentrate"], // >35% THC → 25%
   [/\b(pre-?rolls?|joints?|blunts?)\b/i, "preroll"],
-  [/\b(vapes?|carts?|cartridges?|pods?|tanks?|disposables?|all[- ]in[- ]ones?)\b/i, "vape"],
+  [/\b(vapes?|carts?|cartridges?|pods?|tanks?|disposables?|all[- ]in[- ]ones?|aios?)\b/i, "vape"],
   // The form wins over what it's made with: "Live Rosin Gummies" is an infused product (20%), not a concentrate
   // (Dec 30, 2026). Chocolates and mints stay below: strain names use them ("Kush Mints Live Resin").
   [/\b(edibles?|gumm(y|ies)|chews?|drinks?|beverages?|tinctures?|capsules?|tablets?|softgels?|lozenges?)\b/i, "edible"],
@@ -22,8 +22,11 @@ const KIND: Array<[RegExp, PriceParse["kind"]]> = [
   // lines, so a tincture oil stays an infused product. Before the gram rule, which once read "1g Full Spectrum
   // Oil" as flower at 10% (Claude 2's find, Dec 30, 2026).
   [/\b(oils?|syringes?|applicators?)\b/i, "concentrate"],
-  [/\b(oz|ounces?|flower|eighths?|quarters?|halves|half[- ]oz|\d+(\.\d+)?\s*(g|grams?)\b)/i, "flower"],
+  [/\b(oz|ounces?|flower|eighths?|quarters?|halves|half[- ]oz)/i, "flower"],
 ];
+// A bare size ("1g") says flower only when the deal's category doesn't name its type: "1g Full Spectrum
+// AIO" listed under vapes was taxed as flower (found live Dec 30, 2026, after the THC words made it show).
+const SIZE_ONLY = /\b\d+(\.\d+)?\s*(g|grams?)\b/i;
 
 const WORDNUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5 };
 
@@ -57,6 +60,7 @@ export function parsePrice(title: string, category?: string | null): PriceParse 
   else if (/concentrate/.test(cat)) kind = "concentrate";
   else if (/edible/.test(cat)) kind = "edible";
   for (const [re, k] of KIND) { if (re.test(t)) { kind = k; break; } }
+  if (!kind && SIZE_ONLY.test(t)) kind = "flower";
   return { price, qty, each: qty > 1 ? Math.round((price / qty) * 100) / 100 : null, kind, label: t };
 }
 
@@ -184,7 +188,7 @@ export function kindOf(title: string | null | undefined, category?: string | nul
   if (/vape/.test(cat)) return "vape";
   if (/concentrate/.test(cat)) return "concentrate";
   if (/edible/.test(cat)) return "edible";
-  return null;
+  return SIZE_ONLY.test(t) ? "flower" : null;
 }
 
 /**

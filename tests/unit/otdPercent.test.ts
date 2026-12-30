@@ -166,3 +166,18 @@ test("posted price by product type: flower marked 35% THC or under, edibles and 
   const kav = otdFor({ ...at, deal_title: "$21 Kaviar Pre-roll" })!;
   assert.deepEqual([kav.tier, kav.thcNote], ["concentrate", "over 35% THC"]);
 });
+
+// Found live Dec 30, 2026 on /deals/vapes once the THC words showed: "1g Full Spectrum AIO" was read as
+// flower from its size. AIO is an all-in-one vape, and a bare size never outranks the deal's category.
+test("product type: AIO is a vape; a bare size yields to the deal's category", async () => {
+  const { otdFor, kindOf } = await import("../../lib/otd");
+  const at = { city: "Peoria", listing_slug: "aroma-hill-peoria", discount_type: "fixed_price" };
+  const aio = otdFor({ ...at, deal_title: "2 for $95 Vapin Ape 1g Full Spectrum AIO", category: "vape" })!;
+  assert.deepEqual([aio.kind, aio.tier, aio.thcNote], ["vape", "concentrate", null]);
+  assert.equal(kindOf("$40 Select 1g Live", "Vapes"), "vape");
+  assert.equal(kindOf("$40 Select 1g Live", "Edibles"), "edible");
+  // No category: a bare size still reads as flower; flower words still win over a category.
+  assert.equal(kindOf("$10 1g Kush", null), "flower");
+  assert.equal(otdFor({ ...at, deal_title: "$10 1g Kush" })!.thcNote, "35% THC or under");
+  assert.equal(kindOf("$25 eighths", "Vapes"), "flower");
+});
