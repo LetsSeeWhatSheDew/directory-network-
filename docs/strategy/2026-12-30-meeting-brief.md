@@ -23,6 +23,15 @@ For a store: "We list the deals we can check on your own site, link shoppers str
 **Check the homepage count before you go and say that number** (top of puffprice.com: "N deals · N stores with deals today"). Late Dec 29 a nightly job wrongly took about 180 deals off at 10 PM (it retired deals by age even though the menu reader had just re-confirmed them); the count fell from 276 / 21 to 94 / 12. That job is fixed, and the deals come back on the next good read (around 3 AM CT). Whether they did is UNVERIFIED until that read: look before the meeting.
 **Lead with deals and stores. Don't lead with traffic.** All four of us agree: traffic is the weakest number (GPT-1 graded foot traffic 1/10, GPT-2 2/10). If asked, say it plainly: "It's early. We're proving it in Peoria and Springfield now, and we track taps to your menu, directions and phone." (GPT-1: don't promise we catch every tap; browsers can block counting.)
 
+## If you only get one minute (GPT-1, round 13)
+
+1. **Open (10 s):** "I'm local to Central Illinois, and PuffPrice helps shoppers find local deals and understand what they'll actually pay, while giving dispensaries a private look at nearby prices and promotions."
+2. **Show (25 s):** the town page for their store's town. Point at their listing and today's deals, and the link from a deal straight to their own menu. "When someone taps through to your menu, we record that in your private report. We count the tap, not a visit or a sale."
+3. **Ask (15 s):** "Would you be willing to take your free store report and have your staff ask one question at checkout for two weeks, so we can compare what your team hears with the taps PuffPrice records?" (Their count goes into their report under "Shopper referrals reported by your team", next to the taps and kept apart from them.)
+4. **Leave behind (10 s):** puffprice.com/for-dispensaries. "Your listing is free, your first report is free, and the paid plans are there if the information proves useful."
+
+**Don't**, in that minute: open every tool, walk through all three plans, defend the traffic numbers, or try to close a subscription. Earn the next conversation.
+
 ## The 3-minute demo (GPT-1's path, adjusted)
 
 **An hour before (round 13):** on your phone, open puffprice.com and note the deals / stores line. Then open puffprice.com/one-stop, pick Peoria, tap all three (eighth, 1g cart, 100mg gummies), note the total and how much less it is than the next store, and leave that tab open. Quote those numbers, not the ones in this brief.
