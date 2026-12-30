@@ -165,6 +165,32 @@ export function bigMoney(deal: KitDeal): BigMoney | null {
   return null;
 }
 
+/** The tax tier a deal's own category names, or null when it doesn't (then nothing is prefilled). */
+function tierOfDeal(deal: KitDeal): "flower" | "concentrate" | "edible" | null {
+  const c = String(deal.category || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (c === "flower" || c === "preroll" || c === "prerolls") return "flower";
+  if (c === "vape" || c === "vapes" || c === "concentrate" || c === "concentrates" || c === "cartridge" || c === "cartridges") return "concentrate";
+  if (c === "edible" || c === "edibles" || c === "gummies") return "edible";
+  return null;
+}
+
+/** GPT-1's design round (Dec 30, 2026): when the ticket knows the shelf price and the deal's category names its
+ *  tax type, "Check your Puff Price" opens the homepage receipt already filled in (price, kind, the store's tax
+ *  area), so the shopper never types what PuffPrice already knows. PuffReceipt reads the #pp= hash. */
+function ReceiptLink({ deal, className = "" }: { deal: KitDeal; className?: string }) {
+  const m = deal.money;
+  const tier = tierOfDeal(deal);
+  const shelf = m && (m.kind === "puff" || m.kind === "shelf" || m.kind === "same_price") ? m.shelfPrice : null;
+  if (!tier || shelf == null || !(shelf > 0)) return null;
+  const slug = deal.listing_slug || deal.slug || "";
+  const href = `/#pp=${shelf}~${tier}~${encodeURIComponent(deal.city || "")}~${encodeURIComponent(slug)}`;
+  return (
+    <a className={`g-pcheck ${className}`} href={href} data-track="puff_check" data-track-deal={String(deal.deal_id || deal.id || "")} data-track-from="ticket_receipt">
+      {hasPuff(deal) ? <>See every tax line →</> : <>Check your {brand.otd.name} →</>}
+    </a>
+  );
+}
+
 /** True when the money lines already carry a Puff Price, so the card doesn't show a second one. */
 const hasPuff = (deal: KitDeal) => !!deal.money?.lines.some((l) => /PUFF PRICE/.test(l));
 
@@ -232,7 +258,7 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
           {(a || big) && <p className="g-product">{productOf(deal)}{big && a ? ` · ${a.upTo ? "up to " : ""}${a.big} off` : ""}</p>}
           {big ? big.rest.map((l) => <p key={l} className="g-money-2 g-shelf-hero g-money-rest">{l}</p>) : <MoneyLines deal={deal} className="g-shelf-hero" />}
           {!hasPuff(deal) && <OtdNote deal={deal} className="g-otd-hero" />}
-          <PuffCheck deal={deal} className="g-pcheck-hero" />
+          {big && tierOfDeal(deal) ? <ReceiptLink deal={deal} className="g-pcheck-hero" /> : <PuffCheck deal={deal} className="g-pcheck-hero" />}
         </div>
         <div className="g-tear" aria-hidden="true" />
         <div className="g-ticket-bot">

@@ -9,7 +9,7 @@
 // wrong rate. The counter always has the final word. Without JavaScript the button is a plain link to
 // /puff-price.
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, STORE_LOCAL_SALES_TAX, storeRates, type CityTaxRates, type ThcTier } from "../../../lib/taxRates";
 import { OtdTag } from "./PuffTag";
 
@@ -49,6 +49,29 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
   const [kind, setKind] = useState<ThcTier>("flower");
   const start = AREAS.find((a) => a.key.toLowerCase() === (town || "").trim().toLowerCase()) || AREAS[0];
   const [areaKey, setAreaKey] = useState(start.key);
+  const box = useRef<HTMLDivElement>(null);
+  // A ticket's "Check your Puff Price" link: #pp=<shelf>~<tier>~<city>~<store slug> opens the receipt filled in.
+  useEffect(() => {
+    const read = () => {
+      const h = decodeURIComponent(window.location.hash || "");
+      const m = /^#pp=([\d.]+)~(flower|concentrate|edible)~([^~]*)~([^~]*)$/.exec(h);
+      if (!m) return;
+      const price = Number(m[1]);
+      if (!(price > 0 && price < 5000)) return;
+      const [city, slug] = [m[3], m[4]];
+      const area =
+        AREAS.find((a) => a.city === city && slug && (a.key.split("|")[1] || "").split(",").includes(slug)) ||
+        AREAS.find((a) => a.key === city);
+      setTag(String(price));
+      setKind(m[2] as ThcTier);
+      if (area) setAreaKey(area.key);
+      setOpen(true);
+      requestAnimationFrame(() => box.current?.scrollIntoView({ block: "center" }));
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
   const area = AREAS.find((a) => a.key === areaKey) || start;
   const rates = area.rates;
   const place = rates.taxTown ?? rates.city;
@@ -68,7 +91,7 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
   const rounded = r ? Math.abs(cents(price + lines.reduce((s, l) => s + cents(l.v), 0)) - cents(r.outTheDoor)) >= 0.005 : false;
 
   return (
-    <div className="g-rcpt-wrap">
+    <div className="g-rcpt-wrap" ref={box}>
       <a
         className="g-pp-go"
         href={hub}

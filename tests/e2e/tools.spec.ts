@@ -100,3 +100,15 @@ test("Homepage Puff Price receipt: opens in place, $40 flower in Peoria = $50.00
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(sideways).toBe(false);
 });
+
+// A ticket's "Check your Puff Price" link opens the receipt filled in: $32 vape cart at nuEra East Peoria
+// (2.25% local) = $32 x (1 + 25% + 6.25% + 2.25% + 3% + 3%) = $44.64.
+test("Homepage receipt opens filled in from a ticket link", async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.fulfill({ status: 200, body: "" }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#pp=32~concentrate~East%20Peoria~nuera-east-peoria");
+  const rcpt = page.locator(".g-rcpt");
+  await expect(rcpt).toBeVisible();
+  await expect(rcpt.getByRole("combobox")).toHaveValue("East Peoria|noxx-east-peoria,nuera-east-peoria");
+  await expect(rcpt.locator(".g-rcpt-total")).toContainText("$44.64");
+});
