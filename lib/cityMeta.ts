@@ -11,7 +11,7 @@ const TITLE_MAX = 60; // the layout appends " | PuffPrice"; Google shows ~60
 // "$10 off any purchase over $75", "orders of $100+": a minimum spend, not an everyday saving.
 const MIN_SPEND = /\b(over|above|of|spend(ing)?|min(imum)?)\s+\$\s?\d+|\$\s?\d+\s*\+|\$\s?\d+\s+or\s+more/i;
 
-function best(deals: ExDeal[]) {
+export function bestEveryday(deals: ExDeal[]) {
   let top: { d: ExDeal; a: NonNullable<ReturnType<typeof amountOf>> } | null = null;
   for (const d of deals) {
     const a = amountOf(d);
@@ -31,7 +31,7 @@ function fit(candidates: string[]): string {
 export function cityMeta(city: string, deals: ExDeal[], listingCount: number): { title: string; description: string } {
   const n = listingCount;
   const stores = `${n} ${city}, IL dispensar${n === 1 ? "y" : "ies"}`;
-  const b = best(deals);
+  const b = bestEveryday(deals);
   if (!b) {
     return {
       title: fit([`${city}, IL Dispensary Deals Today`, `${city} Dispensary Deals Today`]),

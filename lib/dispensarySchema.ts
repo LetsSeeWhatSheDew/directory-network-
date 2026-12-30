@@ -37,6 +37,8 @@ export type DispensarySchemaInput = {
   pageUrl: string;
   ownHost: string;
   name: string;
+  /** A former store name (lib/formerNames.ts), as schema alternateName. */
+  alternateName?: string | null;
   listing: {
     address1?: string | null;
     city?: string | null;
@@ -71,6 +73,7 @@ export function buildDispensaryLocalBusiness(i: DispensarySchemaInput): Record<s
     "@type": "LocalBusiness",
     "@id": `${i.pageUrl}#store`,
     name: i.name,
+    ...(i.alternateName ? { alternateName: i.alternateName } : {}),
     ...(l.address1
       ? {
           address: {
