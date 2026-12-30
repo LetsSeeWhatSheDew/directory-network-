@@ -184,6 +184,11 @@ all three. Find their problem, then offer the one that fits.
 - What would change it: if free reports bring meetings but no paid offers get accepted, switch to sample-first.
   Matthew can overrule either way.
 
+**The two questions that decide whether they'd pay (GPT-1, round 14).** GPT-1's re-grade as a skeptical owner after Dec 29 night: owner value 8/10, trust 8.5, clarity of what they'd pay for 9, likely to take the free report and tally 7. The biggest gap left isn't on the site: "I understand what the report tells me. I don't yet know whether it changes a business decision enough to justify $150." So:
+1. In the follow-up talk on the free report, ask: "Looking at this report, is there anything you'd change about your own pricing, promotions or how you watch other stores? What, specifically?" Write the answer in the tracker's notes, word for word.
+2. At the end of the first month, ask: "Would seeing this every month be worth $150 to you?" Write down the actual answer, not whether they said the report looks good.
+The tally proves something else (whether Puff Price sends people they can name). Both matter; they prove different kinds of value.
+
 ---
 
 ## 4. The one-page brand pilot offer (send after a good first call)

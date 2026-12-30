@@ -64,6 +64,13 @@ Don't try to win every argument. Show you understand the risks. Don't force a su
 
 **A good night (GPT-1):** they name a real problem, take the free report, and agree to the two-week tally.
 
+## After they've read the free report
+
+**The two questions that decide whether they'd pay (GPT-1, round 14).** GPT-1's re-grade as a skeptical owner after Dec 29 night: owner value 8/10, trust 8.5, clarity of what they'd pay for 9, likely to take the free report and tally 7. The biggest gap left isn't on the site: "I understand what the report tells me. I don't yet know whether it changes a business decision enough to justify $150." So:
+1. In the follow-up talk on the free report, ask: "Looking at this report, is there anything you'd change about your own pricing, promotions or how you watch other stores? What, specifically?" Write the answer in the tracker's notes, word for word.
+2. At the end of the first month, ask: "Would seeing this every month be worth $150 to you?" Write down the actual answer, not whether they said the report looks good.
+The tally proves something else (whether Puff Price sends people they can name). Both matter; they prove different kinds of value.
+
 ## For you, not for the meeting: your five questions, answered honestly
 
 | His question | Where it stands | What changed tonight |
