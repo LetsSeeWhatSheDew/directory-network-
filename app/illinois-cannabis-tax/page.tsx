@@ -212,7 +212,7 @@ export default function IllinoisCannabisTaxPage() {
         <p>
           A $35 eighth of 28% THC flower gets a 10% excise tax. A $35 vape cart
           gets a 25% excise tax. The same shelf price isn&apos;t the same
-          out-the-door.
+          Puff Price (your total with tax).
         </p>
 
         <p>
@@ -291,7 +291,7 @@ export default function IllinoisCannabisTaxPage() {
               <td className="num">{formatUsd(WORKED_RESULT.totalTax)}</td>
             </tr>
             <tr className="total">
-              <td>Out-the-door</td>
+              <td>Your Puff Price</td>
               <td></td>
               <td className="num">{formatUsd(WORKED_RESULT.outTheDoor)}</td>
             </tr>
@@ -303,7 +303,7 @@ export default function IllinoisCannabisTaxPage() {
           <strong>{formatPercent(WORKED_RESULT.effectiveRate, 1)}</strong> on
           flower in {WORKED_CITY.city} — toward the lower end of the spectrum.
           On the same ${WORKED_PRICE} shelf price for a vape cart in the same
-          city, the excise jumps from 10% to 25% and the out-the-door climbs to{" "}
+          city, the excise jumps from 10% to 25% and the Puff Price climbs to{" "}
           <strong>{formatUsd(WORKED_VAPE_RESULT.outTheDoor)}</strong> — an
           effective rate of {formatPercent(WORKED_VAPE_RESULT.effectiveRate, 1)}. Same dispensary,
           same shelf price, completely different total. Cook County (Chicago)

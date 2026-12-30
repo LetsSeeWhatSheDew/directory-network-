@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!hasData) {
     return {
       title: "Menu Prices in Central Illinois",
-      description: "Out-the-door menu prices from Central Illinois dispensaries' own menus, when we can read them.",
+      description: "Puff Prices (shelf price plus tax) from Central Illinois dispensaries' own menus, when we can read them.",
       alternates: { canonical: `${brand.url}/cheapest` },
       robots: { index: false, follow: true },
     };

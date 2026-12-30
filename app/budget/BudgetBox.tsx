@@ -10,6 +10,7 @@
 //     ones fold away with their miles.
 // Data comes from the server (lib/budgetList.ts); this only filters.
 // Nothing guessed: percent-off deals post no price, so they aren't here.
+import { OtdTag } from "../components/gold/PuffTag";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { brand } from "../../lib/brand";
@@ -42,7 +43,7 @@ function Row({ i, budget, miles }: { i: BudgetItem; budget: number; miles: numbe
           {i.note ? <span className="bs-note">{i.note}</span> : null}
         </span>
         <span className="bs-price">
-          <b>{money(i.otd)}</b>
+          <OtdTag value={money(i.otd)} stub />
           <span>{i.each ? `${money(i.each)} each, tax in` : "tax in"}</span>
           <em>{money(Math.max(0, budget - i.otd))} left</em>
         </span>

@@ -237,6 +237,12 @@ export default async function AdminDashboard() {
               Store links →
             </Link>
             <Link
+              href="/admin/brands"
+              className="text-[11px] uppercase tracking-widest text-(--pp-muted) hover:text-(--pp-mark)"
+            >
+              Brands →
+            </Link>
+            <Link
               href="/admin/claims"
               className="text-[11px] uppercase tracking-widest text-(--pp-muted) hover:text-(--pp-mark)"
             >

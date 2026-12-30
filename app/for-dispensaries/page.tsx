@@ -42,7 +42,7 @@ async function getLiveDeals(): Promise<Array<{ listing_slug: string | null; city
 const FAQ: { q: string; a: string; link?: { href: string; label: string } }[] = [
   {
     q: "Where do your deals come from? Did we agree to this?",
-    a: "We only read what you already publish for shoppers: the deals and specials pages on your own website and your official social accounts. We never use aggregators and never log in to anything. Every deal links back to your site. If we get something wrong, we fix it the same day. If you'd rather not be listed, email hi@puffprice.com and we'll take your deals down.",
+    a: "We only read what you already publish for shoppers: the deals and specials pages and the online menu on your own website. We never use aggregators and never log in to anything. Every deal links back to your site. If we get something wrong, we fix it the same day. If you'd rather not be listed, email hi@puffprice.com and we'll take your deals down.",
   },
   {
     q: "Can we pay to rank higher?",
@@ -133,7 +133,7 @@ export default async function ForDispensariesPage() {
           <Link key={s.slug} href={`/claim/${s.slug}`} className="gp-row">
             <StoreAvatar src={storeImageUrl(s.logo_url, s.slug)} name={s.name} size={36} />
             <span className="gp-row-main"><span className="gp-row-title">{s.name}</span><span className="gp-row-sub">{s.city}</span></span>
-            <span className="gp-src">Get your report →</span>
+            <span className="gp-src">Claim it, get your free report →</span>
           </Link>
         ))}
       </div>

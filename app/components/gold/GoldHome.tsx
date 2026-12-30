@@ -227,7 +227,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           <div className="g-trust">
             <div className="g-trust-item">
               <Spot name="glass" size={52} />
-              <div><b>The stores&rsquo; own sites</b><span>Every deal is read off the dispensary&rsquo;s website or menu. Never Leafly or Weedmaps.</span></div>
+              <div><b>The stores&rsquo; own sites</b><span>Every deal comes from the store itself: read off its own website or menu, or posted by the store and marked that way. Never Leafly or Weedmaps.</span></div>
             </div>
             <div className="g-trust-item">
               <Spot name="clipboard" size={52} />

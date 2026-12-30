@@ -130,7 +130,8 @@ const BB_CSS = `
 .bs-sub{font-size:.84rem;color:var(--pp-muted)}
 .bs-price{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums;line-height:1.15}
 .bs-price b{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;color:var(--g-ink)}
-.bs-price span{font-size:.76rem;color:var(--pp-muted)}
+.bs-price > span{font-size:.76rem;color:var(--pp-muted)}
+.bs-price .g-otdtag{margin-bottom:3px}.bs-price .g-otdtag-v b{font-size:1.3rem}
 .bs-price em{font-style:normal;font-size:.84rem;font-weight:700;color:#1E3A2B;margin-top:3px}
 .bs-all{margin-top:12px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #10291c;background:transparent;color:#10291c;font-weight:700;cursor:pointer}
 .bs-far{margin-top:22px}

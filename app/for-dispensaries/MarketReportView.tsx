@@ -344,14 +344,17 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
               times Google showed PuffPrice&apos;s {store.city} page, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}
             </span>
           </div>
-          <ul>
-            {searches.map(([q, n]) => (
-              <li key={q}>
-                <span>&ldquo;{q}&rdquo;</span>
-                <b>{n}</b>
-              </li>
-            ))}
-          </ul>
+          <figure className="mr-search-list">
+            <figcaption>Site-wide: top deal searches PuffPrice showed up for (all pages)</figcaption>
+            <ul>
+              {searches.map(([q, n]) => (
+                <li key={q}>
+                  <span>&ldquo;{q}&rdquo;</span>
+                  <b>{n}</b>
+                </li>
+              ))}
+            </ul>
+          </figure>
         </div>
         <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top deal searches PuffPrice appeared for, site-wide, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}, with how many times.</p>
 
@@ -537,6 +540,7 @@ const CSS = `
 .mr-search>div span{font-size:9pt;color:var(--muted);line-height:1.4}
 .mr-search ul{list-style:none;margin:0;padding:0;font-size:9.5pt;columns:2;column-gap:.2in}
 .mr-search li{display:flex;justify-content:space-between;gap:6px;padding:.035in 0;border-bottom:1px solid var(--rule);break-inside:avoid}
+.mr-search-list{margin:0}.mr-search-list figcaption{font-size:7.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 .05in}
 .mr-search li b{font-weight:500;color:var(--muted)}
 .mr-offer{margin-top:auto;display:grid;grid-template-columns:1fr 2in;gap:.2in;background:var(--green);color:#F4EFE4;border-radius:12px;padding:.2in .24in}
 .mr-offer .mr-kicker{margin:0;color:#E2BE6E}

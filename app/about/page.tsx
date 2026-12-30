@@ -79,9 +79,10 @@ export default function AboutPage() {
         <p>
           So we built a smaller thing that does one thing better. Direct from
           the dispensary&apos;s own website. Verified daily. Honest about
-          what we know and what we don&apos;t. No paid placement, no menu
-          reselling, no national-aggregator inventory passed off as real
-          coverage.
+          what we know and what we don&apos;t. No paid placement, no
+          national-aggregator inventory passed off as real coverage, and we
+          don&apos;t resell menus or product feeds: stores pay only for a
+          private report on how their own prices and deals compare nearby.
         </p>
 
         <p>

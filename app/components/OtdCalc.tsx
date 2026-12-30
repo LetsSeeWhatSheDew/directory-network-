@@ -5,8 +5,11 @@
 // tell the product type from the deal, the shopper picks it (excise differs).
 // Dec 29, 2026: the shopper says whether the tag already shows the deal, so a
 // discount is never taken twice, and the math is shown line by line.
+// The tax line is the total minus the price, so the rows always add up to the
+// cent (rounding each tax separately left them a penny apart).
 import { useId, useState } from "react";
 import { calculateOutTheDoor, type CityTaxRates, type ThcTier } from "../../lib/taxRates";
+import { OtdTag } from "./gold/PuffTag";
 
 const TIERS: { t: ThcTier; label: string }[] = [
   { t: "flower", label: "Flower / pre-roll, 35% THC or under" },
@@ -69,8 +72,8 @@ export default function OtdCalc({ rates, pct, tier }: { rates: CityTaxRates; pct
               </>
             ) : null}
             <span><i>{takeOff ? "Price after the deal" : "Price"}</i><b>{money(afterDeal)}</b></span>
-            <span><i>Illinois and {rates.city} tax</i><b>+{money(r.totalTax)}</b></span>
-            <span className="tot"><i>Your Puff Price</i><b>{money(r.outTheDoor)}</b></span>
+            <span><i>Illinois and {rates.city} tax</i><b>+{money(Math.round((r.outTheDoor - afterDeal) * 100) / 100)}</b></span>
+            <span className="tot"><i>Total</i><OtdTag value={money(r.outTheDoor)} note="tax in" size="md" /></span>
           </span>
         ) : (
           <>Type the tag price to see your total with tax.</>

@@ -398,7 +398,7 @@ function cheapest(ref: RefUnit, city: CityDef, d: AnswerData): Core {
     emptyList: `No store within ${NEAR_MILES} miles of ${city.name} has a menu price we could read today.`,
     notes: [
       ...notes,
-      [`Out-the-door price in each store's city; ${def.taxNote}. `, { text: "How the list works", href: `/cheapest/${city.slug}` }, "."],
+      [`Puff Price (tax in) in each store's city; ${def.taxNote}. `, { text: "How the list works", href: `/cheapest/${city.slug}` }, "."],
     ],
     faqs,
     crumbs: [
@@ -506,7 +506,7 @@ function bestDeals(city: CityDef, d: AnswerData): Core {
       },
       {
         q: "Where do these deals come from?",
-        a: "Each dispensary's own website and official social accounts, checked daily. Never Leafly, Weedmaps or other aggregators. A deal we can't re-find within a week comes down.",
+        a: "Each dispensary's own website, checked daily. Never Leafly, Weedmaps or other aggregators. A deal we can't re-find within a week comes down.",
       },
     ],
     crumbs: isPublicCity(city.slug) ? [{ href: `/city/${city.slug}`, label: city.name }] : [{ href: "/deals/all", label: "Deals" }],

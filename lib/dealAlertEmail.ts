@@ -87,7 +87,7 @@ export type DigestDeal = {
   store: string;
   city: string;
   save: string | null; // "Save 25%"
-  otd: string | null; // "Out the door: $151.80 · $75.90 each" / "Out the door: $7.16 per $10 tag"
+  otd: string | null; // "Your Puff Price: $151.80 · $75.90 each"
   href: string; // absolute, with utm
 };
 export type DigestSection = { heading: string; deals: DigestDeal[]; stopUrl: string; stopLabel: string };

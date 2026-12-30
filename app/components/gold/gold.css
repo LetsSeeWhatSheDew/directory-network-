@@ -653,9 +653,9 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .otd-calc-out{font-size:.9rem;line-height:1.45;color:var(--g-ink-2);margin:10px 0 0}
 .otd-calc-out b{color:var(--g-ink)}
 .otd-calc-math{display:grid;gap:4px;max-width:340px;font-variant-numeric:tabular-nums}
-.otd-calc-math span{display:flex;justify-content:space-between;gap:12px;padding-bottom:4px;border-bottom:1px dashed var(--g-line-ink,#c9bfa8)}
+.otd-calc-math > span{display:flex;justify-content:space-between;gap:12px;padding-bottom:4px;border-bottom:1px dashed var(--g-line-ink,#c9bfa8)}
 .otd-calc-math i{font-style:normal}
-.otd-calc-math .tot{border-bottom:0;font-size:1.05rem}
+.otd-calc-math > .tot{border-bottom:0;font-size:1.05rem;align-items:center;padding-top:2px}
 .otd-citycalc { border: 1px solid var(--g-line-ink); border-radius: var(--g-r-tile); background: #fffaf0; padding: 16px; }
 .otd-citycalc .otd-calc { border-top: 0; margin-top: 12px; padding-top: 0; }
 .otd-citycalc-row { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -738,3 +738,9 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 /* Dec 29, 2026: "Order on their menu" (app/components/OrderMenuLink.tsx). */
 .pp-order { display: inline-block; font-size: .8rem; font-weight: 700; color: #1F4A33; text-decoration: underline; text-underline-offset: 2px; }
 .pp-order:hover { color: #10291C; }
+
+/* Dec 29, 2026: the stacked Puff Price stub (budget rows): name on top, number below. */
+.g-otdtag-stub { flex-direction: column; text-align: center; }
+.g-otdtag-stub .g-otdtag-k { justify-content: center; padding: 4px 8px; font-size: 9px; }
+.g-otdtag-stub .g-otdtag-k::after { left: 3px; right: 3px; top: auto; bottom: -1px; border-right: 0; border-bottom: 1.5px dashed var(--g-gold); }
+.g-otdtag-stub .g-otdtag-v { justify-content: center; padding: 4px 8px 5px; }

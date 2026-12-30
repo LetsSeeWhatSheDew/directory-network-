@@ -98,8 +98,11 @@ test("the feature has one name, set in lib/brand.ts and used by the tag", async 
   const { readFileSync } = await import("node:fs");
   assert.equal(brand.otd.name, "Puff Price"); // renamed Dec 29, 2026 (Matthew)
   assert.equal(brand.otd.href, "/out-the-door");
+  // Dec 29, 2026: the tag moved to PuffTag.tsx so client tools (budget, calculator) use the same one; Kit re-exports it.
+  const tag = readFileSync(new URL("../../app/components/gold/PuffTag.tsx", import.meta.url), "utf8");
+  assert.match(tag, /brand\.otd\.tag/, "the tag must read its label from lib/brand.ts");
   const kit = readFileSync(new URL("../../app/components/gold/Kit.tsx", import.meta.url), "utf8");
-  assert.match(kit, /brand\.otd\.tag/, "the tag must read its label from lib/brand.ts");
+  assert.match(kit, /from "\.\/PuffTag"/, "Kit must use the one tag in PuffTag.tsx");
   const line = readFileSync(new URL("../../app/components/OtdLine.tsx", import.meta.url), "utf8");
   assert.match(line, /OtdTag/, "OtdLine must use the same tag");
 });

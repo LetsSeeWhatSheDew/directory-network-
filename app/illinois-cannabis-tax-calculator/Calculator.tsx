@@ -153,7 +153,7 @@ export default function Calculator({ defaultCitySlug = "peoria" }: { defaultCity
         ) : (
           <>
             <div className="calc-output-hero">
-              <span className="calc-output-label">Out-the-door</span>
+              <span className="calc-output-label">Your Puff Price</span>
               <span className="calc-output-amount">{formatUsd(result.outTheDoor)}</span>
               <span className="calc-output-effective">
                 {formatPercent(result.effectiveRate, 1)} effective tax

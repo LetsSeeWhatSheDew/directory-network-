@@ -27,7 +27,7 @@ const FAQ: { q: string; a: string; link?: { href: string; label: string } }[] = 
     link: { href: "/for-dispensaries/sample-report", label: "See the sample report" },
   },
   { q: "Can we switch plans?", a: "Yes. A change starts with the next month." },
-  { q: "How do we pay?", a: "By invoice, once a month. No card on file and no contract. Cancel any time." },
+  { q: "How do we pay?", a: "By invoice, once a month. No card on file and no long-term contract: a short service agreement, signed before the first invoice, month to month. Cancel any time." },
   { q: "We have more than three stores.", a: "Email hi@puffprice.com and we'll quote it." },
   {
     q: "Do you need our sales data or a login to our system?",
@@ -182,7 +182,7 @@ export default function PlansPage() {
 
       <div className="gp-cta">
         <b>Start with the free report.</b>
-        <span>Find your store and claim it, and we&apos;ll send your private report link. Or email hi@puffprice.com.</span>
+        <span>Find your store and claim it, and we&apos;ll send your private report link. Rather talk first? We&apos;ll walk you through the sample report in 15 minutes, no commitment: email hi@puffprice.com.</span>
         <Link href="/for-dispensaries#find-your-store" style={{ background: "var(--pp-btn)", color: "var(--pp-btn-fg)", border: "1px solid var(--pp-btn-border)", fontWeight: 700, padding: "10px 16px", borderRadius: 10, textDecoration: "none", alignSelf: "flex-start" }}>Find your store</Link>
       </div>
     </GuideShell>

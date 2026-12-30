@@ -21,6 +21,7 @@ import { DealGuySeal, Spot, CastPortrait, type SpotName, type CastName } from ".
 import { otdParts } from "../../../lib/otd";
 import { brand } from "../../../lib/brand";
 import StarStore from "./StarStore";
+import { OtdTag } from "./PuffTag";
 
 // Shared Gold Leaf building blocks: every page composes these, so a deal
 // looks the same on the home page, a town page and a store page.
@@ -97,17 +98,8 @@ function StoreMark() {
  *  the left, the number and a short note on the right. One look everywhere
  *  (cards, deal lines, the deal page, the price board, /out-the-door).
  *  tone "cream" on cream paper, "forest" on green. */
-export function OtdTag({ value, note, tone = "cream", size = "sm", className = "", title }: { value: string; note?: string | null; tone?: "cream" | "forest"; size?: "sm" | "md"; className?: string; title?: string }) {
-  return (
-    <span className={`g-otdtag g-otdtag-${tone} g-otdtag-${size} ${className}`} title={title}>
-      <span className="g-otdtag-k">{brand.otd.tag}</span>
-      <span className="g-otdtag-v">
-        <b>{value}</b>
-        {note && <small>{note}</small>}
-      </span>
-    </span>
-  );
-}
+// The tag itself lives in ./PuffTag so client tools (budget, calculators) use the same one.
+export { OtdTag };
 
 /** A percent deal with no real total: send the shopper to its deal page's
  *  calculator (Dec 29, 2026, "Check your Puff Price"). asLink=false inside a

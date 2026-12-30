@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 const FAQS: Faq[] = [
   {
     q: "What exactly am I watching?",
-    a: "The cheapest item of one exact size at one store: an eighth of flower (3.5g), a 1g vape cartridge or a 100mg pack of gummies, any brand. If a cheaper product shows up at that size, that counts as a drop too. Prices are out the door, with Illinois and local tax added.",
+    a: "The cheapest item of one exact size at one store: an eighth of flower (3.5g), a 1g vape cartridge or a 100mg pack of gummies, any brand. If a cheaper product shows up at that size, that counts as a drop too. Prices are Puff Prices: Illinois and local tax added.",
   },
   {
     q: "When will you email me?",

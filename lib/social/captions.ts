@@ -97,7 +97,7 @@ export function cheapestCaption(d: CheapestData): string | null {
   return [
     `The cheapest eighth (3.5g, any brand) we could find on each store's own menu, city by city:`,
     lines.join("\n"),
-    `Out-the-door prices are our estimate with each city's cannabis taxes added. Only cities where we could read a menu are listed.`,
+    `Puff Prices are our estimate: the shelf price with each city's cannabis taxes added. Only cities where we could read a menu are listed.`,
     footer(d.asOf, hashtags(d.rows.map((r) => r.city))),
   ].join("\n\n");
 }
