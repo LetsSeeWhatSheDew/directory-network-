@@ -209,7 +209,7 @@ export default async function OutTheDoorPage() {
 
       <h2 className="gp-h2" style={{ marginTop: 36 }}>How we figure it, and how we keep it right</h2>
       <p className="gp-p">
-        We take the price the store posts, add Illinois&apos; cannabis excise (10% at 35% THC or under and 25% over it, for flower,
+        We take the price the store posts, add Illinois&apos; cannabis excise (10% at 35% adjusted THC or under, meaning delta-9 THC plus 0.877 × THCA, and 25% over it, for flower,
         pre-rolls, vapes and concentrates alike; 20% for infused products like edibles, drinks, tinctures and topicals), then state sales tax plus the city and county cannabis and sales taxes on top,
         the way the Illinois Department of Revenue stacks them. Rates last checked {TAX_RATES_LAST_UPDATED} against the
         Department&apos;s own rate-change notices (<a href="https://tax.illinois.gov/research/publications/bulletins/fy-2027-06.html" rel="nofollow noopener" target="_blank">cannabis</a>,{" "}

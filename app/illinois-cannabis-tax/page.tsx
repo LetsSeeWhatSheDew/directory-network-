@@ -229,6 +229,10 @@ export default function IllinoisCannabisTaxPage() {
           </li>
         </ul>
         <p>
+          The 35% line is Illinois&apos; <strong>adjusted THC</strong>: the delta-9 THC plus 0.877 times the THCA
+          (410 ILCS 705/65-5). If a label lists both, add them that way; a vape is judged by the THC in its oil.
+        </p>
+        <p>
           A $35 eighth of 28% THC flower gets a 10% excise tax. A $35 vape cart
           gets a 25% excise tax. The same shelf price isn&apos;t the same
           Puff Price (your total with tax).
