@@ -488,7 +488,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             <p className="mr-kicker">The monthly report</p>
             <h2 className="mr-h2 flat" data-keep-font="">This page, every month, for your store.</h2>
             <ul>
-              <li>Where your deals and shelf prices land against every store within {RADIUS} miles</li>
+              <li>How your deals and shelf prices compare with the stores within {RADIUS} miles, and which of their menus we could read</li>
               <li>Which nearby stores ran what, and how deep</li>
               <li>The Google searches PuffPrice showed up for, and how many times</li>
               <li>One plain-English takeaway, delivered as a PDF</li>
