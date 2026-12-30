@@ -138,10 +138,10 @@ export default function TaxCalculatorPage() {
 
         <div className="medical-banner">
           <strong>Recreational only.</strong>{" "}
-          Illinois medical-cannabis patients are exempt from the state Cannabis
-          Purchaser Excise Tax and pay only the ~1% pharmaceutical sales tax —
-          your Puff Price is roughly the shelf price plus 1%. This calculator
-          is for adult-use purchases.{" "}
+          Medical card holders buying their medical supply at a store licensed
+          for medical pay no cannabis taxes, only the lower sales tax on medicine
+          (1% state, plus any local share; Illinois Revenue, since Sept 10, 2026).
+          This calculator is for adult-use purchases.{" "}
           <Link href="/illinois-medical-card-calculator">Compare a year of tax, medical vs adult-use →</Link>
         </div>
 

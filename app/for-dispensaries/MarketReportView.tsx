@@ -17,6 +17,7 @@ import { getCheapestBoard, REF_DEF, REF_UNITS, money, citySlugOf, type CheapestI
 import { cityCenter, milesBetween } from "../../lib/cityProfiles";
 import { CITY_IMPRESSIONS, SEARCH_WINDOW, TOP_SEARCHES } from "../../lib/searchDemand";
 import { getStoreActivity, getCompetitorMoves, moveLine } from "../../lib/storeIntel";
+import { briefPriceLines } from "../../lib/mondayBriefing";
 import { storeAliases } from "../../lib/reportAlias";
 import { PLANS } from "../../lib/storePlans";
 
@@ -46,6 +47,15 @@ function median(xs: number[]) {
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/** "Taps: 1 for directions; none to order on your menu, call or visit your site." */
+function tapWords(a: { orders: number; directions: number; calls: number; website: number }): string {
+  const parts: [number, string][] = [[a.orders, "to order on your menu"], [a.directions, "for directions"], [a.calls, "to call"], [a.website, "to visit your site"]];
+  const some = parts.filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`);
+  const none = parts.filter(([n]) => n === 0).map(([, w]) => w.replace(/^to /, "").replace(/^for /, ""));
+  if (!some.length) return "None tapped to order, get directions, call or visit your site.";
+  return `Taps: ${some.join(", ")}${none.length ? `; none ${none.length > 1 ? `${none.slice(0, -1).join(", ")} or ${none[none.length - 1]}` : none[0]}` : ""}.`;
 }
 
 export default async function MarketReportView({ slug, sample = false }: { slug: string; sample?: boolean }) {
@@ -110,6 +120,12 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   const alias = storeAliases(slug, rows.map((r) => r.store.slug));
   const label = (s: string, real: string) => (sample ? alias(s) : real);
   const nm = (st: RegionStore) => label(st.slug, nice(st));
+  // Sample only (Dec 29, 2026): what Market Watch's Monday briefing would say
+  // this morning, from the same menu read and the same code as the real email.
+  const nearSlugs = new Set(near.map((x) => x.s.slug));
+  const briefing = sample
+    ? briefPriceLines(board, slug, (i) => nearSlugs.has(i.listingSlug), (i) => label(i.listingSlug, i.storeName)).lines
+    : [];
   // Dec 29, 2026: ranks count ties (six stores with deals 30 of 30 days are all #1).
   const rank = 1 + rows.filter((r) => r.days > me.days).length;
   const rankTies = rows.filter((r) => r.days === me.days).length;
@@ -118,6 +134,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   const deepestNear = others.filter((r) => r.deepest != null).sort((a, b) => b.deepest! - a.deepest!)[0];
   const withTypical = rows.filter((r) => r.typical != null).sort((a, b) => b.typical! - a.typical!);
   const typicalRank = me.typical != null ? 1 + withTypical.filter((r) => r.typical! > me.typical!).length : null;
+  const typicalTied = me.typical != null && withTypical.filter((r) => r.typical === me.typical).length > 1;
 
   // Shelf prices: this store's lowest out-the-door price per reference item,
   // against every store within NEAR_MILES the menu reader read in the last 36h.
@@ -161,7 +178,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
       : `We didn't find a deal on your site in the last 30 days. ${others.filter((r) => r.days > 0).length} of the ${others.length} stores near you did.`
   );
   if (me.typical != null && typicalRank)
-    findings.push(`Your typical deal is ${me.typical}% off: #${typicalRank} of ${withTypical.length} nearby stores that post a percentage.`);
+    findings.push(`Your typical deal is ${me.typical}% off: ${typicalTied ? "tied for " : ""}#${typicalRank} of ${withTypical.length} stores near you that post a percentage, yours included.`);
   if (deepestNear && me.deepest != null && me.deepest >= deepestNear.deepest!)
     findings.push(`Your ${me.deepest}% off was the deepest deal within ${RADIUS} miles this month. Next deepest: ${deepestNear.deepest}% at ${nm(deepestNear.store)}.`);
   else if (deepestNear)
@@ -178,7 +195,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   }
   if (!pricedHere) findings.push(board.stores ? `We can't read your menu prices yet, so shoppers comparing an eighth, a cart or gummies don't see you. ${board.stores} store${board.stores === 1 ? " is" : "s are"} near you already in that comparison.` : `No store within ${RADIUS} miles is in our shelf-price comparison yet. Send us your menu link and you're the first one shoppers see.`);
   if (act && act.storeViews + act.dealViews > 0)
-    findings.push(`${act.browsers} visitor${act.browsers === 1 ? "" : "s"} (counted by browser) looked at your store or its deals on PuffPrice in the last 30 days; ${act.taps} tapped through to order on your menu, get directions, call or visit your site${act.orders > 0 ? ` (${act.orders} to order on your own menu)` : ""}.`);
+    findings.push(`${act.browsers} visitor${act.browsers === 1 ? "" : "s"} (counted by browser) looked at your store or its deals on PuffPrice in the last 30 days. ${tapWords(act)}`);
   const undercuts = (moves ?? []).filter((m) => m.undercut);
   if (undercuts.length) findings.push(`This week ${undercuts.length === 1 ? "one store near you went" : `${undercuts.length} stores near you went`} under your price: ${moveLine(undercuts[0])}`);
   if (impressions) findings.push(`Google showed PuffPrice's ${store.city} page ${impressions.toLocaleString("en-US")} times in four weeks (${SEARCH_WINDOW.from} – ${SEARCH_WINDOW.to}).`);
@@ -233,7 +250,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <div>
             <span>Typical deal</span>
             <b>{me.typical != null ? `${me.typical}%` : "—"}</b>
-            <em>{typicalRank ? `#${typicalRank} of ${withTypical.length} nearby` : "no % deals seen"}</em>
+            <em>{typicalRank ? `${typicalTied ? "tied " : ""}#${typicalRank} of ${withTypical.length} near you` : "no % deals seen"}</em>
           </div>
           <div>
             <span>Deals live today</span>
@@ -332,31 +349,9 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <p className="mr-p">The menu reader hasn&apos;t read a store within {RADIUS} miles of {store.city} in the last 36 hours. This section fills in on the next daily read.</p>
         )}
         <p className="mr-note">
-          Lowest price per store for the same size, any brand, from each store&apos;s own online menu, with {store.city}-area sales tax added. Flower over 35% THC and infused flower are left out (they&apos;re taxed at a higher rate), and so are carts the menu lists at 35% THC or under; a cart with no THC listed is taxed as over 35%.
+          Lowest price per store for the same size, any brand (not the same product), from each store&apos;s own online menu, with that store&apos;s own town taxes added. Flower over 35% THC and infused flower are left out (they&apos;re taxed at a higher rate), and so are carts the menu lists at 35% THC or under; a cart with no THC listed is taxed as over 35%.
           {!pricedHere ? " Your menu isn't in this read yet." : ""}
         </p>
-
-        <h2 className="mr-h2" data-keep-font="">What PuffPrice showed up for on Google</h2>
-        <div className="mr-search">
-          <div>
-            <b>{impressions != null ? impressions.toLocaleString("en-US") : "—"}</b>
-            <span>
-              times Google showed PuffPrice&apos;s {store.city} page, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}
-            </span>
-          </div>
-          <figure className="mr-search-list">
-            <figcaption>Site-wide: top deal searches PuffPrice showed up for (all pages)</figcaption>
-            <ul>
-              {searches.map(([q, n]) => (
-                <li key={q}>
-                  <span>&ldquo;{q}&rdquo;</span>
-                  <b>{n}</b>
-                </li>
-              ))}
-            </ul>
-          </figure>
-        </div>
-        <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top deal searches PuffPrice appeared for, site-wide, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}, with how many times.</p>
 
         <h2 className="mr-h2" data-keep-font="">Your page on PuffPrice, last 30 days</h2>
         {act ? (
@@ -395,6 +390,29 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           ))}
         </ul>
         <p className="mr-note">Something wrong? Send the page on your site that shows the change and we fix it the same day.</p>
+
+        <h2 className="mr-h2" data-keep-font="">What PuffPrice showed up for on Google</h2>
+        <div className="mr-search">
+          <div>
+            <b>{impressions != null ? impressions.toLocaleString("en-US") : "—"}</b>
+            <span>
+              times Google showed PuffPrice&apos;s {store.city} page, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}
+            </span>
+          </div>
+          <figure className="mr-search-list">
+            <figcaption>Site-wide: top deal searches PuffPrice showed up for (all pages)</figcaption>
+            <ul>
+              {searches.map(([q, n]) => (
+                <li key={q}>
+                  <span>&ldquo;{q}&rdquo;</span>
+                  <b>{n}</b>
+                </li>
+              ))}
+            </ul>
+          </figure>
+        </div>
+        <p className="mr-note">From Google Search Console, pulled {SEARCH_WINDOW.pulled}. Top deal searches PuffPrice appeared for, site-wide, {SEARCH_WINDOW.from} – {SEARCH_WINDOW.to}, with how many times.</p>
+
 
         <div className="mr-offer">
           <div>
@@ -484,6 +502,25 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <span>3 / {pages}</span>
         </footer>
       </section>
+      {sample && briefing.length ? (
+        <section className="mr-brief" aria-labelledby="mr-brief-h">
+          <p className="mr-kicker">What {PLANS[1].name} (${PLANS[1].price}) adds</p>
+          <h2 className="mr-h2 flat" id="mr-brief-h" data-keep-font="">A Monday briefing, by email</h2>
+          <p className="mr-note">This store&apos;s, from the same menu read as the report above, names hidden. The real one comes every Monday morning; with {PLANS[1].name} you also name up to 5 stores to follow.</p>
+          <div className="mr-mail">
+            <p><b>Subject:</b> Your prices vs. {store.city} this week</p>
+            <p>Here&apos;s where your store stood this morning against every store within {RADIUS} miles, out the door with tax:</p>
+            <ul>{briefing.map((l) => <li key={l}>{l}</li>)}</ul>
+            {moves && moves.length ? (
+              <>
+                <p>What changed near you since last Monday:</p>
+                <ul>{moves.slice(0, 3).map((m) => <li key={`${m.ref}|${m.slug}`}>{m.undercut ? "Under you: " : ""}{moveLine(m)}</li>)}</ul>
+              </>
+            ) : null}
+            <p className="mr-dim">Prices come from each store&apos;s own online menu, read this morning. Tell us if anything looks off.</p>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -542,6 +579,10 @@ const CSS = `
 .mr-search li{display:flex;justify-content:space-between;gap:6px;padding:.035in 0;border-bottom:1px solid var(--rule);break-inside:avoid}
 .mr-search-list{margin:0}.mr-search-list figcaption{font-size:7.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 .05in}
 .mr-search li b{font-weight:500;color:var(--muted)}
+.mr-brief{width:8.5in;box-sizing:border-box;margin:0 auto 24px;background:var(--paper);padding:.4in .6in}
+.mr-mail{border:1px solid var(--rule);border-radius:10px;background:#fff;padding:.18in .22in;font-size:10pt;line-height:1.5;margin-top:.12in}
+.mr-mail p{margin:0 0 .08in}.mr-mail ul{margin:0 0 .12in;padding-left:1.1em}.mr-mail li{margin:.03in 0}
+.mr-dim{color:var(--muted);font-size:9pt}
 .mr-offer{margin-top:auto;display:grid;grid-template-columns:1fr 2in;gap:.2in;background:var(--green);color:#F4EFE4;border-radius:12px;padding:.2in .24in}
 .mr-offer .mr-kicker{margin:0;color:#E2BE6E}
 .mr-root .mr-offer h2.mr-h2{color:#F4EFE4}
@@ -571,6 +612,7 @@ const CSS = `
   .mr-root{background:none;padding:0}
   .mr-screen{display:none}
   .mr-page{margin:0;box-shadow:none;break-after:page}
+  .mr-brief{margin:0;break-before:page}
 }
 /* On a phone the letter page is shrunk to fit the screen (whole page in
    view, pinch to zoom), instead of being cut off at the right edge. */
@@ -580,6 +622,7 @@ const CSS = `
   .mr-root{overflow-x:hidden;padding:12px 0}
   .mr-screen{padding:0 16px}
   .mr-page{width:auto;height:auto;margin:0 12px 16px;padding:20px 16px;overflow:visible}
+  .mr-brief{width:auto;margin:0 12px 16px;padding:20px 16px}
   .mr-top{flex-wrap:wrap;gap:6px}
   .mr-root h1.mr-h1{font-size:30px}
   .mr-lede{font-size:15px;max-width:none}

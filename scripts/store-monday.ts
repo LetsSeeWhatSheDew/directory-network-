@@ -8,7 +8,8 @@
 // With STORE_LINK_SECRET set, each email carries the store's private report
 // link; without it, a note says to paste the link from /admin/store-links.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { getCheapestBoard, REF_UNITS, REF_DEF, money, type CheapestItem } from "../lib/menuPrices";
+import { getCheapestBoard, REF_UNITS, type CheapestItem } from "../lib/menuPrices";
+import { briefPriceLines } from "../lib/mondayBriefing";
 import { cityCenter, milesBetween } from "../lib/cityProfiles";
 import { storeReportUrl } from "../lib/storeLink";
 import { getStoreActivity, getCompetitorMoves, moveLine } from "../lib/storeIntel";
@@ -19,7 +20,6 @@ const slugs = (process.env.STORES || process.argv.slice(3).join(" ")).split(/\s+
 if (!slugs.length) { console.error("No stores given (STORES env or args)."); process.exit(1); }
 
 const today = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/Chicago" });
-const ord = (n: number) => `#${n}`;
 
 async function main() {
   const board = await getCheapestBoard();
@@ -46,30 +46,9 @@ async function main() {
       const c = cityCenter(i.citySlug);
       return !!(center && c && milesBetween(center, c) <= RADIUS);
     };
-    const lines: string[] = [];
-    const facts: string[] = [];
-    for (const ref of REF_UNITS) {
-      const list = board.byRef[ref].filter(near).sort((a, b) => a.otd - b.otd);
-      const me = list.find((i) => i.listingSlug === slug);
-      if (!me || list.length < 2) continue;
-      const cents = (n: number) => Math.round(n * 100);
-      const rank = list.filter((i) => cents(i.otd) < cents(me.otd)).length + 1; // ties share a rank
-      const low = list[0];
-      const label = REF_DEF[ref].label;
-      if (rank === 1) {
-        const tied = list.filter((i) => i !== me && cents(i.otd) === cents(me.otd));
-        const next = list.find((i) => cents(i.otd) > cents(me.otd));
-        lines.push(
-          tied.length
-            ? `- ${label}: you're tied for cheapest of ${list.length} stores at ${money(me.otd)} out the door, with ${tied.map((t) => t.storeName).join(" and ")}.`
-            : `- ${label}: you're the cheapest of ${list.length} stores, ${money(me.otd)} out the door.${next ? ` Next is ${next.storeName} at ${money(next.otd)}.` : ""}`
-        );
-        facts.push(`${label} ${tied.length ? "tied for cheapest" : "cheapest"}`);
-      } else {
-        lines.push(`- ${label}: you're ${ord(rank)} of ${list.length} at ${money(me.otd)}. Cheapest is ${low.storeName} at ${money(low.otd)}, ${money(me.otd - low.otd)} under you.`);
-        facts.push(`${label} ${ord(rank)} of ${list.length}`);
-      }
-    }
+    const brief = briefPriceLines(board, slug, near, (i) => i.storeName);
+    const lines = brief.lines.map((l) => `- ${l}`);
+    const facts = brief.facts;
     if (!lines.length) {
       out.push("", `---`, ``, `## ${mine.storeName} (${slug})`, ``, `Not enough nearby prices to compare this week. Skip it.`);
       continue;

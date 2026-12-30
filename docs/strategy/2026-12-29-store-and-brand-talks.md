@@ -88,6 +88,24 @@ Listen for: a problem that keeps coming back, how they handle it now, and someon
 
 Listen for: a real decision they make without good local information today.
 
+### Objections you'll hear, and honest answers (GPT-1, round 3)
+
+Rule: never argue with an objection that's true. Agree, say the limit, then ask whether what's left is useful.
+
+**Store owners**
+1. *"How do I know your numbers are right?"* We read each store's own website and online menu and show when we read it. It's what was listed online, not a register check or stock count.
+2. *"We already use Headset (or BDSA, or our POS reports)."* Keep them. We don't replace sales reports. We show one narrow thing: what stores near you list and run, and at what price.
+3. *"Why pay when I can look at menus myself?"* You can. The value is having it collected and compared in one place every month. If you already do that reliably, you may not need us.
+4. *"Your traffic is tiny."* You're right, it's small. We're not selling customers. The report is about local prices and deals.
+
+**Brand sales leads**
+5. *"15 menus isn't enough."* It's a Central Illinois sample, not a statewide study. We name every menu we read and don't stretch past them.
+6. *"This doesn't show distribution or sell-through."* Correct. It shows what's listed online, not stock, store orders, sales or market share.
+7. *"We already have Headset or BDSA."* Keep them. This is narrower: what stores here list, what's on sale, and where the same product is priced differently.
+8. *"Why spend $400 on this?"* Only if it helps your team decide something. You get a starting report and a second read 30 days later. We can't promise more sales.
+
+Ask every store this, once: *"What would you do differently next week if you had this?"* Their answer matters more than any feature request.
+
 ---
 
 ## 3. Ending every talk: the pilot ask
@@ -164,6 +182,32 @@ Plain text, one page, no graphics. Fill in the brackets. Send from your own mail
 
 UNVERIFIED: whether mail to hi@puffprice.com reaches Matthew today (earlier sessions worked on the forwarding;
 not checked tonight). Send a test to it before using it on the offer.
+
+### Follow-up emails (under 120 words; send from your own mail; change the dates)
+
+**After a good store talk**
+
+> Subject: Good talking with you
+>
+> Thanks for walking me through how you keep an eye on nearby prices and deals.
+>
+> Here's the sample report we talked about: puffprice.com/for-dispensaries/sample-report
+>
+> From what you said, Market Snapshot ($150 a month) may be the right start. Market Watch ($300) adds a Monday briefing and a 5-store watchlist; the sample report shows a real briefing at the bottom.
+>
+> What matters most is that we cover the stores you actually watch. Could you send me the 5 nearby stores you watch most by Tuesday, January 5? I'll check which of their menus we can read before suggesting a plan.
+
+**After a good brand talk**
+
+> Subject: 30-day brand pilot
+>
+> Thanks for the conversation, and for explaining how your team works with stores here.
+>
+> From what we discussed, a 30-day pilot seems worth a look: one brand across the Central Illinois menus we can read, exact-product price comparisons, regular and sale prices, and a second read after 30 days.
+>
+> It's $400, one time. It doesn't measure stock, sell-through or market share. We agree on scope and sign a short agreement before any invoice.
+>
+> I'll send the one-page scope by Wednesday, January 6.
 
 ---
 

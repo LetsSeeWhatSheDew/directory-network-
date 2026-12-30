@@ -13,8 +13,9 @@ import {
 } from "../../lib/taxRates";
 
 const TIER_LABELS: Record<ThcTier, { title: string; sub: string }> = {
-  // Dec 29, 2026: THC decides the rate, not the product type (IDOR: adjusted
-  // THC = delta-9 + 0.877 x THCA; vapes by the THC in the solution).
+  // Dec 29, 2026: infused products are 20%; everything else (flower, vapes,
+  // concentrates) is 10% or 25% by THC (IDOR: adjusted THC = delta-9 +
+  // 0.877 x THCA; vapes by the THC in the solution).
   flower: {
     title: "35% THC or less",
     sub: "Most flower and pre-rolls · 10% excise",
@@ -121,7 +122,7 @@ export default function Calculator({ defaultCitySlug = "peoria" }: { defaultCity
             ))}
           </div>
           <span className="calc-tier-sub" style={{ display: "block", marginTop: 8 }}>
-            THC decides the rate, not the product type. Use the THC on the label (with THCA, it&apos;s THC plus 0.877 × THCA). Not on the label? Pick over 35%.
+            Infused products (edibles, drinks, topicals) are 20% whatever the THC. For everything else, flower, pre-rolls, vapes and concentrates, THC decides: 10% at 35% or under, 25% over. Use the THC on the label (with THCA, it&apos;s THC plus 0.877 × THCA). Not on the label? Pick over 35%.
           </span>
         </fieldset>
 
