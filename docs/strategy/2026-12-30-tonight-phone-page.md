@@ -52,6 +52,5 @@ setup; your W-9 through that setup. (For you: ask your bank in writing before th
 
 **End:** "If I send the report, could we take 20 minutes on [date] to walk through it?"
 
-**Before you leave, in this order:** test hi@puffprice.com from your phone; set the report-link secret (Vercel and
-GitHub); type "urgent" here (Claude puts the batch live and runs the checks); open one private report link on your
-phone, signed out. If one isn't ready, say so plainly; don't improvise.
+**Before you leave: all done Dec 30.** hi@puffprice.com reaches your Jacaranda inbox; the report-link secret is set;
+the batch is live and checked; a private report link opened. Left: look at /one-stop and the sample report on your phone once.

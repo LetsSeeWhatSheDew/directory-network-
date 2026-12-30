@@ -37,8 +37,8 @@ Until "urgent", the live site still shows the old totals. The December Price Che
 
 ## Before the meeting: three steps only you can do
 
-**1. Send one test email to hi@puffprice.com from your own phone** and check it reaches you. Answer 9 below tells
-owners to write there, and nobody has checked that the forwarding works (UNVERIFIED: only the DNS was looked at, Dec 27).
+**1. DONE: hi@puffprice.com works (checked Dec 30, 11:52 AM).** A message addressed only to hi@puffprice.com
+(PuffPrice's Monday email, Dec 28, 8:01 AM) is in your Jacaranda Gmail inbox, forwarded by ImprovMX. Answer 9 below can send owners there.
 
 **2. The report-link secret (found Dec 30, 12:15 AM).**
 
