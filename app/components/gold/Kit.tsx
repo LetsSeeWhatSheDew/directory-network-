@@ -19,7 +19,7 @@ import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
 import { DealGuySeal, Spot, CastPortrait, type SpotName, type CastName } from "./Mascot";
 import { otdParts, parsePrice } from "../../../lib/otd";
-import { bigMoney } from "../../../lib/bigMoney";
+import { bigLabel, bigMoney } from "../../../lib/bigMoney";
 import { brand } from "../../../lib/brand";
 import StarStore from "./StarStore";
 import { OtdTag } from "./PuffTag";
@@ -51,7 +51,7 @@ export type KitDeal = {
   /** First seen in the last 24 hours (lib/newDeals.ts). */
   is_new?: boolean;
   /** The card's money label from lib/dealMoneyHome (homepage); other pages fall back to ShelfLine. */
-  money?: { kind: string; lines: string[]; puffPrice?: number | null; shelfPrice?: number | null };
+  money?: { kind: string; lines: string[]; puffPrice?: number | null; shelfPrice?: number | null; thcNote?: string | null };
 };
 
 export function Arrow() {
@@ -218,7 +218,7 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
     <div>
       <div className="g-ticket-wrap">
       {seal && checkedToday(deal) && <DealGuySeal />}
-      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={big ? `Top pick: ${productOf(deal)}, ${big.num} ${big.label} at ${storeName(deal)}` : a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
+      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={big ? `Top pick: ${productOf(deal)}, ${big.num} ${bigLabel(big)} at ${storeName(deal)}` : a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}
           <div className="g-ticket-label">
@@ -228,7 +228,7 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
           {big ? (
             <div className="g-save g-display g-save-money">
               <span className="g-num">{big.num}</span>
-              <span className="g-off">{big.label}</span>
+              <span className="g-off">{big.label}{big.thc && <span className="g-off-thc">{big.thc}</span>}</span>
             </div>
           ) : a ? (
             <div className="g-save g-display">
@@ -299,7 +299,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
         {big ? (
           <div className="g-mini-save g-mini-money g-display">
             {big.num}
-            <small>{big.label.split(" · ").map((x) => <span key={x}>{x}</span>)}</small>
+            <small>{[...big.label.split(" · "), ...(big.thc ? [big.thc] : [])].map((x) => <span key={x}>{x}</span>)}</small>
           </div>
         ) : a ? (
           <div className="g-mini-save g-display">

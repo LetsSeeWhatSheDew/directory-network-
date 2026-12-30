@@ -8,18 +8,23 @@
 // with GPT-1 (sales) and GPT-2 (QA) on Dec 30 agreed one money language with
 // two labels that never mix:
 //   SHELF PRICE · $X · BEFORE TAX   the store's own posted or listed price
-//   PUFF PRICE · $X · TAX IN        only when the exact item AND its tax type
-//                                   are known (dealCost.taxTierOf)
+//   PUFF PRICE · $X · TAX IN        when one price is known and its product type
+//                                   is (Matthew's "By product type", Dec 30, 2026:
+//                                   edibles and carts always; flower and pre-rolls
+//                                   too, and when the THC that sets their tax isn't
+//                                   listed the line says which it was figured at:
+//                                   "· 35% THC or under", infused "· over 35% THC")
 // and this table, in this order:
 //   sold out on the store's page    -> "sold_out"   (never the featured offer)
 //   multi-buy / bundle              -> "offer"      the store's offer, before tax
-//   one exact item, tax type known  -> "puff"       PUFF PRICE + SHELF PRICE
-//   one exact item, tax not certain -> "shelf"      SHELF PRICE only
+//   one exact item, type known      -> "puff"       PUFF PRICE + SHELF PRICE
+//   one exact item, type not known  -> "shelf"      SHELF PRICE only
 //   several items, one sale price   -> "same_price" "Two listed eighths: $30 each · before tax"
-//                                                   (+ PUFF PRICE each when every item's tax is known)
+//                                                   (+ PUFF PRICE each when every item's comes to the same)
 //   several items, all priced,      -> "range"      "Store-listed sale prices from $X to $Y · before tax"
 //     one kind of product (a whole store's range says nothing: "varies")
-//   a price in the deal's own words -> "shelf"      SHELF PRICE (the store's number; its item isn't matched)
+//   a price in the deal's own words -> "puff"       PUFF PRICE + SHELF PRICE when the deal's words or
+//     (its item isn't matched)                      category name the product type, else SHELF PRICE only
 //   percent or $ off, no item list  -> "varies"     "Item prices vary"
 //   nothing usable                  -> "none"       "No single item price posted"
 // A percent is never turned into a dollar figure: if the store hasn't shown the
@@ -31,6 +36,8 @@
 // =============================================================================
 
 import { BUNDLE, dealCostFromMenu, itemsUnderSpecial, type PricedItem } from "./dealCost";
+import { calculateOutTheDoor } from "../taxRates";
+import { kindOf, ratesFor, tierByKind } from "../otd";
 import { statedPrices, type StatedPrice } from "./dealDetail";
 import type { StoreProduct } from "./storeProducts";
 
@@ -40,8 +47,10 @@ export type DealMoney = {
   kind: MoneyKind;
   /** The card's money lines, top to bottom, in the agreed words. */
   lines: string[];
-  /** Tax in, only when the exact item(s) and tax type are known. */
+  /** Tax in, when the price and the product type are known. */
   puffPrice: number | null;
+  /** The THC the Puff Price was figured at when no menu lists it ("35% THC or under"), else null. */
+  thcNote: string | null;
   /** Before tax: the one price, or the low end of a range. */
   shelfPrice: number | null;
   /** Before tax: the high end of a range. */
@@ -81,11 +90,11 @@ function offerWords(words: string): string | null {
 }
 
 const base = (kind: MoneyKind, lines: string[], why: string, extra: Partial<DealMoney> = {}): DealMoney => ({
-  kind, lines, why, puffPrice: null, shelfPrice: null, shelfHigh: null, itemCount: null, source: null, ...extra,
+  kind, lines, why, puffPrice: null, thcNote: null, shelfPrice: null, shelfHigh: null, itemCount: null, source: null, ...extra,
 });
 
-const puffLines = (otd: number, pretax: number, each = "") => [
-  `PUFF PRICE · ${money(otd)}${each} · TAX IN`,
+const puffLines = (otd: number, pretax: number, each = "", thcNote: string | null = null) => [
+  `PUFF PRICE · ${money(otd)}${each} · TAX IN${thcNote ? ` · ${thcNote}` : ""}`,
   `SHELF PRICE · ${money(pretax)}${each} · BEFORE TAX`,
 ];
 
@@ -98,6 +107,8 @@ export function dealMoney(opts: {
   finePrint?: string | null;
   statedPrices?: StatedPrice[];
   soldOut?: boolean | null;
+  /** The deal's category as PuffPrice lists it, for its product type when the words don't say. */
+  category?: string | null;
   /** The store's products from its latest good menu read (36 hours). */
   products: StoreProduct[];
   city: string;
@@ -122,12 +133,12 @@ export function dealMoney(opts: {
     const it = special.items[0];
     const priced = special.priced[0] as PricedItem | undefined;
     if (priced) {
-      return base("puff", puffLines(priced.outTheDoor, priced.pretax), `one item under the store's special: ${priced.name}`, {
-        puffPrice: priced.outTheDoor, shelfPrice: priced.pretax, itemCount: 1, source: "menu_special",
+      return base("puff", puffLines(priced.outTheDoor, priced.pretax, "", priced.thcNote), `one item under the store's special: ${priced.name}`, {
+        puffPrice: priced.outTheDoor, thcNote: priced.thcNote, shelfPrice: priced.pretax, itemCount: 1, source: "menu_special",
       });
     }
     if (it.price_sale != null) {
-      return base("shelf", [`SHELF PRICE · ${money(it.price_sale)} · BEFORE TAX`], `one item under the store's special (${it.name}); its tax type isn't certain`, {
+      return base("shelf", [`SHELF PRICE · ${money(it.price_sale)} · BEFORE TAX`], `one item under the store's special (${it.name}); its product type isn't known`, {
         shelfPrice: it.price_sale, itemCount: 1, source: "menu_special",
       });
     }
@@ -143,9 +154,11 @@ export function dealMoney(opts: {
         const lines = [`${countWord(n)} listed ${groupNoun(special.items)}: ${money(lo)} each · before tax`];
         const otds = special.priced.map((p) => p.outTheDoor);
         const allTaxed = special.priced.length === n && otds.every((x) => Math.abs(x - otds[0]) < 0.005);
-        if (allTaxed) lines.unshift(`PUFF PRICE · ${money(otds[0])} each · TAX IN`);
+        // Any item figured without its THC listed: the each-price says so.
+        const note = allTaxed ? special.priced.find((p) => p.thcNote)?.thcNote ?? null : null;
+        if (allTaxed) lines.unshift(`PUFF PRICE · ${money(otds[0])} each · TAX IN${note ? ` · ${note}` : ""}`);
         return base("same_price", lines, `${n} items under the store's special, all ${money(lo)}`, {
-          puffPrice: allTaxed ? otds[0] : null, shelfPrice: lo, itemCount: n, source: "menu_special",
+          puffPrice: allTaxed ? otds[0] : null, thcNote: note, shelfPrice: lo, itemCount: n, source: "menu_special",
         });
       }
       // A range only for one kind of product (e.g. carts, gummies). Across a whole store
@@ -167,15 +180,25 @@ export function dealMoney(opts: {
     products: opts.products, city: opts.city, storeSlug: opts.storeSlug,
   });
   if (cost.ok) {
-    return base("puff", puffLines(cost.outTheDoor, cost.pretax), `the deal names one menu item: ${cost.product.name}`, {
-      puffPrice: cost.outTheDoor, shelfPrice: cost.pretax, source: cost.source === "menu_special" ? "menu_special" : cost.source,
+    return base("puff", puffLines(cost.outTheDoor, cost.pretax, "", cost.thcNote), `the deal names one menu item: ${cost.product.name}`, {
+      puffPrice: cost.outTheDoor, thcNote: cost.thcNote, shelfPrice: cost.pretax, source: cost.source === "menu_special" ? "menu_special" : cost.source,
     });
   }
 
-  // 3. A plain price in the store's words, its item not matched on the menu.
+  // 3. A plain price in the store's words, its item not matched on the menu. Its product type, from
+  //    the deal's own words or category, sets the tax (Matthew, Dec 30, 2026: "By product type").
   const stated = prices.filter((x) => x.role !== "regular" && !/ for |off/i.test(x.text));
   const one = stated.find((x) => x.role === "sale") ?? (stated.length === 1 ? stated[0] : null);
   if (one) {
+    const kind = kindOf(opts.dealName, opts.category) ?? kindOf(opts.storeText);
+    const typed = tierByKind(kind, `${opts.dealName} ${opts.storeText}`);
+    const rates = typed ? ratesFor(opts.city, opts.storeSlug) : null;
+    if (typed && rates) {
+      const otd = Math.round(calculateOutTheDoor(one.amount, typed.tier, rates).outTheDoor * 100) / 100;
+      return base("puff", puffLines(otd, one.amount, "", typed.thcNote), `the store states ${money(one.amount)} for ${kind}; taxed by product type`, {
+        puffPrice: otd, thcNote: typed.thcNote, shelfPrice: one.amount, source: "deal_words",
+      });
+    }
     return base("shelf", [`SHELF PRICE · ${money(one.amount)} · BEFORE TAX`], `the store states ${money(one.amount)}; ${cost.reason}`, {
       shelfPrice: one.amount, source: "deal_words",
     });

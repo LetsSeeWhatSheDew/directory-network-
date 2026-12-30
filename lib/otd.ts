@@ -10,7 +10,7 @@ import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, storeRates, TA
 export type PriceParse = { price: number; qty: number; each: number | null; kind: "flower" | "vape" | "concentrate" | "edible" | "preroll" | null; label: string };
 
 const KIND: Array<[RegExp, PriceParse["kind"]]> = [
-  [/\b(infused|diamond|caviar|moon ?rocks?)\b[^$]*\b(pre-?rolls?|joints?|blunts?)\b|\b(pre-?rolls?|joints?)\b[^$]*\b(infused|diamond|caviar)\b/i, "concentrate"], // >35% THC → 25%
+  [/\b(infused|diamond|[ck]aviar|moon ?rocks?)\b[^$]*\b(pre-?rolls?|joints?|blunts?)\b|\b(pre-?rolls?|joints?)\b[^$]*\b(infused|diamond|[ck]aviar)\b/i, "concentrate"], // >35% THC → 25%
   [/\b(pre-?rolls?|joints?|blunts?)\b/i, "preroll"],
   [/\b(vapes?|carts?|cartridges?|pods?|tanks?|disposables?|all[- ]in[- ]ones?)\b/i, "vape"],
   // The form wins over what it's made with: "Live Rosin Gummies" is an infused product (20%), not a concentrate
@@ -104,6 +104,22 @@ export function ratesFor(city: string | null | undefined, storeSlug?: string | n
   return rates ? storeRates(rates, storeSlug) : null;
 }
 
+/** Matthew's rule (Dec 30, 2026, "By product type"): a posted-price deal gets a Puff Price by its product
+ *  type. Edibles have one tax; carts and dabs are taxed as over 35% THC; flower and plain pre-rolls are
+ *  taxed at 35% THC or under, and infused pre-rolls as over 35%, and the total carries these words,
+ *  since the THC isn't known (over 35% pays the 25% excise, 35% or under 10%). */
+export const THC_UNDER = "35% THC or under";
+export const THC_OVER = "over 35% THC";
+const INFUSED_WORDS = KIND[0][0];
+
+/** The tax tier for a deal by its product type, and the THC words its total carries (Matthew's rule
+ *  above). `words` = the deal's own words, read for infused pre-rolls. null = the type isn't known. */
+export function tierByKind(kind: PriceParse["kind"], words: string): { tier: ThcTier; thcNote: string | null } | null {
+  const tier = tierOf(kind);
+  if (!tier) return null;
+  return { tier, thcNote: tier === "flower" ? THC_UNDER : kind === "concentrate" && INFUSED_WORDS.test(words) ? THC_OVER : null };
+}
+
 export type Otd = {
   shelf: number;          // the deal's stated price
   qty: number;            // "2 for $60" → 2
@@ -115,6 +131,8 @@ export type Otd = {
   kind: NonNullable<PriceParse["kind"]>;
   city: string;
   excise: number;
+  /** The THC the tax was figured at, which the deal doesn't state (THC_UNDER / THC_OVER), else null. */
+  thcNote: string | null;
 };
 
 type MenuOtdLike = { low: number; high: number; items: number; checkedAt: string; cheapest?: { name: string; weight: string | null; brand: string } };
@@ -126,9 +144,10 @@ export function otdFor(d: DealLike, cityOverride?: string | null): Otd | null {
   if (String(d?.discount_unit || "").toLowerCase() === "dollars" && d?.discount_type !== "fixed_price") return null; // "$10 off"
   const p = parsePrice(title, d?.category);
   if (!p || !p.kind) return null;
-  const tier = tierOf(p.kind);
+  const typed = tierByKind(p.kind, title);
   const rates = ratesFor(cityOverride || d?.city, d?.listing_slug || d?.slug);
-  if (!tier || !rates) return null;
+  if (!typed || !rates) return null;
+  const { tier, thcNote } = typed;
   const r = calculateOutTheDoor(p.price, tier, rates);
   const total = Math.round(r.outTheDoor * 100) / 100;
   return {
@@ -142,6 +161,7 @@ export function otdFor(d: DealLike, cityOverride?: string | null): Otd | null {
     kind: p.kind,
     city: rates.taxTown ?? rates.city,
     excise: Math.round(r.cannabisExcise * 100) / 100,
+    thcNote,
   };
 }
 
@@ -233,7 +253,7 @@ function menuValue(m: MenuOtdLike): string {
 
 export function otdParts(d: PctDealLike, cityOverride?: string | null): OtdParts | null {
   const o = otdFor(d, cityOverride);
-  if (o) return { value: usd(o.total), note: o.each ? `${usd(o.each)} each` : "tax in", kind: "total", city: o.city };
+  if (o) return { value: usd(o.total), note: `${o.each ? `${usd(o.each)} each` : "tax in"}${o.thcNote ? ` · ${o.thcNote}` : ""}`, kind: "total", city: o.city };
   // Percent deals post no price: a tag only when the store's own menu prices
   // the named product (Dec 28); otherwise none (Matthew Dec 27: "Real Totals please").
   if (d?.menu_otd) return { value: menuValue(d.menu_otd), note: d.menu_otd.cheapest ? "cheapest item · tax in" : "tax in · store's menu", kind: "menu", item: d.menu_otd.cheapest ? cheapestLabel(d.menu_otd.cheapest) : undefined, city: ratesFor(cityOverride || d.city, d.listing_slug || d.slug)?.city || cityOverride || d.city || "Illinois" };
@@ -264,7 +284,7 @@ export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string |
   if (o) {
     return {
       ...base, kind: "total", city: o.city,
-      line: `About ${usd(o.total)} out the door in ${o.city}${o.each ? ` (${usd(o.each)} each)` : ""}, including ${Math.round(o.rate * 1000) / 10}% tax`,
+      line: `About ${usd(o.total)} out the door in ${o.city}${o.each ? ` (${usd(o.each)} each)` : ""}, including ${Math.round(o.rate * 1000) / 10}% tax${o.thcNote ? `, ${o.thcNote}` : ""}`,
       shelf_price: o.shelf, quantity: o.qty, total: o.total, each: o.each, tax: o.tax,
     };
   }
@@ -276,7 +296,7 @@ export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string |
  *  states a price, else null (percent deals post no price). */
 export function otdShort(d: PctDealLike, cityOverride?: string | null): string | null {
   const o = otdFor(d, cityOverride);
-  if (o) return o.each ? `Puff Price ${usd(o.total)} · ${usd(o.each)} each` : `Puff Price ${usd(o.total)}, tax in`;
+  if (o) return `${o.each ? `Puff Price ${usd(o.total)} · ${usd(o.each)} each` : `Puff Price ${usd(o.total)}, tax in`}${o.thcNote ? `, ${o.thcNote}` : ""}`;
   if (d?.menu_otd) return d.menu_otd.cheapest ? `Puff Price ${menuValue(d.menu_otd)}, tax in (${cheapestLabel(d.menu_otd.cheapest)}, store's menu)` : `Puff Price ${menuValue(d.menu_otd)}, tax in (store's menu)`;
   return null;
 }

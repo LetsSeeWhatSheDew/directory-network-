@@ -61,6 +61,8 @@ export function budgetList(board: CheapestBoard | null, deals: (ExDeal & { deal_
       otd: cents(o.total),
       each: o.each ? cents(o.each) : null,
       type: KIND_TYPE[o.kind] || "other",
+      // The deal doesn't list THC: say what its tax was figured at (Matthew's "By product type", Dec 30).
+      note: o.thcNote ? `THC not listed: taxed as ${o.thcNote}` : null,
       href: `/deal/${d.deal_id}`,
       checkedAt: d.verified_at || null,
     });

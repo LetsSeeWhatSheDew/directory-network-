@@ -45,11 +45,15 @@ test("two items at one price (today's top pick): 'Two listed eighths: $30 each',
   assert.deepEqual(m.lines, [`PUFF PRICE · ${money(otd(30, "flower"))} each · TAX IN`, "Two listed eighths: $30 each · before tax"]);
   assert.equal(m.itemCount, 2);
   assert.equal(m.shelfPrice, 30);
-  // One item's THC not listed: its tax isn't certain, so no Puff Price; the shelf line stays.
+  assert.equal(m.thcNote, null);
+  // One item's THC not listed (Matthew Dec 30, "By product type"): both figured at 35% THC or under, and the line says so.
   const m2 = dealMoney({ dealName: "50% off Cookies 3.5g Flower", storeText: special, products: [badu, { ...bananas, thc_text: null }], ...noxx });
   assert.equal(m2.kind, "same_price");
-  assert.deepEqual(m2.lines, ["Two listed eighths: $30 each · before tax"]);
-  assert.equal(m2.puffPrice, null);
+  assert.deepEqual(m2.lines, [`PUFF PRICE · ${money(otd(30, "flower"))} each · TAX IN · 35% THC or under`, "Two listed eighths: $30 each · before tax"]);
+  assert.deepEqual([m2.puffPrice, m2.thcNote], [otd(30, "flower"), "35% THC or under"]);
+  // One listed over 35%: the two come to different totals, so no single Puff Price.
+  const m3 = dealMoney({ dealName: "50% off Cookies 3.5g Flower", storeText: special, products: [badu, { ...bananas, thc_text: "36.2%" }], ...noxx });
+  assert.deepEqual([m3.kind, m3.lines, m3.puffPrice], ["same_price", ["Two listed eighths: $30 each · before tax"], null]);
 });
 
 test("several items at different prices, all listed: the store's own range, never the cheapest as if it applied to all", () => {
@@ -78,9 +82,16 @@ test("several items, not all with a sale price: 'Item prices vary'", () => {
   assert.deepEqual([m.kind, m.lines, m.itemCount], ["varies", ["Item prices vary"], 2]);
 });
 
-test("one item whose tax type isn't certain: SHELF PRICE only", () => {
+test("by product type (Matthew Dec 30): infused flower with no THC listed is taxed as over 35%, and says so", () => {
   const special = "25% off Kaviar Flower";
   const k = prod({ product_key: "kav", name: "Kaviar Cone", brand: "Kaviar", thc_text: null, price_sale: 21, sale_note: special });
+  const m = dealMoney({ dealName: special, storeText: special, products: [k], ...noxx });
+  assert.deepEqual([m.kind, m.lines, m.puffPrice, m.thcNote], ["puff", [`PUFF PRICE · ${money(otd(21, "concentrate"))} · TAX IN · over 35% THC`, "SHELF PRICE · $21 · BEFORE TAX"], otd(21, "concentrate"), "over 35% THC"]);
+});
+
+test("one item whose product type isn't known: SHELF PRICE only", () => {
+  const special = "25% off the Mystery Box";
+  const k = prod({ product_key: "box", name: "Mystery Box", brand: null, category: "Specials", thc_text: null, price_sale: 21, sale_note: special });
   const m = dealMoney({ dealName: special, storeText: special, products: [k], ...noxx });
   assert.deepEqual([m.kind, m.lines, m.puffPrice], ["shelf", ["SHELF PRICE · $21 · BEFORE TAX"], null]);
 });
@@ -98,10 +109,23 @@ test("a percent with nothing listed under it never becomes a dollar figure", () 
   assert.deepEqual([m.kind, m.lines, m.puffPrice, m.shelfPrice], ["varies", ["Item prices vary"], null, null]);
 });
 
-test("a price in the store's own words, item not on the menu: SHELF PRICE from the deal's words", () => {
+test("a price in the store's own words, item not on the menu: Puff Price by product type (Matthew Dec 30)", () => {
+  // Flower: figured at 35% THC or under, marked. Peoria $25 = $31.25 (25 x 1.25).
   const t = "$25 Select 3.5g Flower - Rooted & Yeti";
-  const m = dealMoney({ dealName: t, storeText: t, products: [], ...noxx });
-  assert.deepEqual([m.kind, m.lines, m.shelfPrice, m.source, m.puffPrice], ["shelf", ["SHELF PRICE · $25 · BEFORE TAX"], 25, "deal_words", null]);
+  const m = dealMoney({ dealName: t, storeText: t, products: [], city: "Peoria", storeSlug: "aroma-hill-peoria" });
+  assert.deepEqual([m.kind, m.lines, m.shelfPrice, m.source, m.puffPrice, m.thcNote],
+    ["puff", ["PUFF PRICE · $31.25 · TAX IN · 35% THC or under", "SHELF PRICE · $25 · BEFORE TAX"], 25, "deal_words", 31.25, "35% THC or under"]);
+  // Edibles: one tax, no mark ($33.75). Carts: taxed as over 35%, no mark ($35).
+  const g = dealMoney({ dealName: "$25 Wyld Gummies", storeText: "$25 Wyld Gummies", products: [], city: "Peoria", storeSlug: "aroma-hill-peoria" });
+  assert.deepEqual([g.kind, g.lines[0], g.thcNote], ["puff", "PUFF PRICE · $33.75 · TAX IN", null]);
+  const c = dealMoney({ dealName: "$25 Select carts", storeText: "$25 Select carts", products: [], city: "Peoria", storeSlug: "aroma-hill-peoria" });
+  assert.deepEqual([c.kind, c.lines[0], c.thcNote], ["puff", "PUFF PRICE · $35 · TAX IN", null]);
+  // The type from the deal's category when its words don't say.
+  const byCat = dealMoney({ dealName: "$25 Wyld", storeText: "$25 Wyld", category: "Edibles", products: [], city: "Peoria", storeSlug: "aroma-hill-peoria" });
+  assert.equal(byCat.puffPrice, 33.75);
+  // No product type anywhere: SHELF PRICE only.
+  const none = dealMoney({ dealName: "$25 Doorbuster", storeText: "$25 Doorbuster", products: [], ...noxx });
+  assert.deepEqual([none.kind, none.lines, none.puffPrice], ["shelf", ["SHELF PRICE · $25 · BEFORE TAX"], null]);
 });
 
 test("the deal's words name one menu item with a known tax type: PUFF PRICE", () => {

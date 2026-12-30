@@ -25,7 +25,7 @@ const FRESH_HOURS = 36;
 const PAGE = 1000;
 const MAX_ROWS = 5000; // one store's products; a bigger answer is a bad read, not a menu
 
-export type CardMoney = { kind: MoneyKind; lines: string[]; puffPrice: number | null; shelfPrice: number | null };
+export type CardMoney = { kind: MoneyKind; lines: string[]; puffPrice: number | null; shelfPrice: number | null; thcNote?: string | null };
 
 type DetailRow = { deal_id: string; store_text: string; fine_print: string | null; stated_prices: StatedPrice[] | null; sold_out: boolean | null };
 
@@ -62,7 +62,7 @@ async function readStore(slug: string): Promise<{ details: DetailRow[]; products
 
 const cachedStore = unstable_cache(readStore, ["deal-money-store-v1"], { revalidate: 900, tags: ["menu-prices"] });
 
-type MoneyDeal = { deal_id?: string | null; deal_title?: string | null; title?: string | null; listing_slug?: string | null; slug?: string | null; city?: string | null };
+type MoneyDeal = { category?: string | null; deal_id?: string | null; deal_title?: string | null; title?: string | null; listing_slug?: string | null; slug?: string | null; city?: string | null };
 
 /** The same deals, each carrying `money` (kind + the card's lines). */
 export async function withDealMoney<T extends MoneyDeal>(deals: T[]): Promise<(T & { money?: CardMoney })[]> {
@@ -94,12 +94,13 @@ export async function withDealMoney<T extends MoneyDeal>(deals: T[]): Promise<(T
         finePrint: det?.fine_print ?? null,
         statedPrices: det ? det.stated_prices || [] : undefined,
         soldOut: det?.sold_out ?? null,
+        category: d.category ?? null,
         products: store?.products || [],
         city: d.city || "",
         storeSlug: slug || null,
       });
       kinds[m.kind] = (kinds[m.kind] || 0) + 1;
-      return { ...d, money: { kind: m.kind, lines: m.lines, puffPrice: m.puffPrice, shelfPrice: m.shelfPrice } };
+      return { ...d, money: { kind: m.kind, lines: m.lines, puffPrice: m.puffPrice, shelfPrice: m.shelfPrice, thcNote: m.thcNote } };
     } catch {
       return d;
     }

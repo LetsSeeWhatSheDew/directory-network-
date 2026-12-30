@@ -85,7 +85,14 @@ test("alert words: the ticket's own figure and label, never a dollar made from a
   assert.equal(puff.money, "$20.36 Puff Price · tax in");
   assert.match(puff.body, /at Cookies Peoria Heights · \$20\.36 Puff Price · tax in$/);
 
-  // A "$25 eighths" deal whose item isn't matched on the menu: SHELF PRICE only, no Puff Price.
+  // A "$25 eighths" deal by product type (Matthew Dec 30): the alert carries the ticket's THC words too.
+  const flower = alertText(
+    deal({ deal_title: "$25 eighths", discount_type: "fixed_price", money: { kind: "puff", lines: ["PUFF PRICE · $31.25 · TAX IN · 35% THC or under", "SHELF PRICE · $25 · BEFORE TAX"], puffPrice: 31.25, shelfPrice: 25, thcNote: "35% THC or under" } }),
+    "Peoria"
+  );
+  assert.equal(flower.money, "$31.25 Puff Price · tax in · 35% THC or under");
+
+  // A deal with no product type: SHELF PRICE only, no Puff Price.
   const shelf = alertText(
     deal({ deal_title: "$25 eighths", discount_type: "fixed_price", discount_value: null, discount_unit: null, money: { kind: "shelf", lines: ["SHELF PRICE · $25 · BEFORE TAX"], puffPrice: null, shelfPrice: 25 } }),
     "Peoria"

@@ -40,7 +40,7 @@ export type GoldDeal = {
   /** Real total from the store's own menu for a percent deal (lib/menuDealTotals). */
   menu_otd?: { low: number; high: number; items: number; checkedAt: string };
   /** The card's money label (lib/dealMoneyHome -> lib/scraper/dealMoney). */
-  money?: { kind: string; lines: string[]; puffPrice?: number | null; shelfPrice?: number | null };
+  money?: { kind: string; lines: string[]; puffPrice?: number | null; shelfPrice?: number | null; thcNote?: string | null };
 };
 
 function notExpired<T extends { expires_at?: string | null }>(rows: T[]): T[] {

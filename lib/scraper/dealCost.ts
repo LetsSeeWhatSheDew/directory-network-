@@ -18,8 +18,9 @@
 //      there and differ, no number (we don't pick one).
 //   3. The deal isn't a bundle ("2 for $50", BOGO, buy N): that price needs
 //      more than one item.
-//   4. The tax rate is certain: the product's type (and THC %, for flower and
-//      pre-rolls) fixes the Illinois tier; the store's town fixes local tax.
+//   4. The tax rate comes from the product's type (and THC %, for flower and
+//      pre-rolls, when the menu lists it; when it doesn't, taxTierByType's rule
+//      and a thcNote on the card); the store's town fixes local tax.
 // A percent off a menu price that the menu itself doesn't show discounted is
 // NOT worked out here: the store hasn't shown that number, so neither do we.
 //
@@ -29,7 +30,7 @@
 // =============================================================================
 
 import { calculateOutTheDoor, type ThcTier } from "../taxRates";
-import { ratesFor } from "../otd";
+import { ratesFor, THC_OVER, THC_UNDER } from "../otd";
 import { sizeFrom, type StoreProduct } from "./storeProducts";
 import type { StatedPrice } from "./dealDetail";
 
@@ -39,6 +40,8 @@ export type DealCost =
       pretax: number;
       outTheDoor: number;
       tier: ThcTier;
+      /** The THC the tax was figured at when the menu doesn't list it (taxTierByType), else null. */
+      thcNote: string | null;
       city: string;
       source: "deal_words" | "menu_sale" | "menu_special";
       product: { product_key: string; name: string; brand: string | null; size_text: string | null };
@@ -59,6 +62,8 @@ const hasPhrase = (hay: string, needle: string) => !!needle && ` ${hay} `.includ
 /** A multi-buy or bundle price in the deal's words ("2 for $50", BOGO, buy N, mix & match). */
 export const BUNDLE = /\b\d+\s*(?:for|\/)\s*\$\s?\d|\bbogo\b|\bb\dg\d\b|\bbuy\s+(?:\d|one|two|three)\b|\bmix\s*(?:&|and|n)\s*match\b|\bbundle\b|\bany\s+\d+\b/i;
 
+const INFUSED = /infused|[ck]aviar|moon ?rock|kief|hash|diamond/;
+
 /** The Illinois tier for one product, or null when its type or THC doesn't settle it. */
 export function taxTierOf(p: Pick<StoreProduct, "category" | "subcategory" | "name" | "thc_text">): ThcTier | null {
   const what = `${p.category || ""} ${p.subcategory || ""}`.toLowerCase();
@@ -66,13 +71,30 @@ export function taxTierOf(p: Pick<StoreProduct, "category" | "subcategory" | "na
   if (/edible|gumm|chocolate|beverage|drink|tincture|topical|capsule|lozenge|baked|candy|chew/.test(what)) return "edible";
   if (/vape|vapor|cart|concentrate|extract|dab|wax|resin|rosin|shatter|badder|budder|sauce|diamond/.test(what)) return "concentrate";
   if (/flower|pre-?roll|preroll|joint|bud/.test(what)) {
-    if (/infused|caviar|moon ?rock|kief|hash|diamond/.test(name)) return null; // infused pre-rolls / flower are usually >35%: not certain
+    if (INFUSED.test(name)) return null; // infused pre-rolls / flower are usually >35%: not certain
     const m = String(p.thc_text || "").match(/(\d{1,2}(?:\.\d+)?)(?:-(\d{1,2}(?:\.\d+)?))?%/);
     if (!m) return null; // THC not listed: ≤35% or not isn't certain
     const hi = Number(m[2] ?? m[1]);
     return hi > 35 ? "concentrate" : "flower";
   }
   return null;
+}
+
+/**
+ * Matthew's rule (Dec 30, 2026, "By product type"): the tier by the product's type when the menu
+ * doesn't settle it. Flower and plain pre-rolls with no THC listed are taxed at 35% THC or under;
+ * infused pre-rolls and moon rocks with no THC listed are taxed as over 35%. Either way `thcNote`
+ * says so on the card, since the THC isn't known. Edibles and carts are settled by type (taxTierOf).
+ * null = the type itself isn't known.
+ */
+export function taxTierByType(p: Pick<StoreProduct, "category" | "subcategory" | "name" | "thc_text">): { tier: ThcTier; thcNote: string | null } | null {
+  const known = taxTierOf(p);
+  if (known) return { tier: known, thcNote: null };
+  const what = `${p.category || ""} ${p.subcategory || ""}`.toLowerCase();
+  if (!/flower|pre-?roll|preroll|joint|bud/.test(what)) return null;
+  const m = String(p.thc_text || "").match(/(\d{1,2}(?:\.\d+)?)(?:-(\d{1,2}(?:\.\d+)?))?%/);
+  if (m) return { tier: Number(m[2] ?? m[1]) > 35 ? "concentrate" : "flower", thcNote: null }; // infused, THC listed
+  return INFUSED.test((p.name || "").toLowerCase()) ? { tier: "concentrate", thcNote: THC_OVER } : { tier: "flower", thcNote: THC_UNDER };
 }
 
 /** The real out-the-door cost of one deal at one store, or why there isn't one. */
@@ -127,13 +149,14 @@ export function dealRealCost(opts: {
   } else {
     return { ok: false, reason: "the store doesn't show the deal price for that item", matches: 1 };
   }
-  const tier = taxTierOf(p);
-  if (!tier) return { ok: false, reason: "the item's tax rate isn't certain (type or THC % not listed)", matches: 1 };
+  const typed = taxTierByType(p);
+  if (!typed) return { ok: false, reason: "the item's product type isn't known, so its tax rate isn't", matches: 1 };
+  const { tier, thcNote } = typed;
   const rates = ratesFor(opts.city, opts.storeSlug);
   if (!rates) return { ok: false, reason: `no tax rates on file for ${opts.city}`, matches: 1 };
   const outTheDoor = Math.round(calculateOutTheDoor(pretax, tier, rates).outTheDoor * 100) / 100;
   return {
-    ok: true, pretax, outTheDoor, tier, city: opts.city, source,
+    ok: true, pretax, outTheDoor, tier, thcNote, city: opts.city, source,
     product: { product_key: p.product_key, name: p.name, brand: p.brand, size_text: p.size_text },
   };
 }
@@ -151,6 +174,8 @@ export function dealRealCost(opts: {
 export type PricedItem = {
   product_key: string; name: string; brand: string | null; size_text: string | null;
   pretax: number; outTheDoor: number; tier: ThcTier;
+  /** Set when the THC the tax was figured at isn't on the menu (taxTierByType). */
+  thcNote: string | null;
 };
 
 export type SpecialItems = {
@@ -158,7 +183,7 @@ export type SpecialItems = {
   count: number;
   /** Those items as the menu gives them, priced or not. */
   items: StoreProduct[];
-  /** Of those, items with a sale price and a certain tax rate (these are the ones priced). */
+  /** Of those, items with a sale price and a tax rate by type (these are the ones priced). */
   priced: PricedItem[];
   cheapest: PricedItem | null;
   priciest: PricedItem | null;
@@ -174,10 +199,11 @@ export function itemsUnderSpecial(opts: { dealName: string; products: StoreProdu
   const rates = ratesFor(opts.city, opts.storeSlug);
   const priced: PricedItem[] = [];
   for (const p of items) {
-    const tier = taxTierOf(p);
-    if (!rates || !tier || p.price_sale == null) continue;
+    const typed = taxTierByType(p);
+    if (!rates || !typed || p.price_sale == null) continue;
+    const { tier, thcNote } = typed;
     priced.push({
-      product_key: p.product_key, name: p.name, brand: p.brand, size_text: p.size_text, pretax: p.price_sale, tier,
+      product_key: p.product_key, name: p.name, brand: p.brand, size_text: p.size_text, pretax: p.price_sale, tier, thcNote,
       outTheDoor: Math.round(calculateOutTheDoor(p.price_sale, tier, rates).outTheDoor * 100) / 100,
     });
   }
@@ -204,7 +230,7 @@ export function dealCostFromMenu(opts: {
   if (special.count === 1 && special.priced.length === 1) {
     const it = special.priced[0];
     return {
-      ok: true, pretax: it.pretax, outTheDoor: it.outTheDoor, tier: it.tier, city: opts.city, source: "menu_special",
+      ok: true, pretax: it.pretax, outTheDoor: it.outTheDoor, tier: it.tier, thcNote: it.thcNote, city: opts.city, source: "menu_special",
       product: { product_key: it.product_key, name: it.name, brand: it.brand, size_text: it.size_text }, special,
     };
   }

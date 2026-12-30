@@ -641,6 +641,8 @@ a.g-line:hover { background: var(--g-cream); }
 /* A real dollar figure as the big number (GPT-1, Dec 30): sized so "$148.50" fits beside the art on a phone. */
 .g-save-money .g-num { font-size: clamp(50px, 14vw, 84px); letter-spacing: -0.035em; }
 .g-save-money .g-off { display: block; margin: 8px 0 0; font-family: var(--g-body); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.2; }
+/* The THC a Puff Price was figured at, when no menu lists it (Matthew's "By product type", Dec 30, 2026): its own line. */
+.g-save-money .g-off-thc { display: block; margin-top: 3px; font-weight: 700; opacity: .85; }
 .g-mini-money { font-size: 40px; }
 .g-mini-money small span { display: block; white-space: nowrap; }
 .g-mini-money small { display: block; margin: 6px 0 0; font-family: var(--g-body); font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.2; }

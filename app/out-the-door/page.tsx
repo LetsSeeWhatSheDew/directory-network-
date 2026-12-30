@@ -176,7 +176,7 @@ export default async function OutTheDoorPage() {
                     <span className="otp-s">{storeName(d)}{d.city && !storeName(d).toLowerCase().includes(d.city.toLowerCase()) ? ` · ${d.city}` : ""} · {usd(o.shelf)} on the shelf</span>
                   </span>
                   <span className="otp-r">
-                    <OtdTag value={usd(o.total)} note={o.each ? `${usd(o.each)} each` : "tax in"} />
+                    <OtdTag value={usd(o.total)} note={`${o.each ? `${usd(o.each)} each` : "tax in"}${o.thcNote ? ` · ${o.thcNote}` : ""}`} />
                     <span>+{pct(o.rate)} tax</span>
                   </span>
                 </Link>

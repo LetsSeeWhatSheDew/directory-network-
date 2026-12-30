@@ -248,9 +248,15 @@ test("real cost: one exact menu item, the store's own price, tax in — otherwis
   // Deal words and menu disagree: no number.
   const clash = dealRealCost({ storeText: words, statedPrices: statedPrices(words), products: [prod({ product_key: "lfg-3.5", price_sale: 22 })], city: "Peoria" });
   assert.equal(!clash.ok && clash.reason, "the deal says $24.50 but the menu shows $22.00");
-  // Bundles and unknown THC: no number.
+  // Bundles: no number.
   assert.equal(dealRealCost({ storeText: "Any 2 for $80 Dr. Greenthumbs LFG 3.5g", products: menu, city: "Peoria" }).ok, false);
-  assert.equal(dealRealCost({ storeText: words, statedPrices: statedPrices(words), products: [prod({ product_key: "lfg-3.5", thc_text: null })], city: "Peoria" }).ok, false);
+  // Flower, THC not listed (Matthew Dec 30, "By product type"): taxed at 35% THC or under, and it says so.
+  const noThc = dealRealCost({ storeText: words, statedPrices: statedPrices(words), products: [prod({ product_key: "lfg-3.5", thc_text: null })], city: "Peoria" });
+  assert.deepEqual([noThc.ok, noThc.ok && noThc.tier, noThc.ok && noThc.thcNote, noThc.ok && noThc.outTheDoor], [true, "flower", "35% THC or under", 30.63]);
+  assert.equal(ok.ok && ok.thcNote, null, "THC listed: no note");
+  // A product type the menu doesn't give: no number.
+  const noType = dealRealCost({ storeText: words, statedPrices: statedPrices(words), products: [prod({ product_key: "lfg-3.5", category: "Specials", thc_text: null })], city: "Peoria" });
+  assert.equal(noType.ok, false);
   // Out of stock on the menu: no number.
   assert.equal(dealRealCost({ storeText: words, statedPrices: statedPrices(words), products: [prod({ product_key: "lfg-3.5", in_stock: false })], city: "Peoria" }).ok, false);
 });

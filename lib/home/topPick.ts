@@ -15,7 +15,7 @@
 import { pickOpenFirst, type GoldHome } from "./goldData";
 import { preferRecent } from "../dealFreshness";
 import { pickDealOfTheDay, type LiveDeal } from "../dealOfTheDay";
-import { bigMoney, type MoneyLike } from "../bigMoney";
+import { bigLabel, bigMoney, type MoneyLike } from "../bigMoney";
 import { cleanDealTitle, saveLabel, type ExDeal, type NearPick, type Origin } from "../exhale";
 
 export function pickTopDeal(data: Pick<GoldHome, "all" | "pool" | "open">, origin: Origin | null, now: number = Date.now()): NearPick | null {
@@ -37,7 +37,7 @@ export function alertText(deal: AlertDeal, city: string | null): { title: string
   const title = cleanDealTitle(deal.deal_title);
   const save = saveLabel(deal as never);
   const big = bigMoney(deal);
-  const money = big ? `${big.num} ${big.label}` : null;
+  const money = big ? `${big.num} ${bigLabel(big)}` : null;
   const store = deal.name || "a store near you";
   return {
     title: `Today's top pick ${city ? `near ${city}` : "across Central IL"}`,

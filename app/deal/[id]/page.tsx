@@ -25,7 +25,8 @@ import { getFeedbackToday } from "../../../lib/confirmations";
 import { isInCentralIL } from "../../../lib/visibility";
 import { isDealActiveNow, describeActiveDays } from "../../../lib/dealActiveFilter";
 import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/exhale";
-import { otdFor, usd, payShareFor, ratesFor, cheapestLabel } from "../../../lib/otd";
+import { otdFor, usd, payShareFor, ratesFor, cheapestLabel, THC_UNDER, THC_OVER } from "../../../lib/otd";
+import { calculateOutTheDoor } from "../../../lib/taxRates";
 import OtdCalc from "../../components/OtdCalc";
 import { ctDay as ctDayLabel } from "../../../lib/home/goldData";
 import TrackPage from "../../components/TrackPage";
@@ -357,6 +358,10 @@ export default async function DealPage({
   const city = rawCity; // null when we don't have a real city — avoid "Illinois" sentinel
   // Out-the-door price when the deal states a real price ("$120 OZ", "2 for $60").
   const otd = otdFor({ title: deal.title, category: deal.category, listing_slug: deal.listing_slug }, rawCity);
+  // Flower with no THC in the deal is figured at 35% or under (Matthew's "By product type", Dec 30, 2026);
+  // the receipt also says what the same price comes to over 35%.
+  const otdRates = otd?.thcNote === THC_UNDER ? ratesFor(rawCity, deal.listing_slug) : null;
+  const otdOver35 = otd && otdRates ? Math.round(calculateOutTheDoor(otd.shelf, "concentrate", otdRates).outTheDoor * 100) / 100 : null;
   // Percent deals (most of them): what a tag rings up, tax in (lib/otd payShareFor).
   const payShare = otd ? null : payShareFor({ ...deal, deal_title: deal.title }, rawCity);
   const dealRates = payShare ? ratesFor(rawCity, deal.listing_slug) : null;
@@ -605,11 +610,17 @@ export default async function DealPage({
                 {ctDayLabel((deal as ExDeal).verified_at) === "today" && <img src="/brand/mascot/icons/wink.webp" alt="" width={40} height={40} className="otd-stamp" />}
               </div>
               <div className="otd-row"><span>Shelf price</span><b>{usd(otd.shelf)}</b></div>
-              <div className="otd-row"><span>Cannabis excise ({Math.round((otd.excise / otd.shelf) * 100)}%, {otd.tier === "flower" ? "flower and pre-rolls" : otd.tier === "edible" ? "edibles" : "vapes and concentrates"})</span><b>{usd(otd.excise)}</b></div>
+              <div className="otd-row"><span>Cannabis excise ({Math.round((otd.excise / otd.shelf) * 100)}%, {otd.tier === "flower" ? "flower and pre-rolls, 35% THC or under" : otd.tier === "edible" ? "edibles" : otd.thcNote === THC_OVER ? "infused pre-rolls, over 35% THC" : "vapes and concentrates"})</span><b>{usd(otd.excise)}</b></div>
               <div className="otd-row"><span>Sales and local cannabis taxes, {otd.city}</span><b>{usd(Math.round((otd.tax - otd.excise) * 100) / 100)}</b></div>
-              <div className="otd-row total"><span>Your Puff Price</span><b>{usd(otd.total)}</b></div>
+              <div className="otd-row total"><span>Your Puff Price{otd.thcNote ? ` (${otd.thcNote})` : ""}</span><b>{usd(otd.total)}</b></div>
               <p className="otd-note">
-                Figured from the deal&apos;s own price and {otd.city}&apos;s tax rates. Flower above 35% THC is taxed at 25%; medical patients pay 1%.{" "}
+                Figured from the deal&apos;s own price and {otd.city}&apos;s tax rates.{" "}
+                {otdOver35 != null
+                  ? <>The deal doesn&apos;t list THC: over 35% THC, flower is taxed at 25%, so {usd(otd.shelf)} comes to {usd(otdOver35)}.{" "}</>
+                  : otd.thcNote === THC_OVER
+                    ? <>The deal doesn&apos;t list THC: infused pre-rolls usually run over 35%, taxed at 25%.{" "}</>
+                    : <>Flower above 35% THC is taxed at 25%.{" "}</>}
+                Medical patients pay 1%.{" "}
                 <Link href={brand.otd.href}>How the {brand.otd.name} works →</Link>
               </p>
             </div>

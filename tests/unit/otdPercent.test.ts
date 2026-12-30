@@ -49,7 +49,7 @@ test("no number when we'd have to guess", () => {
 });
 
 test("otdShort: real total for a priced deal, nothing for percent (real totals only)", () => {
-  assert.equal(otdShort({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Rythm and High Supply 1g Infused Preroll Single", discount_unit: null, discount_type: "fixed_price" }), "Puff Price $16.74, tax in");
+  assert.equal(otdShort({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Rythm and High Supply 1g Infused Preroll Single", discount_unit: null, discount_type: "fixed_price" }), "Puff Price $16.74, tax in, over 35% THC");
   assert.equal(otdShort({ ...noxx, deal_title: "Cookies 3.5g Flower", discount_value: 50 }), null);
   assert.equal(otdShort({ ...noxx, deal_title: "BOGO pre-rolls", discount_unit: null, discount_type: "other" }), null);
 });
@@ -75,7 +75,7 @@ test("otdParts: the tag's number and note", async () => {
   // Percent deals post no price, so no tag (Matthew Dec 27: "Real Totals please").
   assert.equal(otdParts({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }), null);
   assert.equal(otdParts({ ...noxx, deal_title: "Get it GONE 70% Off", discount_value: 70 }), null);
-  assert.deepEqual(otdParts({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Infused Preroll Single", discount_type: "fixed_price" }), { value: "$16.74", note: "tax in", kind: "total", city: "East Peoria" });
+  assert.deepEqual(otdParts({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Infused Preroll Single", discount_type: "fixed_price" }), { value: "$16.74", note: "tax in · over 35% THC", kind: "total", city: "East Peoria" });
   assert.equal(otdParts({ ...noxx, deal_title: "Up to 50% off", discount_value: 50 }), null);
 });
 
@@ -145,4 +145,24 @@ test("oils, syringes and other extracts are concentrates; the form wins for edib
   assert.equal(kindOf("Cookies 3.5g Flower", null), "flower");
   // At NOXX: a $25 oil gets the 25% excise, as a 1g concentrate does.
   assert.equal(payShareFor({ ...noxx, deal_title: "Good Green 1g Full Spectrum Oil", discount_value: 50 })!.tier, "concentrate");
+});
+
+// Matthew, Dec 30, 2026 ("By product type"): edibles and carts always get a Puff Price; flower gets
+// one marked "35% THC or under", since a deal's words don't give its THC. $25 in Peoria, hand math
+// at Peoria's rates: flower 25 x 1.25 = $31.25, edible 25 x 1.35 = $33.75, cart 25 x 1.40 = $35.00.
+test("posted price by product type: flower marked 35% THC or under, edibles and carts unmarked", async () => {
+  const { otdFor, otdParts, THC_UNDER } = await import("../../lib/otd");
+  const at = { city: "Peoria", listing_slug: "aroma-hill-peoria", discount_type: "fixed_price" };
+  const flower = otdFor({ ...at, deal_title: "$25 eighths" })!;
+  assert.deepEqual([flower.total, flower.tier, flower.thcNote], [31.25, "flower", THC_UNDER]);
+  assert.deepEqual(otdParts({ ...at, deal_title: "$25 eighths" }), { value: "$31.25", note: "tax in · 35% THC or under", kind: "total", city: "Peoria" });
+  const preroll = otdFor({ ...at, deal_title: "$5 pre-rolls" })!;
+  assert.equal(preroll.thcNote, THC_UNDER);
+  const gummies = otdFor({ ...at, deal_title: "$25 Wyld gummies" })!;
+  assert.deepEqual([gummies.total, gummies.tier, gummies.thcNote], [33.75, "edible", null]);
+  const cart = otdFor({ ...at, deal_title: "$25 1g carts" })!;
+  assert.deepEqual([cart.total, cart.tier, cart.thcNote], [35, "concentrate", null]);
+  // Kaviar (a K) is an infused pre-roll brand: taxed as over 35%, marked.
+  const kav = otdFor({ ...at, deal_title: "$21 Kaviar Pre-roll" })!;
+  assert.deepEqual([kav.tier, kav.thcNote], ["concentrate", "over 35% THC"]);
 });
