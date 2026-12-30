@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { brand } from "../../lib/brand";
 import { getCheapestBoard, REF_UNITS } from "../../lib/menuPrices";
 import { getBoardComparisons } from "../../lib/menuHistory";
+import { getBoardBundles } from "../../lib/boardBundlesData";
 import { getRegionStoreCount, getRegionStoreCountsByCity } from "../../lib/waysToBuy";
 import CheapestView, { faqsFor } from "./CheapestView";
 
@@ -31,7 +32,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CheapestPage() {
   const board = await getCheapestBoard();
-  const [usual, stores, storesByTown] = await Promise.all([getBoardComparisons(board).catch(() => ({})), getRegionStoreCount(), getRegionStoreCountsByCity()]);
+  const [usual, stores, storesByTown, bundles] = await Promise.all([
+    getBoardComparisons(board).catch(() => ({})),
+    getRegionStoreCount(),
+    getRegionStoreCountsByCity(),
+    getBoardBundles(board).catch(() => ({})),
+  ]);
   const where = "in Central Illinois";
   const faqs = faqsFor(board, where);
   const url = `${brand.url}/cheapest`;
@@ -58,6 +64,7 @@ export default async function CheapestPage() {
       currentCity={null}
       jsonLd={jsonLd}
       usual={usual}
+      bundles={bundles}
       totalStores={stores}
       storesByTown={storesByTown}
       eyebrow="Menu prices · tax included"

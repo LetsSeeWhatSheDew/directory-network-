@@ -7,6 +7,7 @@ import { brand } from "../../../lib/brand";
 import { CENTRAL_IL_CITIES } from "../../../lib/constants/regions";
 import { getCheapestBoard, cityName, REF_UNITS } from "../../../lib/menuPrices";
 import { getBoardComparisons } from "../../../lib/menuHistory";
+import { getBoardBundles } from "../../../lib/boardBundlesData";
 import CheapestView, { faqsFor } from "../CheapestView";
 
 export const revalidate = 900;
@@ -37,7 +38,7 @@ export default async function CheapestCityPage({ params }: Props) {
   const name = cityName(city);
   if (!name) notFound();
   const board = await getCheapestBoard({ nearCity: city });
-  const usual = await getBoardComparisons(board).catch(() => ({}));
+  const [usual, bundles] = await Promise.all([getBoardComparisons(board).catch(() => ({})), getBoardBundles(board).catch(() => ({}))]);
   const where = `near ${name}`;
   const faqs = faqsFor(board, where);
   const url = `${brand.url}/cheapest/${city}`;
@@ -65,6 +66,7 @@ export default async function CheapestCityPage({ params }: Props) {
       currentCity={city}
       jsonLd={jsonLd}
       usual={usual}
+      bundles={bundles}
       eyebrow={`Menu prices · ${name} · tax included`}
     />
   );

@@ -204,6 +204,25 @@ test("live misreads: infused multipacks and moon rocks, Rove Reload, rosin belts
   assert.equal(kindOf("2/$25 or $14ea 100mg Gummies - Ozone, Cosmic Chews, & Good News", null), "edible");
 });
 
+// Dec 30, 2026 (the /cheapest bundle line): the brand "Under The Lights" read as a price ceiling ("under $X"),
+// so NOXX's 4-for-$80 carts showed no Puff Price. "under" is a ceiling only before a price.
+test("live misread: Under The Lights is a brand, not 'under $X'", async () => {
+  const { parsePrice, otdFor } = await import("../../lib/otd");
+  const p = parsePrice("4/$80 or $30 Under The Lights & Hustler's Ambition 1g Cart", "vapes");
+  assert.equal(p?.qty, 4);
+  assert.equal(p?.price, 80);
+  assert.equal(p?.kind, "vape");
+  // 80 x (1 + 25% excise + 14.5% at NOXX's address) = $111.60, $27.90 each.
+  const o = otdFor({ title: "4/$80 or $30 Under The Lights & Hustler's Ambition 1g Cart", category: "vapes", listing_slug: "noxx-east-peoria" }, "East Peoria");
+  assert.equal(o?.total, 111.6);
+  assert.equal(o?.each, 27.9);
+  // Still ceilings: "under $30", "$25 or less", "starting at $20", "from $15".
+  assert.equal(parsePrice("Eighths under $30", "flower"), null);
+  assert.equal(parsePrice("Eighths under$30", "flower"), null);
+  assert.equal(parsePrice("Carts $25 or less", "vapes"), null);
+  assert.equal(parsePrice("Gummies starting at $20", "edibles"), null);
+});
+
 test("category words follow the same rules (lib/inferCategory)", async () => {
   const { inferCategory } = await import("../../lib/inferCategory");
   assert.equal(inferCategory("Nomad x Kanha Rosin Belts"), "edibles");

@@ -111,6 +111,8 @@ const ANON =
 // as lib/analyticsDb.ts and lib/priceBoard.ts. Without it, the anon-readable
 // latest_menu_items view is the fallback (slow; see readRowsBySnapshot).
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
+/** The anon key the board reads with, for its server helpers (lib/boardBundlesData.ts). */
+export const BOARD_READ_KEY = ANON;
 
 type MenuRow = {
   snapshot_id: string;

@@ -114,3 +114,22 @@ test("Homepage receipt opens filled in from a ticket link", async ({ page }) => 
   await expect(rcpt.getByRole("combobox")).toHaveValue("East Peoria|noxx-east-peoria,nuera-east-peoria");
   await expect(rcpt.locator(".g-rcpt-total")).toContainText("$44.64");
 });
+
+// The cheapest board's bundle line (Dec 30, 2026, Matthew): the list still ranks one pack per store; a store's own
+// bundle on the same size that comes to less each sits under its price, tax in, with the offer before tax, and
+// links to the deal. Fixture: nuEra East Peoria's one pack is $20 ($26.90 tax in); "3 for $45 Wana 100mg Gummies"
+// is $15 each, $20.18 each tax in (34.5% at nuEra's address).
+test("Cheapest board: a cheaper-each bundle shows under the store's one-pack price and fits the screen", async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.fulfill({ status: 200, body: "" }));
+  await page.goto("/cheapest/east-peoria");
+  const sec = page.locator("section", { has: page.locator("#cp-gummies_100mg") });
+  const row = sec.locator(".cp-row", { hasText: "nuEra East Peoria" });
+  await expect(row.locator(".cp-r b")).toHaveText("$26.90");
+  await expect(row.locator("a.cp-bundle")).toHaveText("or $20.18 each in a bundle");
+  await expect(row.locator(".cp-bundle-s")).toHaveText("3 for $45 + tax");
+  expect(await row.locator("a.cp-bundle").getAttribute("href")).toMatch(/^\/deal\/[0-9a-f-]+$/);
+  // Ranking unchanged: one pack decides the order.
+  await expect(sec.locator(".cp-row").first()).toContainText("Cookies Peoria Heights");
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sideways).toBeLessThanOrEqual(1);
+});

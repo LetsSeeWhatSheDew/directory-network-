@@ -126,6 +126,8 @@ export function buildTables(nowMs = Date.now()) {
     ["sunnyside-champaign", "Up to 40% off select vapes", "vapes", "percent", 40, "percent"],
     ["trinity-on-university", "Buy any two Rythm premium flower eighths and get the third one for a penny, mix and match across every strain on the menu while supplies last", "flower", "bundle", null, null],
     ["star-remedies-peoria-il", "Daily special", null, null, null, null],
+    // A bundle on the board's own size (lib/boardBundles, Dec 30, 2026): $15 each beats nuEra's one $20 pack.
+    ["nuera-east-peoria", "3 for $45 Wana 100mg Gummies", "edibles", "fixed_price", 45, "dollars"],
   ];
   const deals = DEALS.map(([slug, title, category, type, value, unit, extra], i) => ({
     id: id(5000 + i),

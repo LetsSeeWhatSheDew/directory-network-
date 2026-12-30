@@ -45,7 +45,9 @@ const WORDNUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, fiv
 
 export function parsePrice(title: string, category?: string | null): PriceParse | null {
   const t = String(title || "").replace(/\s+Shop Now\b.*$/i, "").trim();
-  if (/\bor less\b|\bunder\b|\bstarting at\b|\bfrom \$/i.test(t)) return null; // a ceiling, not a price
+  // A ceiling, not a price. "under" only before a price: the brand Under The Lights is not a ceiling
+  // ("4/$80 or $30 Under The Lights & Hustler's Ambition 1g Cart", NOXX, Dec 30, 2026).
+  if (/\bor less\b|\bunder\s*\$\s*\d|\bstarting at\b|\bfrom \$/i.test(t)) return null;
   if (/%/.test(t)) return null; // percent deals have no shelf price
   // Dollar-off, spend thresholds and BOGO aren't a shelf price either.
   if (/\$\s*\d+(\.\d+)?\s*off\b|\b(save|spend|up to|orders? (of|over)|bogo|b\d+g\d+|get \w+ free)\b|\$\s*\d+(\.\d+)?\s*\+/i.test(t)) return null;
