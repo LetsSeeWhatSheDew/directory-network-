@@ -140,7 +140,7 @@ export function checkedToday(d: KitDeal): boolean {
   return d.source !== "store_submitted" && ctDay(d.verified_at) === "today";
 }
 
-export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDeal; miles: number | null; scope: "near" | "widened" | "region"; label?: string; status?: { isOpen: boolean; label: string } | null }) {
+export function HeroTicket({ deal, miles, scope, label, status, seal = true }: { deal: KitDeal; miles: number | null; scope: "near" | "widened" | "region"; label?: string; status?: { isOpen: boolean; label: string } | null; seal?: boolean }) {
   // Bundles and set prices ("2 for $60") have no savings figure: the ticket
   // then leads with the deal's own words instead of a number.
   const a = amountOf({ ...deal, deal_title: deal.deal_title || deal.title });
@@ -152,7 +152,7 @@ export function HeroTicket({ deal, miles, scope, label, status }: { deal: KitDea
   return (
     <div>
       <div className="g-ticket-wrap">
-      {checkedToday(deal) && <DealGuySeal />}
+      {seal && checkedToday(deal) && <DealGuySeal />}
       <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}

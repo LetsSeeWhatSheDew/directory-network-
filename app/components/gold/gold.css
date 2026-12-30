@@ -560,6 +560,9 @@ a.g-line:hover { background: var(--g-cream); }
 
 /* A: Deal Guy pitch in the home hero */
 .g-pitch { display: flex; align-items: center; gap: 12px; margin: 18px auto 4px; max-width: 420px; text-align: left; }
+/* Dec 30, 2026: the host without a bubble sits small and to the side, so the ticket stays the one bold thing. */
+.g-pitch-quiet { margin: 14px auto 0; justify-content: center; }
+.g-pitch-quiet .g-pitch-guy { width: 88px; }
 .g-pitch-guy { flex: none; width: 112px; height: auto; border-radius: 14px; border: 2px solid var(--g-gold); background: var(--g-cream); }
 .g-pitch-say { position: relative; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--g-cream); color: var(--g-ink);
   font-family: var(--g-display); font-size: 17px; line-height: 1.2; box-shadow: 0 3px 0 var(--g-gold); }
@@ -729,7 +732,15 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-pp { padding: 6px 0 34px; }
 .g-pp-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 32px; align-items: center; border-top: 1px solid rgba(217,172,79,.28); padding-top: 26px; }
 .g-pp .g-eyebrow { color: var(--g-gold-hi); }
-.g-pp-h { margin: 6px 0 4px; font-family: var(--font-gold-display), Georgia, serif; font-size: clamp(22px, 2.6vw, 28px); line-height: 1.1; font-weight: 700; color: var(--g-cream); }
+.g-pp-h { margin: 0 0 6px; font-family: var(--font-gold-display), Georgia, serif; font-size: clamp(26px, 3.2vw, 34px); line-height: 1.1; font-weight: 700; color: var(--g-cream); }
+.g-pp-name { color: var(--g-gold-hi); letter-spacing: .02em; }
+/* Phones: the button spans the width (its text may take two lines, centered) and the budget label sits above
+   one row of four amounts. */
+@media (max-width: 560px) {
+  .g-pp-ask { align-items: stretch; }
+  .g-pp-go { justify-content: center; text-align: center; border-radius: 16px; padding: 10px 16px; line-height: 1.3; }
+  .g-pp-k { flex-basis: 100%; margin: 0 0 2px; }
+}
 .g-pp-copy p { margin: 0; font-size: 15px; color: rgba(244,234,213,.8); }
 .g-pp-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .g-pp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

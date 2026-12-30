@@ -8,7 +8,7 @@ import { HeroTicket, MiniTicket, Arrow } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
 import PuffPriceBox from "./PuffPriceBox";
 import { pickDealOfTheDay, type LiveDeal } from "../../../lib/dealOfTheDay";
-import { NewTodayStyles, NewTodayCount, NewTag } from "./NewToday";
+import { NewTodayStyles, NewTag } from "./NewToday";
 import {
   nearestExhale,
   lowestList,
@@ -79,31 +79,24 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
             <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores with deals today · across Central IL</div>
-            {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else. */}
+            {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else.
+                Dec 30 homepage round: the "N new today" chip is gone from the hero (new deals keep their tag on
+                the cards), and the host stands without a speech bubble: the ticket already says "top pick". */}
             <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · You order and pay the store directly</p>
-            <NewTodayCount deals={data.fresh} />
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">
                 {gwDays === 0 ? "Green Wednesday is today" : gwDays === 1 ? "Green Wednesday is tomorrow" : "Green Wednesday · Nov 25"} <Arrow />
               </Link>
             )}
-            <DealGuyPitch
-              who={host}
-              line={hero ? CAST[host].found(city || "Central Illinois", !!city && !!hero.city && hero.city !== city) : CAST[host].none}
-            />
+            <DealGuyPitch who={host} line={hero ? null : CAST[host].none} />
+            {/* Dec 30, 2026 (homepage round): the "Where are you shopping today?" town row left the hero so the
+                top pick is on the first screen. Town picks stay in the first-visit picker, the header's town
+                button and "Deals by town" below. */}
             <GoldLocate serverCity={city} serverGps={gps} />
-            {!city && towns.length > 0 && (
-              <nav className="g-hero-towns" aria-label="Pick your town">
-                <span className="g-hero-towns-q">Where are you shopping today?</span>
-                {towns.map((t) => (
-                  <Link key={t.slug} className="g-town" href={`/city/${t.slug}`}>{t.name}</Link>
-                ))}
-              </nav>
-            )}
           </div>
           {hero ? (
             <NewTag isNew={fresh.has(hero.deal_id)}>
-              <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} />
+              <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} seal={false} />
             </NewTag>
           ) : (
             <p className="g-hero-sub">Nothing worth the drive yet today. We check again tomorrow morning.</p>

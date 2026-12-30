@@ -99,11 +99,12 @@ export function CastPortrait({ who, size = 104, alt = "", className, eager = fal
   );
 }
 
-/** The home page hero: today's host pitching the best deal. */
-export function DealGuyPitch({ line, who = "dealguy" }: { line: string; who?: CastName }) {
+/** The home page hero: today's host. No line = no speech bubble (Dec 30, 2026: the ticket beside it already
+ *  says "top pick"; the bubble only speaks when there's no deal to show). */
+export function DealGuyPitch({ line, who = "dealguy" }: { line?: string | null; who?: CastName }) {
   const c = CAST[who];
   return (
-    <div className="g-pitch" data-host={who}>
+    <div className={line ? "g-pitch" : "g-pitch g-pitch-quiet"} data-host={who}>
       <img
         className="g-pitch-guy"
         src={c.src}
@@ -113,7 +114,7 @@ export function DealGuyPitch({ line, who = "dealguy" }: { line: string; who?: Ca
         fetchPriority="high"
         decoding="async"
       />
-      <p className="g-pitch-say">{line}</p>
+      {line ? <p className="g-pitch-say">{line}</p> : null}
     </div>
   );
 }
