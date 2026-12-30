@@ -19,6 +19,7 @@ import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
 import { DealGuySeal, Spot, CastPortrait, type SpotName, type CastName } from "./Mascot";
 import { otdParts, parsePrice } from "../../../lib/otd";
+import { bigMoney } from "../../../lib/bigMoney";
 import { brand } from "../../../lib/brand";
 import StarStore from "./StarStore";
 import { OtdTag } from "./PuffTag";
@@ -147,23 +148,9 @@ export function MoneyLines({ deal, className = "" }: { deal: KitDeal; className?
   );
 }
 
-/** The ticket's big number when the deal has one honest dollar figure (GPT-1's design round, Dec 30, 2026):
- *  a Puff Price (exact item, tax known) or one shelf price. `rest` = the lines still to show under it. */
-type BigMoney = { num: string; label: string; rest: string[] };
-const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-export function bigMoney(deal: KitDeal): BigMoney | null {
-  const m = deal.money;
-  if (!m) return null;
-  if (m.kind === "puff" && m.puffPrice != null && m.puffPrice > 0) return { num: usd(m.puffPrice), label: "Puff Price · tax in", rest: m.lines.slice(1) };
-  if (m.kind === "shelf" && m.shelfPrice != null && m.shelfPrice > 0) return { num: usd(m.shelfPrice), label: "Shelf price · before tax", rest: [] };
-  // Several items at one price ("Two listed eighths: $30 each"): the each-price leads, the count stays under it.
-  if (m.kind === "same_price" && m.puffPrice != null && m.puffPrice > 0) return { num: usd(m.puffPrice), label: "Puff Price each · tax in", rest: m.lines.slice(1) };
-  if (m.kind === "same_price" && m.shelfPrice != null && m.shelfPrice > 0) {
-    const count = (m.lines[m.lines.length - 1] || "").split(":")[0].trim();
-    return { num: usd(m.shelfPrice), label: "Shelf price each · before tax", rest: count ? [count] : [] };
-  }
-  return null;
-}
+/** The ticket's big number when the deal has one honest dollar figure (GPT-1's design round, Dec 30, 2026).
+ *  Lives in lib/bigMoney so the daily phone alert names the same figure with the same label. */
+export { bigMoney };
 
 /** The tax tier a deal's own category names, or null when it doesn't (then nothing is prefilled). */
 function tierOfDeal(deal: KitDeal): "flower" | "concentrate" | "edible" | null {

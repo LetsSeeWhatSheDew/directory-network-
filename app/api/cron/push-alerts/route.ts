@@ -1,10 +1,11 @@
 // GET /api/cron/push-alerts: the daily phone notification (web push), Dec 27, 2026.
-// Runs 16:00 UTC (10 AM CT, stores open), vercel.json. For each town people
-// picked, finds the same pick as the home page coupon (best everyday deal at an
-// open store near that town) and sends one notification to each phone, at most
-// once a Central-Time day, and only when the pick changed since that phone's
-// last one (no repeat pings for the same deal). Real totals only: the Out-the-Door
-// Price is named only when the deal posts a price.
+// Runs 16:00 UTC (10 AM CT in winter, 11 AM in summer: stores open), vercel.json.
+// For each town people picked, it finds today's top pick with the homepage's own
+// function and data (lib/home/topPick + lib/home/homeDeals, Dec 30: before that it
+// picked on its own and could name a sold-out special) and sends one notification
+// to each phone, at most once a Central-Time day, and only when the pick changed
+// since that phone's last one (no repeat pings for the same deal). Money: the
+// ticket's own figure and label (lib/bigMoney), or none; never one made from a percent.
 //
 // Auth: Authorization: Bearer ${CRON_SECRET}. ?dry=1 plans only (no sends, no writes).
 // Needs VAPID_PRIVATE_KEY in Vercel; without it the run reports that and sends nothing.
@@ -12,11 +13,11 @@ import { NextRequest, NextResponse } from "next/server";
 import webpush from "web-push";
 import { checkCronAuth } from "@/lib/cronAuth";
 import { brand } from "@/lib/brand";
-import { getGoldHome, pickOpenFirst } from "@/lib/home/goldData";
+import { getHomeDeals } from "@/lib/home/homeDeals";
+import { pickTopDeal, alertText } from "@/lib/home/topPick";
 import { cityCenter } from "@/lib/cityProfiles";
 import { ctDate } from "@/lib/dealWatch";
-import { otdFor, usd } from "@/lib/otd";
-import { saveLabel, cleanDealTitle } from "@/lib/exhale";
+import { cleanDealTitle } from "@/lib/exhale";
 import { activeSubs, markSent, markFailed, type PushRow } from "@/lib/push";
 import { VAPID_PUBLIC_KEY } from "@/lib/pushKeys";
 
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error }, { status: 200 });
   }
   const due = rows.filter((r) => r.last_sent_on !== day);
-  const data = await getGoldHome();
+  const data = await getHomeDeals();
 
   const byCity = new Map<string, PushRow[]>();
   for (const r of due) {
@@ -49,21 +50,19 @@ export async function GET(req: NextRequest) {
     byCity.set(k, [...(byCity.get(k) || []), r]);
   }
 
-  const report: { city: string; deal: string | null; due: number; sent: number; same: number; failed: number }[] = [];
+  const report: { city: string; deal: string | null; money: string | null; due: number; sent: number; same: number; failed: number }[] = [];
   for (const [city, subs] of byCity) {
     const c = city ? cityCenter(city) : null;
-    const pick = pickOpenFirst(data.pool, city ? { city, lat: c?.lat ?? null, lng: c?.lng ?? null } : null, data.open);
-    if (!pick) { report.push({ city, deal: null, due: subs.length, sent: 0, same: 0, failed: 0 }); continue; }
+    const pick = pickTopDeal(data, city ? { city, lat: c?.lat ?? null, lng: c?.lng ?? null } : null);
+    if (!pick) { report.push({ city, deal: null, money: null, due: subs.length, sent: 0, same: 0, failed: 0 }); continue; }
     const d = pick.deal as typeof data.pool[number];
     const dealId = String(d.deal_id);
     const fresh = subs.filter((r) => r.last_deal_id !== dealId);
-    const title = cleanDealTitle(d.deal_title);
-    const save = saveLabel(d as never);
-    const o = otdFor({ ...d, deal_title: title });
+    const text = alertText(d, city || null);
     const store = d.name || "a store near you";
     const payload = JSON.stringify({
-      title: `Today's best deal ${city ? `near ${city}` : "in Central Illinois"}`,
-      body: `${save ? `${save} · ` : ""}${title} at ${store}${o ? ` · Puff Price ${usd(o.total)}` : ""}`.slice(0, 180),
+      title: text.title,
+      body: text.body,
       url: `/deal/${dealId}?utm_source=push&utm_medium=notification&utm_campaign=daily`,
       tag: `puffprice-${day}`,
     });
@@ -84,7 +83,7 @@ export async function GET(req: NextRequest) {
       }
       await markSent(okIds, day, dealId);
     }
-    report.push({ city, deal: `${title} @ ${store}`, due: subs.length, sent: dry ? 0 : sent, same: subs.length - fresh.length, failed });
+    report.push({ city, deal: `${cleanDealTitle(d.deal_title)} @ ${store}`, money: text.money, due: subs.length, sent: dry ? 0 : sent, same: subs.length - fresh.length, failed });
   }
   // One summary line in the Vercel logs (counts only, no addresses or keys).
   console.log(`[push-alerts] ok day=${day} key=${priv ? "set" : "missing"} subscribers=${rows.length} sent=${report.reduce((n, r) => n + r.sent, 0)} failed=${report.reduce((n, r) => n + r.failed, 0)}`);

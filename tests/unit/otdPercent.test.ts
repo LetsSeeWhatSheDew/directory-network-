@@ -82,13 +82,15 @@ test("otdParts: the tag's number and note", async () => {
 test("otdJson: feed and AI server get the same numbers, plus where they come from", async () => {
   const { otdJson } = await import("../../lib/otd");
   const { TAX_RATES_LAST_UPDATED } = await import("../../lib/taxRates");
-  const pct = otdJson({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }, "https://www.puffprice.com")!;
-  assert.equal(pct.kind, "per_10_tag");
-  assert.equal(pct.per_10_tag_low, 6.98);
-  assert.equal(pct.product_type_known, true);
-  assert.equal(pct.tax_rates_checked, TAX_RATES_LAST_UPDATED);
-  assert.equal(pct.how_it_works, "https://www.puffprice.com/out-the-door");
+  // A percent deal posts no price, so the feed gives no total either (Dec 30, 2026: it used to say
+  // "Each $10 on the tag rings up about $X", a dollar figure made from a percent).
+  assert.equal(otdJson({ ...noxx, deal_title: "Cresco Live Resin Cartridge", discount_value: 50 }, "https://www.puffprice.com"), null);
+  assert.equal(otdJson({ ...noxx, deal_title: "Get it GONE 70% Off", discount_value: 70 }, "https://www.puffprice.com"), null);
   const priced = otdJson({ city: "East Peoria", listing_slug: "noxx-east-peoria", deal_title: "$12ea Infused Preroll Single", discount_type: "fixed_price" }, "https://x")!;
+  assert.equal(priced.kind, "total");
+  assert.equal(priced.tax_rates_checked, TAX_RATES_LAST_UPDATED);
+  assert.equal(priced.how_it_works, "https://x/out-the-door");
+  assert.ok(!/\$10 on the tag|per_10/.test(JSON.stringify(priced)));
   // Original keys kept for anyone already reading the AI server.
   for (const k of ["line", "shelf_price", "quantity", "total", "each", "tax"]) assert.ok(k in priced, k);
   assert.equal(priced.total, 16.74); // 12 x (1 + 0.25 + 0.145)

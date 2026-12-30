@@ -7,7 +7,6 @@ import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
 import PuffPriceBox from "./PuffPriceBox";
-import { pickDealOfTheDay, type LiveDeal } from "../../../lib/dealOfTheDay";
 import { NewTodayStyles, NewTag } from "./NewToday";
 import {
   nearestExhale,
@@ -24,8 +23,8 @@ import {
 } from "../../../lib/exhale";
 import { effectiveCategory } from "../../../lib/inferCategory";
 import { CENTRAL_IL_PUBLIC_CITIES } from "../../../lib/constants/regions";
-import { ctTime, ctDay, pickOpenFirst, type GoldHome as Data, type GoldDeal } from "../../../lib/home/goldData";
-import { preferRecent } from "../../../lib/dealFreshness";
+import { ctTime, ctDay, type GoldHome as Data, type GoldDeal } from "../../../lib/home/goldData";
+import { pickTopDeal } from "../../../lib/home/topPick";
 
 const CATS: { slug: string; label: string }[] = [
   { slug: "flower", label: "Flower" },
@@ -46,16 +45,10 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
   });
   const mineWith = mine.filter((m) => m.deal);
   const mineWithout = mine.filter((m) => !m.deal);
-  // Open stores first: the best deal at a store you can walk into right now.
-  // Seen in the last two reads wins, as long as it doesn't send you farther away (round 13).
-  const nearAll = pickOpenFirst(data.pool, origin, data.open);
-  const recentPool = preferRecent(data.pool);
-  const nearRecent = recentPool === data.pool ? nearAll : pickOpenFirst(recentPool, origin, data.open);
-  const near = nearRecent && nearAll && nearRecent.scope === nearAll.scope ? nearRecent : nearAll;
-  // No location: the hero is exactly today's Deal of the Day (same rules,
-  // same tie rotation), so the two pages never name different "best" deals.
-  const dotd = near?.scope === "region" ? pickDealOfTheDay(data.all.filter((d) => d.money?.kind !== "sold_out") as LiveDeal[]) : null;
-  const pick = dotd?.status === "ok" ? { deal: dotd.pick, miles: null, scope: "region" as const } : near;
+  // Today's top pick: open stores first, seen in the last two reads when that doesn't send you farther,
+  // and with no location exactly today's Deal of the Day. The daily phone alert calls the same function
+  // (lib/home/topPick.ts), so the homepage and the alert never name different picks for a town.
+  const pick = pickTopDeal(data, origin);
   const hero = (pick?.deal as GoldDeal) || null;
   const host = hostOfDay();
   // With a GPS point, the row is literally the closest stores; otherwise the

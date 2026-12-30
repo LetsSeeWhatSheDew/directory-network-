@@ -243,14 +243,17 @@ export function otdParts(d: PctDealLike, cityOverride?: string | null): OtdParts
 /** The Out-the-Door Price for machines (open feed, AI data server), Dec 27,
  *  2026. Same numbers and words as the site's tag. Priced deals keep the
  *  original keys (line, shelf_price, quantity, total, each, tax). null when
- *  we'd have to guess. */
+ *  we'd have to guess, which includes every percent deal: until Dec 30, 2026 a
+ *  percent deal got "Each $10 on the tag rings up about $X" (kind "per_10_tag"),
+ *  a dollar figure made from a percent, which the site's money rule forbids
+ *  (Claude 2's code read). The site never showed it; the feed and the AI server
+ *  now match the site. */
 export type OtdJson = {
   name: "Out-the-Door Price";
-  kind: "total" | "per_10_tag";
+  kind: "total";
   line: string;
   city: string;
   shelf_price?: number; quantity?: number; total?: number; each?: number | null; tax?: number;
-  discount_percent?: number; per_10_tag_low?: number; per_10_tag_high?: number; product_type_known?: boolean;
   tax_rates_checked: string;
   how_it_works: string;
 };
@@ -265,14 +268,8 @@ export function otdJson(d: PctDealLike, siteUrl: string, cityOverride?: string |
       shelf_price: o.shelf, quantity: o.qty, total: o.total, each: o.each, tax: o.tax,
     };
   }
-  const ps = payShareFor(d, cityOverride);
-  if (!ps) return null;
-  const amt = ps.low === ps.high ? money2(ps.low) : `${money2(ps.low)} to ${money2(ps.high)}`;
-  return {
-    ...base, kind: "per_10_tag", city: ps.city,
-    line: `Each $10 on the tag rings up about ${amt} at the register in ${ps.city}, after ${Math.round(ps.pct)}% off and Illinois and local tax${ps.tier ? "" : " (a range: the product type isn't stated)"}`,
-    discount_percent: ps.pct, per_10_tag_low: ps.low, per_10_tag_high: ps.high, product_type_known: !!ps.tier,
-  };
+  // A percent deal posts no price, so no total (the deal's own discount fields still go out as they are).
+  return null;
 }
 
 /** One short out-the-door line for any deal card: the real total when the deal
