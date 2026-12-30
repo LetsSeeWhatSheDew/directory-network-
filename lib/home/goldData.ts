@@ -39,6 +39,8 @@ export type GoldDeal = {
   drive_thru?: boolean | null;
   /** Real total from the store's own menu for a percent deal (lib/menuDealTotals). */
   menu_otd?: { low: number; high: number; items: number; checkedAt: string };
+  /** The card's money label (lib/dealMoneyHome -> lib/scraper/dealMoney). */
+  money?: { kind: string; lines: string[] };
 };
 
 function notExpired<T extends { expires_at?: string | null }>(rows: T[]): T[] {
@@ -86,7 +88,7 @@ export type GoldHome = {
 export async function getGoldHome(enrich?: DealEnrich): Promise<GoldHome> {
   const [all, open, firstSeen] = await Promise.all([getAllActiveDeals(enrich), getOpenBySlug(), getNewDealTimes()]);
   const fresh = pickNew(all, firstSeen);
-  const pool = capPerStore(all, STORE_CAP.highlight).kept as GoldDeal[];
+  const pool = capPerStore(all.filter((d) => d.money?.kind !== "sold_out"), STORE_CAP.highlight).kept as GoldDeal[];
   const stores = new Set(all.map((d) => d.listing_slug || d.slug)).size;
   const byCategory: Record<string, number> = {};
   const byCity: Record<string, number> = {};

@@ -49,6 +49,8 @@ export type KitDeal = {
   source?: string | null;
   /** First seen in the last 24 hours (lib/newDeals.ts). */
   is_new?: boolean;
+  /** The card's money label from lib/dealMoneyHome (homepage); other pages fall back to ShelfLine. */
+  money?: { kind: string; lines: string[] };
 };
 
 export function Arrow() {
@@ -128,6 +130,26 @@ export function ShelfLine({ deal, className = "" }: { deal: KitDeal; className?:
   return <p className={`g-shelf ${className}`}>{p.qty > 1 ? `${p.qty} for ${amt(p.price)}` : `Shelf price · ${amt(p.price)}`} · before tax</p>;
 }
 
+/** The card's money lines from Claude 2's dealMoney, in its words (Dec 30, 2026): the main line, then a second
+ *  (SHELF PRICE under a PUFF PRICE). "Item prices vary" / "No single item price posted" sit quieter so a missing
+ *  number reads as intentional. A sold-out special shows nothing. Without `money`, the deal's own words (ShelfLine). */
+export function MoneyLines({ deal, className = "" }: { deal: KitDeal; className?: string }) {
+  const m = deal.money;
+  if (!m) return <ShelfLine deal={deal} className={className} />;
+  if (m.kind === "sold_out" || !m.lines.length) return null;
+  const quiet = m.kind === "varies" || m.kind === "none";
+  return (
+    <div className={`g-money ${quiet ? "g-money-quiet" : ""} ${className}`}>
+      {m.lines.map((l, i) => (
+        <p key={i} className={i === 0 ? "g-money-1" : "g-money-2"}>{l}</p>
+      ))}
+    </div>
+  );
+}
+
+/** True when the money lines already carry a Puff Price, so the card doesn't show a second one. */
+const hasPuff = (deal: KitDeal) => !!deal.money?.lines.some((l) => /PUFF PRICE/.test(l));
+
 /** A deal's Puff Price as a tag (lib/otd otdParts). Nothing when we'd have to guess. */
 export function OtdNote({ deal, className = "", tone = "cream" }: { deal: KitDeal; className?: string; tone?: "cream" | "forest" }) {
   const p = otdParts({ ...deal, deal_title: deal.deal_title || deal.title });
@@ -184,8 +206,8 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
             <CategoryArt category={cat} />
           </div>
           {a && <p className="g-product">{productOf(deal)}</p>}
-          <ShelfLine deal={deal} className="g-shelf-hero" />
-          <OtdNote deal={deal} className="g-otd-hero" />
+          <MoneyLines deal={deal} className="g-shelf-hero" />
+          {!hasPuff(deal) && <OtdNote deal={deal} className="g-otd-hero" />}
           <PuffCheck deal={deal} className="g-pcheck-hero" />
         </div>
         <div className="g-tear" aria-hidden="true" />
@@ -243,8 +265,8 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
         <CategoryArt category={artCategory(deal)} className="g-mini-art" />
       </div>
       <div className="g-mini-prod">{productOf(deal)}</div>
-      <ShelfLine deal={deal} className="g-shelf-mini" />
-      <OtdNote deal={deal} className="g-otd-mini" tone="forest" />
+      <MoneyLines deal={deal} className="g-shelf-mini" />
+      {!hasPuff(deal) && <OtdNote deal={deal} className="g-otd-mini" tone="forest" />}
       <div className="g-mini-store">
         <span>{br && <StoreMark />}{storeName(deal)}</span>
         <span>{ml || deal.city}</span>

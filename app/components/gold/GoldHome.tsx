@@ -54,7 +54,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
   const near = nearRecent && nearAll && nearRecent.scope === nearAll.scope ? nearRecent : nearAll;
   // No location: the hero is exactly today's Deal of the Day (same rules,
   // same tie rotation), so the two pages never name different "best" deals.
-  const dotd = near?.scope === "region" ? pickDealOfTheDay(data.all as LiveDeal[]) : null;
+  const dotd = near?.scope === "region" ? pickDealOfTheDay(data.all.filter((d) => d.money?.kind !== "sold_out") as LiveDeal[]) : null;
   const pick = dotd?.status === "ok" ? { deal: dotd.pick, miles: null, scope: "region" as const } : near;
   const hero = (pick?.deal as GoldDeal) || null;
   const host = hostOfDay();

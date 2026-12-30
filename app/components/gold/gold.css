@@ -626,6 +626,14 @@ a.g-line:hover { background: var(--g-cream); }
 .g-shelf { margin: 4px 0 0; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: inherit; opacity: .85; }
 .g-shelf-hero { grid-column: 1 / -1; justify-self: start; }
 .g-shelf-mini { margin: 0 0 4px; color: rgba(244,234,213,.85); opacity: 1; }
+/* Money lines from dealMoney (Dec 30): the main line bold, the second smaller; quiet kinds lighter. */
+.g-money { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.g-money p { margin: 0; }
+.g-money-1 { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.g-money-2 { margin-top: 2px !important; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; opacity: .75; }
+.g-money-quiet .g-money-1 { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .75; }
+.g-money.g-shelf-hero { grid-column: 1 / -1; justify-self: start; }
+.g-money.g-shelf-mini { margin: 0 0 4px; color: rgba(244,234,213,.9); }
 /* In a deal line the tag gets its own row under the name and the pill, so a
    narrow phone never cuts it off. */
 .g-otd-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
