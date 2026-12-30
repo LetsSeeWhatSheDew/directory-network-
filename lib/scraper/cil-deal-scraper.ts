@@ -1,5 +1,6 @@
 import { inferCategory } from "../inferCategory";
 import { PageReadRecorder, describeTotals, type PageReadSink } from "./pageReads";
+import { buildDetail, storeLineAt, storeLineFromParts, type DealDetail } from "./dealDetail";
 // lib/scraper/cil-deal-scraper.ts
 // Shared scraper core used by both the CLI script (scripts/scrape-cil-deals.ts)
 // and the Vercel cron route (app/api/cron/scrape-deals/route.ts).
@@ -219,6 +220,8 @@ export type ScrapedDeal = {
   discount_value: number | null;
   discount_unit: "percent" | "dollar" | "other";
   source_url: string;
+  /** The deal in the store's own words, with the facts it states (lib/scraper/dealDetail.ts). */
+  detail?: DealDetail;
 };
 
 export type ScraperSummary = {
@@ -267,8 +270,22 @@ function sleep(ms: number) {
 // item's number can no longer be glued to the next item's label (a flattened
 // page is how "THIRSTY THURSDAYS  Shop Now  SECRET MENU 30% OFF" became
 // "Thirsty Thursday — 30% off").
+/** Page text lines; a short label line is joined to the value line under it (see below). */
 function stripTagsKeepLines(html: string): string {
-  return html
+  return pageLineParts(html).map((p) => (p.label ? `${p.label} ${p.value}` : p.value)).join("\n");
+}
+
+/**
+ * The page's text lines, keeping which ones were joined. Card layouts put the
+ * label and the value in separate blocks ("Veterans" / "30% Off Every Day!",
+ * "Senior Discount (Age 62+):" / "10% Off…"). A short label line that states no
+ * offer of its own (no % or $) is joined with the value line that follows it,
+ * once. `label` keeps that line apart so the store's own wording for a deal
+ * (lib/scraper/dealDetail.ts) can tell a real label from a heading or the
+ * previous deal's fine print.
+ */
+export function pageLineParts(html: string): Array<{ label: string | null; value: string }> {
+  const lines = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")
@@ -281,24 +298,19 @@ function stripTagsKeepLines(html: string): string {
     .replace(/[ \t\f\r\v]+/g, " ")
     .replace(/ ?\n[\s]*/g, "\n")
     .trim()
-    .split("\n")
-    // Card layouts put the label and the value in separate blocks
-    // ("Veterans" / "30% Off Every Day!", "Senior Discount (Age 62+):" /
-    // "10% Off…"). Re-join a short label line that states no offer of its
-    // own (no % or $) with the value line that follows it — once.
-    .reduce<string[]>((acc, line) => {
-      const prev = acc[acc.length - 1];
-      if (prev !== undefined && /^[$\d]/.test(line) && prev.length <= 60 && !/[%$]/.test(prev) && !prev.endsWith("\u0000")) {
-        acc[acc.length - 1] = `${prev} ${line}\u0000`;
-      } else acc.push(line);
-      return acc;
-    }, [])
-    .map((l) => l.replace(/\u0000$/, ""))
-    .join("\n");
+    .split("\n");
+  const out: Array<{ label: string | null; value: string }> = [];
+  for (const line of lines) {
+    const prev = out[out.length - 1];
+    if (prev !== undefined && prev.label === null && /^[$\d]/.test(line) && prev.value.length <= 60 && !/[%$]/.test(prev.value)) {
+      out[out.length - 1] = { label: prev.value, value: line };
+    } else out.push({ label: null, value: line });
+  }
+  return out;
 }
 
-function extractJsonLdOffers(html: string): Array<{ title: string; value: number | null }> {
-  const out: Array<{ title: string; value: number | null }> = [];
+function extractJsonLdOffers(html: string): Array<{ title: string; value: number | null; description: string | null; url: string | null }> {
+  const out: Array<{ title: string; value: number | null; description: string | null; url: string | null }> = [];
   const blocks = html.match(/<script\s+[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
   for (const block of blocks) {
     const jsonText = block.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "");
@@ -313,7 +325,9 @@ function extractJsonLdOffers(html: string): Array<{ title: string; value: number
           const discount = o?.priceSpecification?.discount || o?.discount;
           if (name && typeof name === "string") {
             const pct = typeof discount === "string" ? Number(discount.replace(/[^0-9]/g, "")) : null;
-            out.push({ title: name.slice(0, 120), value: pct && Number.isFinite(pct) ? pct : null });
+            const description = typeof o?.description === "string" ? o.description : typeof item?.description === "string" && !o?.name ? item.description : null;
+            const url = typeof o?.url === "string" ? o.url : null;
+            out.push({ title: name.slice(0, 120), value: pct && Number.isFinite(pct) ? pct : null, description, url });
           }
         }
       }
@@ -343,6 +357,29 @@ export function normalizeTitle(t: string): string {
 // flower", "… Bob Hope flower", …). Three or more titles that differ only
 // in the product name collapse into one store-level deal:
 // "50% off 4+ Cresco flower (select strains)".
+/** Several store lines folded into one deal keep ALL the store's lines (and every price, date and condition in them). */
+function mergedDetail(deals: ScrapedDeal[]): { detail?: DealDetail } {
+  const ds = deals.map((d) => d.detail).filter((d): d is DealDetail => !!d);
+  if (!ds.length) return {};
+  const lines = [...new Set(ds.map((d) => d.store_text))];
+  const first = ds[0];
+  return {
+    detail: {
+      ...first,
+      store_text: lines.join(" · ").slice(0, 400),
+      stated_prices: ds.flatMap((d) => d.stated_prices),
+      // One end date only when every line that names one agrees.
+      ...(new Set(ds.map((d) => d.ends_on).filter(Boolean)).size === 1
+        ? { ends_text: ds.find((d) => d.ends_on)!.ends_text, ends_on: ds.find((d) => d.ends_on)!.ends_on }
+        : { ends_text: null, ends_on: null }),
+      days: [...new Set(ds.flatMap((d) => d.days))],
+      limits: [...new Set(ds.flatMap((d) => d.limits))],
+      sold_out: ds.every((d) => d.sold_out),
+      deal_url: ds.length === 1 ? first.deal_url : null,
+    },
+  };
+}
+
 export function collapseVariantDeals(deals: ScrapedDeal[]): ScrapedDeal[] {
   const re = /^(.*?\d{1,2}% off (?:\d\+ )?)([A-Z][\w&'.-]*)\s+(.+?)\s+(flower|vapes?|carts?|cartridges|edibles|gummies|pre-?rolls?|concentrates?)$/i;
   const groups = new Map<string, ScrapedDeal[]>();
@@ -363,12 +400,12 @@ export function collapseVariantDeals(deals: ScrapedDeal[]): ScrapedDeal[] {
     const top = tiers.reduce((a, b) => (Number(b.title.match(tier)![1]) > Number(a.title.match(tier)![1]) ? b : a));
     const max = Number(top.title.match(tier)![1]);
     out = rest.filter((d) => !tier.test(d.title));
-    out.push({ ...top, title: `Up to ${max}% off select products`, discount_value: max, discount_unit: "percent" });
+    out.push({ ...top, title: `Up to ${max}% off select products`, discount_value: max, discount_unit: "percent", ...mergedDetail(tiers) });
   } else out = [...rest];
   for (const [, g] of groups) {
     if (g.length >= 3) {
       const m = g[0].title.match(re)!;
-      out.push({ ...g[0], title: `${m[1]}${m[2]} ${m[4].toLowerCase()} (select strains)` });
+      out.push({ ...g[0], title: `${m[1]}${m[2]} ${m[4].toLowerCase()} (select strains)`, ...mergedDetail(g) });
     } else out.push(...g);
   }
   return out;
@@ -378,7 +415,7 @@ export function extractDealsFromHtml(html: string, sourceUrl: string, listingSlu
   const found: ScrapedDeal[] = [];
   const seen = new Set<string>();
 
-  const push = (d: { title: string; discount_value: number | null; discount_unit: "percent" | "dollar" | "other" }) => {
+  const push = (d: { title: string; discount_value: number | null; discount_unit: "percent" | "dollar" | "other" }, detail?: DealDetail) => {
     // Shop-card CTAs ("Shop Now ⭢ 2/$30 GOODY BAG…") bleed into titles on some
     // sites; everything from the CTA on belongs to the next card.
     d = { ...d, title: d.title.replace(/\s+(?:Shop|Order)\s+Now\b.*$/i, "").trim() };
@@ -391,18 +428,29 @@ export function extractDealsFromHtml(html: string, sourceUrl: string, listingSlu
       discount_value: d.discount_value,
       discount_unit: d.discount_unit,
       source_url: sourceUrl,
+      ...(detail ? { detail } : {}),
     });
   };
 
   for (const o of extractJsonLdOffers(html)) {
-    push({ title: o.title, discount_value: o.value, discount_unit: o.value !== null ? "percent" : "other" });
+    push(
+      { title: o.title, discount_value: o.value, discount_unit: o.value !== null ? "percent" : "other" },
+      buildDetail({ storeText: o.title, finePrint: o.description, method: "structured", pageUrl: sourceUrl, url: o.url, html })
+    );
   }
 
   const meta = extractMetaDescription(html);
-  const text = stripTagsKeepLines(html);
+  const parts = pageLineParts(html);
+  const text = parts.map((p) => (p.label ? `${p.label} ${p.value}` : p.value)).join("\n");
   const haystacks = [meta ? meta : "", text].filter(Boolean);
 
   for (const hay of haystacks) {
+    // The store's own line for a match (and the short lines under it).
+    const detailAt = (idx: number, method: DealDetail["method"]) => {
+      // On the page text, use the page's own lines (labels kept apart); lineOf is defined below, before any match runs.
+      const { line, finePrint } = hay === text ? storeLineFromParts(parts, lineOf(idx)) : storeLineAt(hay, idx);
+      return buildDetail({ storeText: line, finePrint, method, pageUrl: sourceUrl, html: hay === text ? html : undefined });
+    };
     // Audience discounts can be written group-first ("Veterans: 20% off")
     // or number-first ("10% off Veterans discount", "10% Off – Seniors").
     // When several sit on one line, the loose group-first patterns pair each
@@ -436,7 +484,7 @@ export function extractDealsFromHtml(html: string, sourceUrl: string, listingSlu
         const group = m[2].toLowerCase().startsWith("senior")
           ? "Senior"
           : `${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()}`;
-        push({ title: `${group} ${m[1]}% off`, discount_value: Number(m[1]), discount_unit: "percent" });
+        push({ title: `${group} ${m[1]}% off`, discount_value: Number(m[1]), discount_unit: "percent" }, detailAt(m.index!, "audience"));
       }
     }
     for (const { pattern, label } of DISCOUNT_PATTERNS) {
@@ -452,7 +500,7 @@ export function extractDealsFromHtml(html: string, sourceUrl: string, listingSlu
         if (/buy\s+(one|1|two|2|a)[,\s]+get\s+(one|1|a)|\bbogo\b|\bb1g1\b/i.test(prefix)) {
           continue;
         }
-        push(label(m as unknown as RegExpMatchArray));
+        push(label(m as unknown as RegExpMatchArray), detailAt(m.index, "pattern"));
       }
     }
   }
@@ -814,6 +862,72 @@ async function supaInsert(supabaseUrl: string, key: string, path: string, body: 
   if (!res.ok) throw new Error(`supaInsert failed ${res.status}: ${await res.text()}`);
 }
 
+export const DEAL_DETAILS_TABLE = "deal_details";
+export const DEAL_DETAILS_MIGRATION = "sql/migrations/2026-12-30-build2-store-details.sql";
+
+/**
+ * Upsert each scraped deal's details (the store's own words, prices, end date,
+ * conditions, link) keyed by the deal's row id. Ids are read back once, matched
+ * on store + normalized title + discount, the same key the dedupe uses.
+ * Never throws; a missing table is reported, not fatal.
+ */
+export async function saveDealDetails(
+  supabaseUrl: string,
+  serviceKey: string,
+  source: string,
+  deals: ScrapedDeal[]
+): Promise<{ saved: number; unmatched: number; skipped?: string }> {
+  const slugs = [...new Set(deals.map((d) => d.listing_slug))];
+  const H = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  let rows: Array<{ id: string; listing_slug: string; title: string; discount_value: number | null }>;
+  try {
+    const r = await fetch(
+      `${supabaseUrl}/rest/v1/deals?select=id,listing_slug,title,discount_value&is_active=eq.true&project_tag=eq.green&source=eq.${encodeURIComponent(source)}&listing_slug=in.(${slugs.map((s) => `"${s}"`).join(",")})&limit=5000`,
+      { headers: H, signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS) }
+    );
+    if (!r.ok) return { saved: 0, unmatched: deals.length, skipped: `deal ids not read (${r.status})` };
+    rows = await r.json();
+  } catch (e) {
+    return { saved: 0, unmatched: deals.length, skipped: `deal ids not read (${(e as Error).message.slice(0, 80)})` };
+  }
+  const key = (slug: string, title: string, v: number | null) => `${slug}|${normalizeTitle(title)}|${v ?? ""}`;
+  const idOf = new Map(rows.map((r) => [key(r.listing_slug, r.title, r.discount_value), r.id]));
+  const readAt = new Date().toISOString();
+  const out: Record<string, unknown>[] = [];
+  let unmatched = 0;
+  const seen = new Set<string>();
+  for (const d of deals) {
+    const id = idOf.get(key(d.listing_slug, d.title, d.discount_value));
+    if (!id || !d.detail) { unmatched += 1; continue; }
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const x = d.detail;
+    out.push({
+      deal_id: id, listing_slug: d.listing_slug, store_text: x.store_text, fine_print: x.fine_print,
+      stated_prices: x.stated_prices, ends_text: x.ends_text, ends_on: x.ends_on, days: x.days, limits: x.limits,
+      sold_out: x.sold_out, deal_url: x.deal_url, method: x.method, source_url: d.source_url, read_at: readAt,
+      project_tag: "green",
+    });
+  }
+  if (!out.length) return { saved: 0, unmatched };
+  try {
+    const r = await fetch(`${supabaseUrl}/rest/v1/${DEAL_DETAILS_TABLE}?on_conflict=deal_id`, {
+      method: "POST",
+      headers: { ...H, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify(out),
+      signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS),
+    });
+    if (r.ok) return { saved: out.length, unmatched };
+    const t = await r.text().catch(() => "");
+    if ((r.status === 404 || r.status === 400) && /PGRST205|42P01|could not find the table|does not exist/i.test(t)) {
+      return { saved: 0, unmatched, skipped: `table ${DEAL_DETAILS_TABLE} not found (${DEAL_DETAILS_MIGRATION} not applied yet)` };
+    }
+    return { saved: 0, unmatched, skipped: `write failed (${r.status}): ${t.slice(0, 120)}` };
+  } catch (e) {
+    return { saved: 0, unmatched, skipped: `write failed: ${(e as Error).message.slice(0, 80)}` };
+  }
+}
+
 export async function runCilScrape(cfg: RunConfig): Promise<ScraperSummary> {
   if (cfg.mode === "live" && cfg.apply && !cfg.serviceKey) {
     throw new Error("live+apply requires SUPABASE_SERVICE_ROLE_KEY");
@@ -1065,6 +1179,12 @@ export async function runCilScrape(cfg: RunConfig): Promise<ScraperSummary> {
         updated_at: new Date().toISOString(),
       });
       summary.deals_deduped.push({ slug: d.listing_slug, title: d.title });
+    }
+    // Each deal's details in the store's own words (needs the deal_details table).
+    const detailed = upsertPlan.map((u) => u.scraped).filter((d) => d.detail);
+    if (detailed.length) {
+      const saved = await saveDealDetails(cfg.supabaseUrl, cfg.serviceKey, SOURCE, detailed);
+      console.log(saved.skipped ? `deal details: not saved — ${saved.skipped}` : `deal details: ${saved.saved} saved${saved.unmatched ? ` · ${saved.unmatched} not matched to a deal row` : ""}`);
     }
   } else {
     for (const d of duplicates) summary.deals_deduped.push({ slug: d.listing_slug, title: d.title });
