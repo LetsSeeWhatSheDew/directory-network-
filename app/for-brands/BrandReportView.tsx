@@ -131,7 +131,7 @@ export default function BrandReportView({ r, totalStores, made, admin }: { r: Br
         <div className="br-stores">
           {r.listing.map((s) => (
             <section key={s.slug} className="br-store">
-              <h3>{s.store} <span className="br-dim">{inName(s.store, s.city) ? "" : `· ${s.city} `}· read {when(s.checkedAt)}</span></h3>
+              <h3>{s.menuUrl ? <a href={s.menuUrl} target="_blank" rel="nofollow noopener noreferrer">{s.store}</a> : s.store} <span className="br-dim">{inName(s.store, s.city) ? "" : `· ${s.city} `}· read {when(s.checkedAt)}</span></h3>
               <ul>
                 {s.items.map((i, n) => (
                   <li key={`${i.productId || i.product}-${n}`}>
@@ -153,7 +153,7 @@ export default function BrandReportView({ r, totalStores, made, admin }: { r: Br
           <li>Only eighths (3.5g), 1g carts and 100mg gummies. Other products aren&apos;t read yet.</li>
           <li>We can read {read} of the {totalStores} licensed stores&apos; menus in our area. Stores we can&apos;t read are left out, so &ldquo;not listed&rdquo; covers only the menus named above.</li>
           <li>Listed on an online menu means listed. It doesn&apos;t show stock on hand, sales or distribution.</li>
-          <li>Shelf prices are before tax, as the menu showed them; on sale means the menu showed a sale price.</li>
+          <li>Shelf prices are before tax, as the menu showed them; on sale means the menu showed a sale price. Each store&apos;s name under Store by store opens the menu page we read, so any price here can be checked; a menu can change after it was read.</li>
           <li>Same product means the same brand, product name and size as each menu lists them. We don&apos;t check the maker&apos;s SKU codes, a name spelled differently isn&apos;t matched, and the brand is as each store spells it.</li>
         </ul>
         <footer className="br-foot">PuffPrice · Independent. Nobody pays us to rank. · puffprice.com</footer>

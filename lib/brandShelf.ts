@@ -4,6 +4,7 @@
 // caps a response at 1,000 rows). Responses are cached 15 minutes. Only live
 // PuffPrice stores count (master_listings, project_tag=green).
 import { REF_DEF, MENU_FRESH_HOURS } from "./menuPrices";
+import { orderHref } from "./orderLink";
 import { signStoreLink, storeLinkQuery } from "./storeLink";
 import type { ShelfRow, ShelfStore, ShelfRef } from "./brandReport";
 
@@ -22,6 +23,7 @@ type Item = {
   canonical_brand_id: string | null;
   slug: string | null;
   ref: string | null;
+  src?: string | null;
 };
 
 export type Shelf = { rows: ShelfRow[]; stores: ShelfStore[] };
@@ -44,7 +46,7 @@ export async function getShelf(): Promise<Shelf> {
         try {
           const r = await fetch(
             `${SUPABASE_URL}/rest/v1/menu_items?select=raw_name,raw_brand,raw_price,is_on_sale,price_pretax,canonical_product_id,canonical_brand_id,` +
-              `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref` +
+              `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url` +
               `&dispensary_id=eq.${disp}&snapshot_id=eq.${snap.id}&price_pretax=not.is.null&limit=1000`,
             { headers: H, ...CACHE }
           );
@@ -71,7 +73,9 @@ export async function getShelf(): Promise<Shelf> {
         const l = i.slug ? live.get(i.slug) : undefined;
         const ref = i.ref as ShelfRef | null;
         if (!l || !ref || !REF_DEF[ref]) continue;
-        if (!stores.has(l.slug)) stores.set(l.slug, { slug: l.slug, store: l.name!, city: l.city!, checkedAt: p.at });
+        if (!stores.has(l.slug)) stores.set(l.slug, { slug: l.slug, store: l.name!, city: l.city!, checkedAt: p.at, menuUrl: null });
+        const st = stores.get(l.slug)!;
+        if (!st.menuUrl && i.src) st.menuUrl = orderHref({ ref, sourceUrl: i.src });
         const pretax = Number(i.price_pretax);
         const regular = Number(i.raw_price ?? pretax);
         const [lo, hi] = REF_DEF[ref].band;

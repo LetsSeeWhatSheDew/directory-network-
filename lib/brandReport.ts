@@ -13,7 +13,7 @@ export type ShelfRef = "eighth" | "cart_1g" | "gummies_100mg";
 export const SHELF_REFS: ShelfRef[] = ["eighth", "cart_1g", "gummies_100mg"];
 export const SHELF_LABEL: Record<ShelfRef, string> = { eighth: "Eighths (3.5g)", cart_1g: "1g carts", gummies_100mg: "100mg gummies" };
 
-export type ShelfStore = { slug: string; store: string; city: string; checkedAt: string };
+export type ShelfStore = { slug: string; store: string; city: string; checkedAt: string; /** The store's own menu page we read. */ menuUrl?: string | null };
 
 export type ShelfRow = {
   slug: string;

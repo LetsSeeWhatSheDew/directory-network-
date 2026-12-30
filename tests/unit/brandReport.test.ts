@@ -40,6 +40,13 @@ test("report: who lists it, who doesn't, and the same-product spread", () => {
   assert.equal(r.readTo, "2026-12-29T13:00:00Z");
 });
 
+test("report: each store keeps its own menu link, so a brand can check any price", () => {
+  const linked = stores.map((s) => (s.slug === "a" ? { ...s, menuUrl: "https://storea.example/menu" } : s));
+  const r = buildBrandReport(rows, linked, "flora")!;
+  assert.equal(r.listing.find((s) => s.slug === "a")?.menuUrl, "https://storea.example/menu");
+  assert.equal(r.listing.find((s) => s.slug === "b")?.menuUrl, undefined);
+});
+
 test("report: a brand no menu lists is null", () => {
   assert.equal(buildBrandReport(rows, stores, "nobody"), null);
   assert.equal(buildBrandReport(rows, stores, "unknown"), null);
