@@ -55,6 +55,10 @@ menus near you list one for less today, names the cheapest store (link to its pa
 The typed price stays on the phone; each use counts as a Puff Price check (`puff_check`, from
 `good_price_<size>`), so it shows in the /admin weekly number.
 Linked from the Puff Price hub (4th way), the menu, and the tax calculator page.
+The total wears the Puff Price tag. Carts get the 25% tax with no "over 35%?" box (Matthew: "35%+/- is a HUGE leap"); a cart
+labeled 35% or under is sent to the shelf-price calculator.
+**First live try (Dec 29, 11:15 PM, real prices):** a $35 eighth in Peoria = $44.27; 5 of the 5 store menus we read near Peoria
+list one for less, cheapest $22.77 at Aroma Hill Peoria, middle $28.45. A $9 pack of 100mg gummies: 4 of 5 list it for less.
 
 **Watch:** Puff Price checks this week vs last on /admin. Note the hub card and menu link went live the same night,
 so a rise mixes the two.
