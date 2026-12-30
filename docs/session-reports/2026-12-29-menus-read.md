@@ -151,3 +151,53 @@ each run logs one line ("page copies: not kept this run — ... not applied yet"
 
 Next (not built): pull the store's own deal wording, stated prices, products and sizes, and every menu
 product out of these copies into proper tables; then the cards and the store report show them (Claude 1).
+
+## Dec 30, part 4: build 2 (the store's own words, every product, real cost)
+
+Matthew, Dec 30: "...we need to use THEIR information/products/details....", "Do not drop the ball on this".
+The Dec 30 audit of all 368 live deals against the stores' own pages (read-only): 295 same words, 51 lost
+detail, 7 listed but sold out, 3 not on the page, 12 can't check (age gates that accept cookies/Terms).
+
+**Deals in the store's own words** (`lib/scraper/dealDetail.ts`, simple-site reader):
+- Each deal now carries the store's own line, verbatim; the short lines under it (fine print); every
+  dollar amount in that line, with "was/now" only when the store says so; the end date only when the store
+  writes one exactly ("until Jan 3", "1 day left"); the days; conditions ("Limit 2", "Excludes..."); sold
+  out; and the link, only an `<a>` whose own text is the deal. Patterns still find deals and keep the title
+  (it is the matching key, so no deal is retired and re-made); they never write the store's words.
+- Saved to `deal_details` (one row per live deal id). Folded variants keep every store line.
+
+**Every product on the menu, every size** (`lib/scraper/storeProducts.ts`, browser reader):
+- One shape for all 7 menu types: brand, category, strain, size (grams/mg/pack from the menu's own words),
+  THC/CBD as the menu writes it, regular/sale/medical price, the special's own name, stock, link, image,
+  description, and the record's other small fields (the full answer is in the page copies).
+- Phase A (no extra calls): every product and size in the answers the reader already gets.
+- Phase B, "the rest of the menu": the other categories, only with time the run can spare
+  (`fullMenuAllowance` in menuClock.ts: the stores still to read keep their average time; what's left is
+  shared, up to 60 s a store). Saves run in a background queue so the next store never waits.
+- Saved to `store_products` (one row per store + product + size; first/last seen) and
+  `store_product_changes` (a row only when price or stock changes). Not in `menu_items`, so /cheapest, the
+  price board and the 315k-row view are untouched.
+
+Local check, no database, nothing saved (tmp/diag-products.ts, Dec 30 ~11:20 AM CT), the whole menu each:
+NOXX 1,015 product-sizes (9 categories, 10 pages, 20 s extra) · Aroma Hill 733 (9 of 9 categories, 1 s) ·
+Cookies Peoria Heights 536 (whole menu, 1 s) · SHARE 840 (8 categories, 9 s) · Cloud 9 East Peoria 1,204
+(5 s) · nuEra East Peoria 1,557 (8 kinds, 4 s) · Trinity on Glen 360 (9 categories, 42 s). High Haven
+failed before the rest-of-menu step (its own reference read: "found an Algolia key in the page config but
+no menu-products index name") — an existing reader problem, not build 2's; UNVERIFIED whether GitHub runs
+see the same.
+
+**Real cost** (`lib/scraper/dealCost.ts`, for Claude 1 to show): `dealCostFromMenu` gives an out-the-door
+number only when the store's own menu lists exactly one in-stock item under the deal's own special name, or
+the deal's own words name exactly one menu item and its price; never a percent worked out by us, never a
+bundle, never when the tax rate isn't certain. On the Dec 30 menus: NOXX "50% off Dr. Greenthumb 3.5g
+Flower" = Dr. Greenthumb's Pre-pack - LFG 1/8oz, $24.50, $30.86 out the door; Cookies Peoria Heights "40% off
+Pumpkin Bites" = Bubby's Baked Pumpkin Bread Bites (5pk) 100mg, $15, $20.84 — the same items the audit found
+by hand.
+
+Needs `sql/migrations/2026-12-30-build2-store-details.sql` (written, NOT applied, Matthew's step): three new
+tables, nothing existing changed. Until then each run logs "deal details: not saved — ..." / "store products:
+not saved — ..." and works as before. Size on the free plan: about 20-25k product rows (estimate from the
+local check, ~2-3 KB each), plus change rows. Check the database size after the first runs.
+
+Checks: unit 430 (427 pass, 0 fail, 3 skipped), lint ok (2 pre-existing), tsc 0, build:fixtures 0,
+Playwright 470 passed / 6 skipped, older reader tests 36/36. Not proven on a real GitHub run yet.

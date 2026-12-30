@@ -61,7 +61,8 @@ import {
   type StoreMenuResult, type MenuOrderState,
 } from "../lib/scraper/menuCapture";
 import { REF_UNITS, REF_DEF } from "../lib/menuPrices";
-import { menuStopAt, fmtMinSec } from "../lib/scraper/menuClock";
+import { menuStopAt, fmtMinSec, fullMenuAllowance } from "../lib/scraper/menuClock";
+import { saveStoreProducts } from "../lib/scraper/storeProducts";
 import { PageReadRecorder, describeTotals, type PageReadKind } from "../lib/scraper/pageReads";
 import {
   tidyPromoName, notACannabisDeal, namesPastDate, DEAL_SIGNAL, offerCatalog,
@@ -107,6 +108,8 @@ const MENU_DEADLINE_MS = budget("MENU_DEADLINE_MS", 11 * 60_000);
 // be saving EVERYTHING"). --apply only; dry runs keep nothing.
 const pageReads = new PageReadRecorder(APPLY && SERVICE_KEY ? { supabaseUrl: SB, serviceKey: SERVICE_KEY } : null, "rendered");
 const MENUS_ONLY = process.argv.includes("--menus-only");
+// How long the end of the menu phase waits for background product saves.
+const PRODUCT_SAVE_WAIT_MS = 90_000;
 const NO_MENUS = process.argv.includes("--no-menus");
 const TRIGGER = "manual" as const;
 
@@ -475,12 +478,17 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
   console.log(`\nmenu prices: ${slugs.length} stores ${APPLY ? "(APPLY)" : "(dry run)"} · order (least recently attempted first): ${slugs.join(", ")}`);
   console.log(`menu clock: phase started at ${fmtMinSec(phaseStart - start)} · new stores start until ${fmtMinSec(clock.stopAt - start)} (${fmtMinSec(clock.stopAt - phaseStart)} for menus; set by the ${clock.limit === "window" ? `${fmtMinSec(MENU_DEADLINE_MS)} menu window` : `${fmtMinSec(HARD_DEADLINE_MS)} hard deadline`})`);
   const results: StoreMenuResult[] = [];
-  for (const slug of slugs) {
+  const refMs: number[] = []; // each store's reference-read time this run (for the rest-of-menu share)
+  const productTotals = { stores: 0, products: 0, saved: 0, added: 0, changed: 0, skipped: [] as string[] };
+  let productSaves: Promise<void> = Promise.resolve();
+  for (const [index, slug] of slugs.entries()) {
     const listing = bySlug.get(slug);
     if (!listing) { console.log(`  ? ${slug}: not an active green listing — skipped`); continue; }
     if (Date.now() > clock.stopAt) { console.log(`  ~ ${slug}: menu_deadline_reached (${clock.limit}) — skipped this run (goes first next run)`); continue; }
     let page: Page | null = null;
     let r: StoreMenuResult;
+    const storeStart = Date.now();
+    const fullMenuMs = fullMenuAllowance({ now: storeStart, stopAt: clock.stopAt, storesAfter: slugs.length - index - 1, refMsSoFar: refMs });
     try {
       const pageCtx = MENU_SOURCES[slug].platform === "jane" ? await getJaneCtx() : ctx;
       page = await withTimeout(pageCtx.newPage(), ACTION_TIMEOUT_MS, "newPage");
@@ -490,7 +498,7 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
       r = await withTimeout(
         captureStoreMenu({
           page, slug, source: MENU_SOURCES[slug], budgetMs: STORE_BUDGET_MS - 5000, navTimeoutMs: NAV_TIMEOUT_MS,
-          passAgeGate, isAllowed: isAllowedByRobots,
+          passAgeGate, isAllowed: isAllowedByRobots, fullMenuMs,
         }),
         STORE_BUDGET_MS,
         `menu ${slug}`
@@ -505,9 +513,12 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
     }
     // Upload this store's copies in the background while the next store reads.
     void pageReads.flush({ waitMs: 3000 });
+    refMs.push(Math.max(0, Date.now() - storeStart - (r.restMs || 0)));
     results.push(r);
     markMenuAttempted(orderState, slug);
     printMenuResult(r, listing.city);
+    const cats = new Set((r.products || []).map((p) => p.category).filter(Boolean));
+    console.log(`      products: ${r.products?.length ?? 0} product-sizes in ${cats.size} categor${cats.size === 1 ? "y" : "ies"} · rest of the menu (${fmtMinSec(fullMenuMs)} allowed): ${r.productsNote ?? "—"}`);
     if (APPLY && SERVICE_KEY) {
       try {
         const w = await persistStoreMenu({ supabaseUrl: SB, serviceKey: SERVICE_KEY }, listing, MENU_SOURCES[slug], r);
@@ -515,13 +526,41 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
       } catch (e) {
         console.log(`    ! write failed: ${(e as Error).message.slice(0, 200)}`);
       }
+      if (r.products?.length) {
+        // Saved in the background, one store at a time, so the next store's menu read never waits on it.
+        const products = r.products;
+        const platform = r.platform;
+        const key = SERVICE_KEY;
+        productSaves = productSaves.then(async () => {
+          const sp = await saveStoreProducts({ supabaseUrl: SB, serviceKey: key }, slug, platform, products);
+          productTotals.stores++;
+          productTotals.products += products.length;
+          productTotals.saved += sp.saved;
+          productTotals.added += sp.added;
+          productTotals.changed += sp.changed;
+          if (sp.skipped) productTotals.skipped.push(sp.skipped);
+          console.log(sp.skipped ? `    ${slug} store products: not saved — ${sp.skipped}` : `    ${slug} store products: ${sp.saved} saved · ${sp.added} new · ${sp.changed} price/stock changes`);
+        });
+      }
     }
   }
   if (!SLUG) for (const [slug, why] of Object.entries(MENU_NOT_COVERED)) console.log(`  - ${slug}: no menu reader · ${why}`);
   const ok = results.filter((r) => r.items.length).length;
   console.log(`menu prices: ${ok}/${results.length} stores with prices · ${results.reduce((a, r) => a + r.items.length, 0)} items kept · ${results.reduce((a, r) => a + r.dropped.length, 0)} dropped`);
+  // Let the background product saves finish (bounded: the run must still end on time).
+  let savesDone = true;
+  if (APPLY) {
+    // Never into the last 2 minutes before the hard deadline (the run still has to log and close).
+    const waitMs = Math.max(5000, Math.min(PRODUCT_SAVE_WAIT_MS, start + HARD_DEADLINE_MS - Date.now() - 120_000));
+    savesDone = await Promise.race([productSaves.then(() => true), new Promise<boolean>((res) => setTimeout(() => res(false), waitMs))]);
+    if (!savesDone) productTotals.skipped.push(`still saving after ${fmtMinSec(waitMs)} — the rest wait for the next run`);
+  }
+  const allProducts = results.reduce((a, r) => a + (r.products?.length ?? 0), 0);
+  console.log(`store products: ${allProducts} product-sizes read at ${results.filter((r) => r.products?.length).length} stores${APPLY ? ` · ${productTotals.saved} saved, ${productTotals.added} new, ${productTotals.changed} changed${productTotals.skipped.length ? ` · not saved at ${productTotals.skipped.length} store(s): ${[...new Set(productTotals.skipped)].join("; ").slice(0, 200)}` : ""}` : " (dry run: nothing saved)"}`);
   mkdirSync("scrape-output", { recursive: true });
-  writeFileSync(`scrape-output/menu-prices-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(results, null, 2));
+  // The product lists are in store_products (and the page copies); the file keeps their count.
+  const slim = results.map(({ products, ...rest }) => ({ ...rest, productCount: products?.length ?? 0 }));
+  writeFileSync(`scrape-output/menu-prices-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(slim, null, 2));
 }
 
 function printMenuResult(r: StoreMenuResult, city: string) {
