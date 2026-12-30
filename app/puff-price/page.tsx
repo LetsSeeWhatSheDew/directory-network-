@@ -26,6 +26,7 @@ export const metadata: Metadata = {
 };
 
 const MORE: { id: string; label: string; href: string }[] = [
+  { id: "onestop", label: "One stop for your whole list", href: "/one-stop" },
   { id: "budget", label: "Shop by budget", href: "/budget#bb-h" },
   { id: "compare", label: "Compare every store", href: "/cheapest" },
   { id: "shelf", label: "Any product's tax (pre-rolls, concentrates, drinks)", href: "/illinois-cannabis-tax-calculator" },

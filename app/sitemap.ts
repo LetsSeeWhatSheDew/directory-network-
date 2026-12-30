@@ -119,6 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${brand.url}/price-check`, lastModified: new Date(PRICE_CHECKS[0].readTo), changeFrequency: "monthly", priority: 0.8 },
     ...PRICE_CHECKS.map((m) => ({ url: `${brand.url}/price-check/${m.month}`, lastModified: new Date(m.readTo), changeFrequency: "yearly" as const, priority: 0.7 })),
     { url: `${brand.url}/puff-price`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
+    { url: `${brand.url}/one-stop`, lastModified: new Date(), changeFrequency: "daily", priority: 0.85 },
     { url: `${brand.url}/good-price`, lastModified: new Date(), changeFrequency: "daily", priority: 0.85 },
     { url: `${brand.url}/out-the-door`, lastModified: new Date(), changeFrequency: "daily", priority: 0.85 },
     { url: `${brand.url}/illinois-cannabis-tax-calculator`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.85 },

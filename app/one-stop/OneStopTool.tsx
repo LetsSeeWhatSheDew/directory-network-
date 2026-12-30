@@ -1,0 +1,134 @@
+"use client";
+
+// "One stop" (Dec 29, 2026, Matthew: "Build it now"). Pick what you want; the one
+// store near you with the lowest Puff Price for the whole list, then directions.
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ONE_STOP_SIZES, rankOneStop, directionsTo, type OneStopTown } from "../../lib/oneStop";
+import type { RefUnit } from "../../lib/goodPrice";
+import { savedTownIn } from "../../lib/savedTown";
+import { track } from "../../lib/track";
+import { OtdTag } from "../components/gold/PuffTag";
+
+const money = (n: number) => `$${n.toFixed(2)}`;
+
+const CSS = `
+.ost{border:1px solid rgba(16,32,26,.14);border-radius:20px;background:#FFFAF0;padding:18px;display:flex;flex-direction:column;gap:14px}
+.ost-k{font-size:.85rem;font-weight:700;color:#10291C;margin:0 0 6px}
+.ost-sizes{display:flex;flex-wrap:wrap;gap:8px}
+.ost-size{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(16,32,26,.25);background:#fff;font:inherit;font-weight:700;color:#10291C;cursor:pointer}
+.ost-size[aria-pressed=true]{background:#10291C;color:#F6DC8F;border-color:#10291C}
+.ost label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:700;color:#10291C;max-width:14rem}
+.ost select{min-height:46px;border:1.5px solid rgba(16,32,26,.25);border-radius:12px;padding:0 12px;font:inherit;font-size:1.05rem;background:#fff;color:#10291C}
+.ost-win{border-top:1px solid var(--pp-border);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.ost-eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#1F4A33}
+.ost-store{font-size:1.35rem;font-weight:800;color:#10291C}
+.ost-store a{color:inherit}
+.ost-lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ost-lines li{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;border-bottom:1px dashed rgba(16,32,26,.18);padding-bottom:4px;font-variant-numeric:tabular-nums}
+.ost-lines small{color:var(--pp-muted)}
+.ost-go{align-self:flex-start}
+.ost-rest{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ost-rest li{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;font-variant-numeric:tabular-nums}
+.ost-small{font-size:.84rem;color:var(--pp-muted);line-height:1.5;margin:0}
+`;
+
+export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
+  const [picks, setPicks] = useState<RefUnit[]>(["eighth"]);
+  const [slug, setSlug] = useState<string>(towns[0]?.slug || "peoria");
+  const touched = useRef(false);
+
+  useEffect(() => {
+    const name = savedTownIn(towns.map((t) => t.name));
+    const hit = name ? towns.find((t) => t.name === name) : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the saved town
+    if (hit) setSlug(hit.slug);
+  }, [towns]);
+
+  const town = towns.find((t) => t.slug === slug) || towns[0];
+  const order = useMemo(() => ONE_STOP_SIZES.map((s) => s.ref).filter((r) => picks.includes(r)), [picks]);
+  const { rows, missing } = useMemo(() => (town ? rankOneStop(town.stores, order) : { rows: [], missing: 0 }), [town, order]);
+  const orderKey = order.join("-");
+  const townName = town?.name ?? null;
+
+  const toggle = (r: RefUnit) => {
+    touched.current = true;
+    setPicks((p) => (p.includes(r) ? p.filter((x) => x !== r) : [...p, r]));
+  };
+  useEffect(() => {
+    if (touched.current && orderKey) track("puff_check", { city: townName, meta: { from: `one_stop_${orderKey}` } });
+  }, [orderKey, townName]);
+
+  if (!town) return <p className="gp-note">No store menus were read in the last 36 hours, so there&apos;s nothing to compare yet.</p>;
+  const where = `near ${town.name}`;
+  const win = rows[0];
+  const listWords = order.map((r) => ONE_STOP_SIZES.find((s) => s.ref === r)!.word).join(" + ");
+
+  return (
+    <div className="ost">
+      <style>{CSS}</style>
+      <div>
+        <p className="ost-k" id="ost-what">What do you want?</p>
+        <div className="ost-sizes" role="group" aria-labelledby="ost-what">
+          {ONE_STOP_SIZES.map((s) => (
+            <button key={s.ref} type="button" className="ost-size" aria-pressed={picks.includes(s.ref)} onClick={() => toggle(s.ref)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label>
+        Your town
+        <select value={town.slug} onChange={(e) => setSlug(e.target.value)}>
+          {towns.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
+        </select>
+      </label>
+
+      <div className="ost-win" aria-live="polite">
+        {!order.length ? (
+          <p className="ost-small">Pick at least one thing above.</p>
+        ) : !win ? (
+          <p className="ost-small">No store menu we read {where} lists all of that today ({listWords}). Try fewer things.</p>
+        ) : (
+          <>
+            <div className="ost-eyebrow">Your one stop {where}</div>
+            <div className="ost-store">
+              <Link href={`/dispensary/${win.store.slug}`}>{win.store.name}</Link>
+              {win.store.city !== town.name ? <small> · {win.store.city}</small> : null}
+            </div>
+            <div><OtdTag value={money(win.total)} note={order.length > 1 ? "for the whole list, tax in" : "tax in"} size="md" /></div>
+            <ul className="ost-lines">
+              {win.lines.map((l) => (
+                <li key={l.ref}>
+                  <span>{ONE_STOP_SIZES.find((s) => s.ref === l.ref)!.label} <small>{l.item.product}</small></span>
+                  <b>{money(l.item.otd)}</b>
+                </li>
+              ))}
+            </ul>
+            <a className="g-btn ost-go" href={directionsTo(win.store)} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={win.store.slug} data-track-from="one_stop">
+              Take me there →
+            </a>
+            {rows.length > 1 && (
+              <>
+                <div className="ost-eyebrow">Same list at other stores {where}</div>
+                <ul className="ost-rest">
+                  {rows.slice(1, 4).map((r) => (
+                    <li key={r.store.slug}>
+                      <Link href={`/dispensary/${r.store.slug}`}>{r.store.name}</Link>
+                      <span>{money(r.total)} <small>+{money(r.total - win.total)}</small></span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className="ost-small">
+              Each store&apos;s cheapest {listWords}, any brand, from its own online menu (read in the last 36 hours), with that store&apos;s town tax.
+              {missing > 0 ? ` ${missing} store${missing === 1 ? "" : "s"} ${where} ${missing === 1 ? "doesn't" : "don't"} list everything you picked, so ${missing === 1 ? "it isn't" : "they aren't"} counted.` : ""}
+              {" "}Stores whose sites block automated reading aren&apos;t included. The counter always has the final word.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
