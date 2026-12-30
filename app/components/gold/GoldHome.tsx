@@ -179,7 +179,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
               <Link key={c.slug} className="g-cat" href={`/deals/${c.slug}`}>
                 <CategoryArt category={c.slug} className="g-cat-art" />
                 <b>{c.label}</b>
-                <span>{data.byCategory[c.slug] ? `${data.byCategory[c.slug]} in Central IL` : "See today's deals"}</span>
+                <span>{data.byCategory[c.slug] ? `${data.byCategory[c.slug]} deal${data.byCategory[c.slug] === 1 ? "" : "s"}` : "See today's deals"}</span>
               </Link>
             ))}
           </div>

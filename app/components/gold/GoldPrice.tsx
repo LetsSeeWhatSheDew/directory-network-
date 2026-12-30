@@ -113,8 +113,10 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
           <p className="g-note">No store near {hero.city} had a fresh menu price for this size today. We don&rsquo;t guess.</p>
         )}
         <p className="g-note">
-          {REF_DEF[hero.unit].label}, any brand, lowest price per store, tax included. Read off each store&rsquo;s own menu
-          {hero.board.newest ? `, newest ${checkedLabel(hero.board.newest)}` : ""}: the {hero.board.stores} store{hero.board.stores === 1 ? "" : "s"}{hero.region ? "" : ` near ${hero.city}`} whose menus we can read today. Stores whose sites block automated reading aren&rsquo;t in this list. The counter always has the final word.
+          {/* Dec 30 (Claude 1's page walk): same facts, a third the words. */}
+          Lowest {REF_DEF[hero.unit].label.charAt(0).toLowerCase() + REF_DEF[hero.unit].label.slice(1)} at each store, any brand, tax in.{" "}
+          {hero.board.stores} store menu{hero.board.stores === 1 ? "" : "s"}{hero.region ? "" : ` near ${hero.city}`}{hero.board.newest ? `, newest read ${checkedLabel(hero.board.newest)}` : ""}.
+          {" "}Stores that block reading aren&rsquo;t listed. The counter always has the final word.
         </p>
         <p className="g-note">
           Know the brand you want?{" "}

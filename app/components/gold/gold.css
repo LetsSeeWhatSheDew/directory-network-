@@ -801,7 +801,7 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-pp-amt { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(217,172,79,.5); color: var(--g-cream); font-weight: 700; font-size: 14px; text-decoration: none; font-variant-numeric: tabular-nums; }
 .g-pp-amt.on { background: var(--g-cream); color: var(--g-ink); border-color: var(--g-cream); }
 .g-pp-amt:hover { border-color: var(--g-gold-hi); }
-.g-pp-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--g-gold-hi); color: var(--g-ink); font-weight: 800; font-size: 15px; text-decoration: none; }
+.g-pp-go { text-wrap: balance; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--g-gold-hi); color: var(--g-ink); font-weight: 800; font-size: 15px; text-decoration: none; }
 .g-pp-go:hover { filter: brightness(1.05); }
 .g-pp-more { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13.5px; }
 .g-pp-more a { color: rgba(244,234,213,.85); text-decoration: underline; text-decoration-color: rgba(217,172,79,.6); text-underline-offset: 3px; }
