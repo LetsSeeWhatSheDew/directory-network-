@@ -14,6 +14,7 @@ const MENU: [string, string][] = [
   ["Open late", "/open-late"],
   ["Free alerts", "/alerts"],
   ["Check a shelf price", "/illinois-cannabis-tax-calculator"],
+  ["Is this a good price?", "/good-price"],
   ["Law updates", "/law-updates"],
   ["How we rank", "/how-we-rank"],
 ];

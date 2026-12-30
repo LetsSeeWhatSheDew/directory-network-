@@ -148,6 +148,11 @@ export default function TaxCalculatorPage() {
         <Calculator defaultCitySlug="peoria" />
 
         <div className="article-link">
+          <span>Got the total? See if it&apos;s a good price.</span>
+          <Link href="/good-price">Compare it with every store near you today →</Link>
+        </div>
+
+        <div className="article-link">
           <span>Want to know <em>why</em> cannabis is taxed this way in Illinois?</span>
           <Link href="/illinois-cannabis-tax">Read the explainer →</Link>
         </div>

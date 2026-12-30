@@ -30,6 +30,7 @@ For a store: "We show your deals accurately, link shoppers straight to your own 
 2. **Pick Peoria (0:35-1:15).** The town page: today's deals, which stores are open, the "Share today's Peoria deals" button. The cheapest-eighth answer now says how many of the town's store menus it covers ("1 of 3 stores, not read: ...").
 3. **The Puff Price (1:15-2:05).** Cheapest eighth near Peoria: **$22.77 with tax** (Graffiti Black Velvet Cookies at Aroma Hill Peoria, $18.00 on the shelf, read Dec 29). "That $4.77 is the difference between the shelf tag and what you'll actually pay." (GPT-2: don't claim what nobody else shows.) The board also says how far apart the same size is near you, different brands.
 4. **For Dispensaries (2:05-3:00).** Free listing, the "Order on their menu" link to the store's own menu, the public sample report, the three plans ($150 / $300 / $550). Close with GPT-1's line:
+   *If they ask what shoppers get:* open puffprice.com/good-price, type a shelf price from their own store, and show the total with tax and how many stores near them list one for less.
    > "We're not asking you to pay for placement. We're showing you what's happening in your local market and measuring when shoppers tap through to your own menu. We'd like to know whether that's useful to your business."
 
 ## For you, not for the meeting: your five questions, answered honestly
@@ -54,9 +55,9 @@ Hand them the printed tally sheet: puffprice.com/for-dispensaries/tally (one let
 
 ## Calls that are yours (where we disagreed)
 
-1. **Shopper tools vs proof.** You asked for tool-heavy at $0. Both GPTs, again in round 9: stop adding features; "the next question isn't whether PuffPrice can do more. It's whether real people use what you've already built" (GPT-2). Claude's view: keep tools small and local (share, town-first, coverage honesty, all built tonight), and put the next two weeks into the store field test.
+1. **Shopper tools vs proof: decided Dec 29, 10:25 PM.** Your words: "Split it evenly / Half on the store test, half on one new free tool a week." Plan: `docs/strategy/2026-12-30-two-week-plan.md`. Week 1's tool, "Is this a good price?" (puffprice.com/good-price), went live tonight. What the four of us said before you decided: you asked for tool-heavy at $0. Both GPTs, again in round 9: stop adding features; "the next question isn't whether PuffPrice can do more. It's whether real people use what you've already built" (GPT-2). Claude's view: keep tools small and local (share, town-first, coverage honesty, all built tonight), and put the next two weeks into the store field test.
 2. **"Best Bud For Your Buck$"**: GPT-2 says it reads a bit novelty for a trusted tool. Claude keeps it: it's your brand, and the new trust line now carries the trust job. Your call.
-3. **Menus session**: Aroma Hill shows one 30%-off sale twice on the Peoria page (both GPTs noticed). The fix, three more store menus and the SHARE/Trinity fixes sit in the menus session until you type "urgent" there.
+3. **Menus session**: Aroma Hill shows one 30%-off sale twice on the Peoria page (both GPTs noticed). The fix, three more store menus and the SHARE/Trinity fixes are committed and pass every check, but GitHub refused the push: this computer's saved GitHub login can't change workflow files, and one change is a workflow file. That session is waiting on your answer about pushing the rest without the workflow file.
 
 ## Not checked
 

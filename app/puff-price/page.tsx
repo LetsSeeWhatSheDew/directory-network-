@@ -1,5 +1,5 @@
 // /puff-price: the Puff Price hub (Dec 29, 2026; Matthew: "All five today").
-// Three ways to find your number, all tools that already exist:
+// Four ways to find your number (the 4th, /good-price, added Dec 29, 2026):
 //   shop by budget (/budget), check a shelf price (the tax calculator),
 //   compare Puff Prices (/cheapest). Plus today's lowest Puff Price for each
 //   size from the stores' own menus, so the page shows real numbers, not a pitch.
@@ -25,6 +25,7 @@ const WAYS: { n: string; id: string; h: string; ask: string; body: string; href:
   { n: "1", id: "budget", h: "Shop by budget", ask: "I've got $40. What can I get?", body: "Every eighth, 1g cart and 100mg gummy we read on the stores' own menus, plus deals that post a price, that fit your number with tax in. Cheapest first.", href: "/budget#bb-h", cta: "Shop by budget" },
   { n: "2", id: "shelf", h: "Check a shelf price", ask: "The tag says $25. What will I pay?", body: "Type the price on the shelf, pick what it is, and see your total in your town, tax in.", href: "/illinois-cannabis-tax-calculator", cta: "Check a shelf price" },
   { n: "3", id: "compare", h: `Compare ${brand.otd.name}s`, ask: "Which store is really cheaper?", body: "The cheapest eighth, cart and gummies at every store near you, side by side, ordered by what you pay, not what the shelf says.", href: "/cheapest", cta: `Compare ${brand.otd.name}s` },
+  { n: "4", id: "good", h: "Is this a good price?", ask: "Should I grab it, or is it cheaper down the road?", body: "Type the shelf price of an eighth, cart or gummies. See your total and how many stores near you list one for less today.", href: "/good-price", cta: "Check a price" },
 ];
 
 export default async function PuffPricePage() {
@@ -48,7 +49,7 @@ export default async function PuffPricePage() {
         ],
       }}
     >
-      <h2 className="gp-h2">Three ways to find your number</h2>
+      <h2 className="gp-h2">Four ways to find your number</h2>
       <div className="pp-ways">
         {WAYS.map((w) => (
           <Link key={w.n} href={w.href} className="pp-way" data-track="puff_way" data-track-from={`hub-${w.id}`}>
@@ -120,7 +121,7 @@ export default async function PuffPricePage() {
 }
 
 const PP_CSS = `
-.pp-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.pp-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
 .pp-way{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--g-line-ink);border-radius:16px;background:var(--g-cream);color:var(--g-ink);text-decoration:none}
 .pp-way:hover{border-color:var(--g-gold)}
 .pp-n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--g-forest);color:var(--g-gold-hi);font-weight:800}
