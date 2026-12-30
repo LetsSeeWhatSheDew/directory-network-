@@ -71,6 +71,16 @@ Don't try to win every argument. Show you understand the risks. Don't force a su
 2. At the end of the first month, ask: "Would seeing this every month be worth $150 to you?" Write down the actual answer, not whether they said the report looks good.
 The tally proves something else (whether Puff Price sends people they can name). Both matter; they prove different kinds of value.
 
+## Pulling shoppers in: the first 100 Peoria-area visitors (GPT-1, round 14)
+
+Stretch targets, not a forecast: the last count was 52 browsers in 30 days (Dec 13). Count unique browsers, not clicks.
+
+1. **Counter cards in the stores that say yes (target 30 visitors in 14 days).** Ask three Peoria-area stores to put their own 4x6 card (each has its own code to that store's page) by the register. $0 to $20. **The store has to tell the state first:** under 68 Ill. Adm. Code 1291.335 (in force since Aug 20, 2024) a dispensary gives the Department written notice of a third-party vendor at least three business days before it promotes or advertises in the store, and the card has to meet 410 ILCS 705/55-20. Ask for their compliance contact; don't hand over cards to put out the same day. Whether the staff tally question counts as promotion is UNVERIFIED: ask the same person.
+2. **Your own people (target 25).** A personal note to about 25 adults you know locally: "I built a free local tool that compares what a shopping list costs after tax at nearby dispensaries. Try it with Peoria selected, and send it to a friend if you find it useful." Link: puffprice.com/one-stop. No strangers, no lists, nobody under 21.
+3. **One local reporter (target 25).** Send the existing monthly price-check pitch (`docs/strategy/press/2026-12-27-price-check-pitch.md`) to one Peoria-area reporter, from your own mail. Say you own PuffPrice, say we read 15 of 26 menus, and offer the method. Don't push for a friendly story.
+
+**Don't:** post the Reddit draft in r/PeoriaIL without the moderators' OK; its rules bar self-promotion (GPT-1). GPT-1's last line: make the stores your distribution partners, not only the businesses you sell to.
+
 ## For you, not for the meeting: your five questions, answered honestly
 
 | His question | Where it stands | What changed tonight |

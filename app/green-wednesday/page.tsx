@@ -119,7 +119,7 @@ export default async function GreenWednesdayPage() {
         isAfter ? (
           <>
             Green Wednesday {gw.year} was <b>{DAY_LABEL}</b>. The next one is <b>{gw.nextDateLabel}</b>, the day before Thanksgiving.
-            {" "}That morning we&apos;ll check every Central Illinois store&apos;s own site and put every deal on this page.
+            {" "}That morning we&apos;ll check each Central Illinois store&apos;s own site we can read and put every deal we find on this page.
             {" "}Until then, <Link href="/deals/all">see today&apos;s deals →</Link>
           </>
         ) : (
@@ -127,7 +127,7 @@ export default async function GreenWednesdayPage() {
             Green Wednesday is <b>{DAY_LABEL}</b>, the day before Thanksgiving. A lot of dispensaries save their biggest fall sales for it.
             {isDay
               ? " Here's every deal we found on the stores' own sites this morning, biggest saving first."
-              : " That morning we'll check every Central Illinois store's own site and put every deal on this page, biggest saving first, with the price after tax where a store posts one. Bookmark it. You won't have to open twenty tabs."}
+              : " That morning we'll check each Central Illinois store's own site we can read and put every deal we find on this page, biggest saving first, with the price after tax where a store posts one. Bookmark it. You won't have to open twenty tabs."}
           </>
         )
       }

@@ -26,7 +26,7 @@ export default async function GeneralCounterCard({
       url={url}
       store="Peoria · Bloomington-Normal · Champaign-Urbana · Springfield"
       headline="Compare today's dispensary deals, all in one place"
-      smallPrint="PuffPrice is independent. We read every Central Illinois store's deals each morning from its own website; confirm prices at the register. Free, no account. For adults 21 and over."
+      smallPrint="PuffPrice is independent. We read Central Illinois stores' deals from their own websites every day; confirm prices at the register. Free, no account. For adults 21 and over."
       screenTitle="A card for the bulletin board"
       screenText={<>For a coffee shop counter, a break room or a community board. The code opens today&apos;s Central Illinois deals, compared. Print as many as you like.</>}
       backHref="/for-dispensaries"
