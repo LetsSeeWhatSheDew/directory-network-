@@ -47,6 +47,11 @@ function Row({ i, budget, miles }: { i: BudgetItem; budget: number; miles: numbe
           <em>{money(Math.max(0, budget - i.otd))} left</em>
         </span>
       </Link>
+      {i.order ? (
+        <a className="pp-order bs-order" href={i.order.href} target="_blank" rel="nofollow noopener" data-track="order_tap" data-track-slug={i.order.slug} data-track-from={i.order.from} title={i.order.title}>
+          Order on their menu ↗
+        </a>
+      ) : null}
     </li>
   );
 }

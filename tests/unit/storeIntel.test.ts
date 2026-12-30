@@ -36,6 +36,8 @@ test("storeIntel: activity counts views, taps and distinct browsers", () => {
     { event_type: "deal_view", metadata: { vid: "a" } },
     { event_type: "directions_tap", metadata: { vid: "b" } },
     { event_type: "website_tap", metadata: null },
+    { event_type: "order_tap", metadata: { vid: "b" } },
+    { event_type: "order_tap", metadata: { vid: "c" } },
   ]);
-  assert.deepEqual(w, { storeViews: 1, dealViews: 1, taps: 2, directions: 1, calls: 0, website: 1, browsers: 2 });
+  assert.deepEqual(w, { storeViews: 1, dealViews: 1, taps: 4, directions: 1, calls: 0, website: 1, orders: 2, browsers: 3 });
 });

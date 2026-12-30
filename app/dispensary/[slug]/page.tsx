@@ -5,6 +5,7 @@
 // This page ranks for "[Dispensary] deals" / "[Dispensary] hours" and
 // serves as the bookmark/permalink destination for repeat visitors.
 
+import OrderMenuLink from "../../components/OrderMenuLink";
 import { stripRatingClaims } from "../../../lib/ratingClaims";
 import { getRecentScraperRuns } from "../../../lib/scraperRuns";
 import { storeUnreadable } from "../../../lib/storeReadStatus";
@@ -589,6 +590,8 @@ export default async function DispensaryProfilePage({
                       <span>
                         Cheapest {REF_DEF[it.ref].short} <span>({REF_DEF[it.ref].size})</span>
                         {c && <><br /><b style={{ fontSize: ".85rem" }}>{usualTag(c)}</b></>}
+                        <br />
+                        <OrderMenuLink it={it} from="store" />
                       </span>
                       <span style={{ textAlign: "right" }}>
                         {c ? usualLine(c) : `${money(it.otd)} today`}

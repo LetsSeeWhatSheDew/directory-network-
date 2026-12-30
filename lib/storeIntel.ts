@@ -13,13 +13,13 @@ export const MOVE_RADIUS = 15; // miles, city center to city center (same as the
 const MIN_DROP = 1; // dollars: smaller wiggles aren't news
 
 // ---------------------------------------------------------------- activity
-export type ActivityWindow = { storeViews: number; dealViews: number; taps: number; directions: number; calls: number; website: number; browsers: number };
+export type ActivityWindow = { storeViews: number; dealViews: number; taps: number; directions: number; calls: number; website: number; orders: number; browsers: number };
 export type StoreActivity = { last30: ActivityWindow; prior30: ActivityWindow } | null;
 
 const TAPS = new Set(["directions_tap", "call_tap", "website_tap", "order_tap", "deal_tap"]);
 
 export function tallyEvents(rows: { event_type: string; metadata?: { vid?: string } | null }[]): ActivityWindow {
-  const w: ActivityWindow = { storeViews: 0, dealViews: 0, taps: 0, directions: 0, calls: 0, website: 0, browsers: 0 };
+  const w: ActivityWindow = { storeViews: 0, dealViews: 0, taps: 0, directions: 0, calls: 0, website: 0, orders: 0, browsers: 0 };
   const vids = new Set<string>();
   for (const r of rows) {
     if (r.metadata?.vid) vids.add(r.metadata.vid);
@@ -28,7 +28,9 @@ export function tallyEvents(rows: { event_type: string; metadata?: { vid?: strin
     if (TAPS.has(r.event_type)) w.taps++;
     if (r.event_type === "directions_tap") w.directions++;
     if (r.event_type === "call_tap") w.calls++;
-    if (r.event_type === "website_tap" || r.event_type === "order_tap") w.website++;
+    // Dec 29, 2026: order taps (to the store's own online menu) count on their own.
+    if (r.event_type === "website_tap") w.website++;
+    if (r.event_type === "order_tap") w.orders++;
   }
   w.browsers = vids.size;
   return w;

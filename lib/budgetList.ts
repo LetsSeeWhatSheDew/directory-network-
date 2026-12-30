@@ -6,6 +6,7 @@
 //   - deals that state a price ("$25 eighths", "2 for $60"), via otdFor.
 // Percent-off deals have no price, so they can't say what fits a budget; they stay out.
 import { thcAssumed, THC_ASSUMED_LABEL } from "./menuPrices";
+import { orderHref, orderFrom, ORDER_TITLE } from "./orderLink";
 import type { CheapestBoard, RefUnit } from "./menuPrices";
 import type { BudgetItem, BudgetType } from "./budgetFilter";
 import { otdFor, KIND_LABEL } from "./otd";
@@ -39,6 +40,10 @@ export function budgetList(board: CheapestBoard | null, deals: (ExDeal & { deal_
           href: `/dispensary/${it.listingSlug}`,
           checkedAt: it.checkedAt,
           note: thcAssumed(it) ? THC_ASSUMED_LABEL : null,
+          order: (() => {
+            const href = orderHref(it);
+            return href ? { href, slug: it.listingSlug, from: orderFrom("budget", ref), title: ORDER_TITLE(it.storeName, it.product.replace(/\s+/g, " ").trim()) } : null;
+          })(),
         });
       }
     }

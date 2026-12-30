@@ -79,7 +79,7 @@ async function main() {
     const [moves, activity] = await Promise.all([getCompetitorMoves(slug, mine.city), getStoreActivity(slug)]);
     const moveLines = (moves ?? []).slice(0, 3).map((m) => `- ${m.undercut ? "Under you: " : ""}${moveLine(m)}`);
     const act = activity?.last30;
-    const actLine = act && act.browsers > 0 ? `On PuffPrice in the last 30 days, ${act.browsers} shopper${act.browsers === 1 ? "" : "s"} looked at ${mine.storeName} or its deals, and ${act.taps} tapped for directions, a call or your website.` : null;
+    const actLine = act && act.browsers > 0 ? `On PuffPrice in the last 30 days, ${act.browsers} shopper${act.browsers === 1 ? "" : "s"} looked at ${mine.storeName} or its deals, and ${act.taps} tapped to order on your menu, get directions, call or visit your site${act.orders > 0 ? ` (${act.orders} to order on your own menu)` : ""}.` : null;
     out.push(
       "",
       `---`,

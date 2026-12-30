@@ -1,4 +1,5 @@
 import Link from "next/link";
+import OrderMenuLink from "../OrderMenuLink";
 import { milesLabel } from "../../../lib/exhale";
 import {
   REF_DEF,
@@ -91,6 +92,7 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
                         {it.onSale ? " · on sale" : ""}
                       </span>
                       {name && <span className="g-ladder-prod">{name}</span>}
+                      <OrderMenuLink it={it} from="home" />
                     </span>
                     <span className="g-ladder-cost">
                       <b className="g-display">{money(it.otd)}</b>

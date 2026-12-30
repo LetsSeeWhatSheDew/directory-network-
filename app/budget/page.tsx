@@ -125,6 +125,7 @@ const BB_CSS = `
 .bs-kind{align-self:flex-start;font-size:.66rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#efe6cf;color:#5f5a50}
 .bs-kind.deal{background:#10291c;color:#F6DC8F}
 .bs-prod{font-weight:700;font-size:1.02rem;color:var(--g-ink);overflow-wrap:anywhere}
+.bs-order{margin:6px 0 0 16px}
 .bs-note{font-size:.76rem;color:#7A5214}
 .bs-sub{font-size:.84rem;color:var(--pp-muted)}
 .bs-price{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums;line-height:1.15}

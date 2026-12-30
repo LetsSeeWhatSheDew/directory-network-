@@ -124,7 +124,7 @@ type MenuRow = {
   price_pretax: number | null;
   price_out_the_door: number | null;
   thc_pct?: number | null;
-  raw_payload: { puffprice_ref?: string; listing_slug?: string; source_url?: string } | null;
+  raw_payload: { puffprice_ref?: string; listing_slug?: string; source_url?: string; platform?: string; platform_product_id?: string } | null;
 };
 
 type ListingRow = { slug: string; name: string | null; city: string | null; lat?: number | null; lng?: number | null };
@@ -149,6 +149,9 @@ export type CheapestItem = {
   lng?: number | null;
   /** The menu's THC % (carts/flower). null = the menu lists none; undefined = not read. */
   thcPct?: number | null;
+  /** The store's menu system (dutchie, jane, treez...) and its id for the product. */
+  platform?: string | null;
+  productId?: string | null;
 };
 
 /** Dec 29, 2026: a cart whose menu lists no THC is taxed as over 35% (25%); say so on the row. */
@@ -185,11 +188,13 @@ type SlimRow = Omit<MenuRow, "raw_payload" | "dispensary_id" | "raw_sale_price">
   slug: string | null;
   ref: string | null;
   src: string | null;
+  plat?: string | null;
+  pid?: string | null;
 };
 
 const ROW_SELECT =
   `select=snapshot_id,scraped_at,raw_name,raw_brand,raw_weight,raw_price,is_on_sale,price_pretax,price_out_the_door,thc_pct,` +
-  `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url` +
+  `slug:raw_payload->>listing_slug,ref:raw_payload->>puffprice_ref,src:raw_payload->>source_url,plat:raw_payload->>platform,pid:raw_payload->>platform_product_id` +
   `&raw_payload->>puffprice_ref=in.(${REF_UNITS.join(",")})` +
   `&price_out_the_door=not.is.null`;
 // The slow fallback view may not carry thc_pct: read it without.
@@ -268,7 +273,7 @@ async function readPaged(base: string, key: string, strict = false): Promise<Men
     ...s,
     dispensary_id: "",
     raw_sale_price: null,
-    raw_payload: { listing_slug: s.slug || undefined, puffprice_ref: s.ref || undefined, source_url: s.src || undefined },
+    raw_payload: { listing_slug: s.slug || undefined, puffprice_ref: s.ref || undefined, source_url: s.src || undefined, platform: s.plat || undefined, platform_product_id: s.pid || undefined },
   });
   try {
     const first = await page(0, true);
@@ -370,6 +375,8 @@ async function computeStoreBests(strict = false, until?: Date): Promise<StoreBes
       checkedAt: r.scraped_at,
       sourceUrl: r.raw_payload?.source_url || null,
       thcPct: r.thc_pct === undefined ? undefined : r.thc_pct == null ? null : Number(r.thc_pct),
+      platform: r.raw_payload?.platform || null,
+      productId: r.raw_payload?.platform_product_id || null,
       lat: l.lat != null && Number.isFinite(Number(l.lat)) ? Number(l.lat) : null,
       lng: l.lng != null && Number.isFinite(Number(l.lng)) ? Number(l.lng) : null,
     };

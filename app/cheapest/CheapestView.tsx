@@ -21,6 +21,7 @@ import {
 } from "../../lib/menuPrices";
 import { QuickAnswer, FaqBlock, GUIDE_EXTRA_CSS, type Faq } from "../guides/GuideParts";
 import { townTable } from "../../lib/priceCheck";
+import OrderMenuLink from "../components/OrderMenuLink";
 import { usualShort, usualLine, usualTag, saleHonesty, USUAL_MIN_DAYS, USUAL_WINDOW_DAYS, type UsualComparison } from "../../lib/usualPrice";
 
 const CSS = `
@@ -244,11 +245,7 @@ export default function CheapestView({
                         <span className="cp-prod">{itemLine(it)}</span>
                         {thcAssumed(it) ? <span className="cp-thc">{THC_ASSUMED_LABEL}</span> : null}
                         <br />
-                        {it.sourceUrl && (
-                          <a className="cp-meta" href={it.sourceUrl} rel="nofollow noopener" target="_blank" title={`Checked ${checkedLabel(it.checkedAt)}`}>
-                            menu ↗
-                          </a>
-                        )}
+                        <OrderMenuLink it={it} from="compare" />
                       </span>
                       <span className="cp-r">
                         <b>{money(it.otd)}</b>
@@ -272,6 +269,8 @@ export default function CheapestView({
                           <br />
                           <span className="cp-prod">{itemLine(it)}</span>
                         {thcAssumed(it) ? <span className="cp-thc">{THC_ASSUMED_LABEL}</span> : null}
+                          <br />
+                          <OrderMenuLink it={it} from="compare" />
                         </span>
                         <span className="cp-r">
                           <b>{money(it.otd)}</b>

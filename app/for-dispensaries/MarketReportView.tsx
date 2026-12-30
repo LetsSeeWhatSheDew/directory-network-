@@ -178,7 +178,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   }
   if (!pricedHere) findings.push(board.stores ? `We can't read your menu prices yet, so shoppers comparing an eighth, a cart or gummies don't see you. ${board.stores} store${board.stores === 1 ? " is" : "s are"} near you already in that comparison.` : `No store within ${RADIUS} miles is in our shelf-price comparison yet. Send us your menu link and you're the first one shoppers see.`);
   if (act && act.storeViews + act.dealViews > 0)
-    findings.push(`${act.browsers} visitor${act.browsers === 1 ? "" : "s"} (counted by browser) looked at your store or its deals on PuffPrice in the last 30 days; ${act.taps} tapped through for directions, a call or your website.`);
+    findings.push(`${act.browsers} visitor${act.browsers === 1 ? "" : "s"} (counted by browser) looked at your store or its deals on PuffPrice in the last 30 days; ${act.taps} tapped through to order on your menu, get directions, call or visit your site${act.orders > 0 ? ` (${act.orders} to order on your own menu)` : ""}.`);
   const undercuts = (moves ?? []).filter((m) => m.undercut);
   if (undercuts.length) findings.push(`This week ${undercuts.length === 1 ? "one store near you went" : `${undercuts.length} stores near you went`} under your price: ${moveLine(undercuts[0])}`);
   if (impressions) findings.push(`Google showed PuffPrice's ${store.city} page ${impressions.toLocaleString("en-US")} times in four weeks (${SEARCH_WINDOW.from} – ${SEARCH_WINDOW.to}).`);
@@ -360,8 +360,8 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <div className="mr-stats mr-stats-sm">
             <div><span>Visitors</span><b>{act.browsers}</b><em>the 30 days before: {actPrior?.browsers ?? "—"}</em></div>
             <div><span>Views</span><b>{act.storeViews + act.dealViews}</b><em>{act.storeViews} of your page, {act.dealViews} of your deals</em></div>
-            <div><span>Directions</span><b>{act.directions}</b><em>taps to get to you</em></div>
-            <div><span>Calls + website</span><b>{act.calls + act.website}</b><em>{act.calls} calls, {act.website} to your site</em></div>
+            <div><span>Order taps</span><b>{act.orders}</b><em>to your own online menu</em></div>
+            <div><span>Directions, calls, site</span><b>{act.directions + act.calls + act.website}</b><em>{act.directions} directions, {act.calls} calls, {act.website} to your site</em></div>
           </div>
         ) : (
           <p className="mr-note">Visitor counts aren&apos;t available right now.</p>

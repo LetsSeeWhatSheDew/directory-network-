@@ -15,6 +15,8 @@ export type BudgetItem = {
   checkedAt: string | null;
   /** A plain caveat for the row, e.g. "THC not listed: taxed as over 35%". */
   note?: string | null;
+  /** Menu rows: the store's own menu (lib/orderLink.ts) and the tap's labels. */
+  order?: { href: string; slug: string; from: string; title: string } | null;
 };
 
 /** What fits: at or under the budget, optional town and type, cheapest first. */

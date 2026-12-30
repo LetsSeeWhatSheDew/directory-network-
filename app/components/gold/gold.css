@@ -734,3 +734,7 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .gp-wrap .g-pp-copy p, .gp-wrap .g-pp-k, .gp-wrap .g-pp-more a { color: var(--g-ink-2); }
 .gp-wrap .g-pp-amt { color: var(--g-ink); border-color: var(--g-line-ink); }
 .gp-wrap .g-pp-amt.on { background: var(--g-forest); color: var(--g-cream); border-color: var(--g-forest); }
+
+/* Dec 29, 2026: "Order on their menu" (app/components/OrderMenuLink.tsx). */
+.pp-order { display: inline-block; font-size: .8rem; font-weight: 700; color: #1F4A33; text-decoration: underline; text-underline-offset: 2px; }
+.pp-order:hover { color: #10291C; }
