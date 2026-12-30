@@ -15,9 +15,9 @@ For a store: "We list the deals we can check on your own site, link shoppers str
 | | |
 |---|---|
 | Stores tracked, Central Illinois | 26 |
-| Stores with deals tonight | 21 |
-| Live deals | 276 |
-| Stores whose menus we read (real shelf prices) | 15 of 26 (a second Claude has more waiting) |
+| Stores with deals | 21 at 7:50 PM Dec 29; 12 at 11:40 PM after the nightly-job bug (fixed); read the homepage before you go |
+| Live deals | 276 at 7:50 PM Dec 29; 94 at 11:40 PM (same bug); they come back as each store is re-read |
+| Stores whose menus we read (real shelf prices) | 15 of 26; three more Cresco stores (Cloud 9 x2, Sunnyside) wait on the workflow file you push from Terminal |
 | Traffic, last counted Dec 13 | 52 browsers in 30 days, 24 Google clicks in 27 days, 1 alert subscriber |
 
 **Check the homepage count before you go and say that number** (top of puffprice.com: "N deals · N stores with deals today"). Late Dec 29 a nightly job wrongly took about 180 deals off at 10 PM (it retired deals by age even though the menu reader had just re-confirmed them); the count fell from 276 / 21 to 94 / 12. That job is fixed, and the deals come back on the next good read (around 3 AM CT). Whether they did is UNVERIFIED until that read: look before the meeting.
