@@ -19,6 +19,7 @@ import { getRegionStores, type RegionStore } from "../../lib/waysToBuy";
 import { getCheapestBoard, REF_DEF, REF_UNITS, money, citySlugOf, type CheapestItem } from "../../lib/menuPrices";
 import { cityCenter, milesBetween } from "../../lib/cityProfiles";
 import { CITY_IMPRESSIONS, SEARCH_WINDOW, TOP_SEARCHES } from "../../lib/searchDemand";
+import { talliesFor, tallyLine } from "../../lib/storeTally";
 import { getStoreActivity, getCompetitorMoves, moveLine } from "../../lib/storeIntel";
 import { briefPriceLines } from "../../lib/mondayBriefing";
 import { storeAliases } from "../../lib/reportAlias";
@@ -174,6 +175,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   // A store's own PuffPrice counts stay in its private report; the public sample shows labeled examples.
   const act = sample ? null : activity?.last30;
   const actPrior = sample ? null : activity?.prior30;
+  const tallies = sample ? [] : talliesFor(slug);
 
   // Plain-sentence findings, only from numbers above.
   const findings: string[] = [];
@@ -380,6 +382,29 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <p className="mr-note">Visitor counts aren&apos;t available right now.</p>
         )}
         <p className="mr-note">Counted on PuffPrice only, one count per browser: a person on a phone and a laptop counts twice, and two people on one phone count once. No names, emails or IP addresses; browsers with Do Not Track aren&apos;t counted.</p>
+
+        {/* Round 13 (Dec 29, 2026): the two-week staff tally, apart from the taps we count. */}
+        {sample ? (
+          <>
+            <h2 className="mr-h2" data-keep-font="">Shopper referrals reported by your team</h2>
+            <div className="mr-stats mr-stats-sm">
+              <div><span>Customers asked</span><b>212</b><em>example number</em></div>
+              <div><span>Said Puff Price</span><b>6</b><em>example number</em></div>
+            </div>
+            <p className="mr-note">
+              <b>Example numbers.</b> During a <Link href="/for-dispensaries/tally">two-week tally</Link>, your staff ask &ldquo;Did you find us through Puff Price?&rdquo; at checkout.
+              Their count shows here, from your staff&apos;s own sheet, kept apart from the taps PuffPrice counts above.
+            </p>
+          </>
+        ) : tallies.length ? (
+          <>
+            <h2 className="mr-h2" data-keep-font="">Shopper referrals reported by your team</h2>
+            <ul className="mr-p">
+              {tallies.map((t) => <li key={`${t.from}-${t.to}`}>{tallyLine(t)}</li>)}
+            </ul>
+            <p className="mr-note">From your staff&apos;s tally sheet, typed in as you sent it; PuffPrice doesn&apos;t check it. Kept apart from the taps above, which PuffPrice counts itself.</p>
+          </>
+        ) : null}
 
         <h2 className="mr-h2" data-keep-font="">Price moves near you this week</h2>
         {moves === null ? (

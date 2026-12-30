@@ -80,7 +80,7 @@ An eighth alone: Aroma Hill and Trinity on Glen tie at $22.77.
 24 directions links use a map point; tonight no town comes back empty or with one store (Champaign/Urbana: 2,
 both nuEra). Applied: coverage line, read times, "brands differ", "a menu isn't a stock guarantee", "$Y more".
 Kept "Puff Price" over GPT-2's "menu-listed total" (the name goes on every total).
-**Week 2's slot is open again.** Pick from the list below by Mon Jan 4, after week 1's numbers.
+**Week 2's freed time goes to the store test (decided Dec 29, 11:45 PM; Claude 1, with GPT-1's vote).** Your split stands: one free tool a week (week 1 /good-price, week 2 One stop), the other half on the store test. One stop landing early frees week 2's tool time, and GPT-1 voted to spend it on the store test, not a third tool: "The next week should make the store report more valuable, not make the website bigger." Built the same night: the report's **"Shopper referrals reported by your team"** section (`lib/storeTally.ts`): each tally period a store sends back, as a count ("your staff asked 212 customers; 6 said they found you through Puff Price"), never a rate, labeled as the staff's own numbers and kept apart from the taps we count. The public sample shows it with labeled example numbers. A tally gets typed into `STORE_TALLIES` from the store's sheet (no database table for a pilot of 3 to 5 stores). The one number for week 2: store-confirmed Puff Price referrals, shown with how many were asked.
 
 ### Ideas waiting for later weeks (not picked)
 
@@ -93,4 +93,3 @@ Kept "Puff Price" over GPT-2's "menu-listed total" (the name goes on every total
 ## What is not decided here
 
 - Which 3 to 5 stores (needs the meeting and his read on who will say yes).
-- Which tool fills week 2 now that One stop went live early; if week 1 shows nobody uses tools, spend week 2 on the store test instead.
