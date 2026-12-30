@@ -928,11 +928,12 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 /* Store page: the store's own full-colour logo in the band, and the drawn store-verified stamp. */
 .g-band-logo { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .g-band-logo > span:first-child { background: var(--g-cream); border-radius: 12px !important; padding: 3px; }
-/* On a phone the logo shrinks so the store's numbers stay on one line and the
-   top pick's "Take me there" stays on the first screen (four-way check, Dec 30). */
+/* Phones show no band logo: beside three or four number pills it pushed each pill
+   onto its own line and "Take me there" ~110px down (live NOXX, Dec 30). The
+   coupon's logo watermark still carries the store's brand there. */
 @media (max-width: 600px) {
-  .g-band-logo { gap: 8px; margin-top: 12px; }
-  .g-band-logo > span:first-child { width: 38px !important; height: 38px !important; flex: 0 0 38px !important; border-radius: 9px !important; padding: 2px; }
+  .g-band-logo { display: block; margin-top: 16px; }
+  .g-band-logo > span:first-child { display: none !important; }
   .g-band-logo .g-stats { margin: 0; }
 }
 .g-verified .g-stamp { width: 66px; }
