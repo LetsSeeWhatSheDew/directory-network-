@@ -93,7 +93,7 @@ export default function PlansPage() {
       crumbs={[{ href: "/for-dispensaries", label: "For dispensaries" }]}
       eyebrow="Plans"
       title="Market reports, three ways."
-      lede={<>Start with one free report for your store, whichever plan you pick later. Paying never changes where anyone&apos;s deals show up, including yours.</>}
+      lede={<>Start with one free report for one store of your choice (one per owner group), whichever plan you pick later. Paying never changes where anyone&apos;s deals show up, including yours.</>}
       jsonLd={faqLd}
     >
       <style>{GUIDE_EXTRA_CSS + CSS}</style>

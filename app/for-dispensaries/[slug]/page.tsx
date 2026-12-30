@@ -78,58 +78,60 @@ export default async function StoreReport({
       crumbs={[{ href: "/for-dispensaries", label: "For dispensaries" }]}
       eyebrow={`Store report · ${store.city}`}
       title={store.name}
-      lede={<>What PuffPrice shoppers see for your store, from our daily checks of your own site. <Link href={`/dispensary/${slug}`}>See your public page →</Link> · <Link href={`/for-dispensaries/${slug}/market-report${q}`}>Free market report →</Link> · <Link href={`/for-dispensaries/${slug}/card${q}`}>Print counter card →</Link></>}
+      lede={<>Your deals on PuffPrice, and how shoppers used your page in the last 30 days. We read your deals from your own website. <Link href={`/dispensary/${slug}`}>Your public page →</Link> · <Link href={`/for-dispensaries/${slug}/market-report${q}`}>Your free market report →</Link> · <Link href={`/for-dispensaries/${slug}/card${q}`}>Your counter card →</Link></>}
     >
       <div className="gp-grid" style={{ marginTop: 22 }}>
-        <div className="gp-card"><span>Deals live now</span><span className="gp-big">{live.length}</span><span>{cityRow ? `${store.city} total: ${cityRow.deals_live} across ${cityRow.stores_with_deals} stores` : ""}</span></div>
-        <div className="gp-card"><span>Your avg. % off</span><span className="gp-big">{myAvg != null ? `${myAvg}%` : "—"}</span><span>{cityRow?.avg_discount_pct != null ? `${store.city} average: ${cityRow.avg_discount_pct}%` : ""}</span></div>
-        <div className="gp-card"><span>Deals seen, last 30 days</span><span className="gp-big">{distinct.size}</span><span>from our daily log</span></div>
+        <div className="gp-card"><span>Your deals on PuffPrice now</span><span className="gp-big">{live.length}</span><span>{cityRow ? `All of ${store.city}: ${cityRow.deals_live} ${cityRow.deals_live === 1 ? "deal" : "deals"} at ${cityRow.stores_with_deals} ${cityRow.stores_with_deals === 1 ? "store" : "stores"}` : ""}</span></div>
+        <div className="gp-card"><span>Your average discount</span><span className="gp-big">{myAvg != null ? `${myAvg}%` : "—"}</span><span>{cityRow?.avg_discount_pct != null ? `${store.city} average: ${cityRow.avg_discount_pct}%` : ""}</span></div>
+        <div className="gp-card"><span>Deals in the last 30 days</span><span className="gp-big">{distinct.size}</span><span>different deals we listed for your store</span></div>
       </div>
 
-      <h2 className="gp-h2">Last 30 days on PuffPrice</h2>
+      <h2 className="gp-h2">How shoppers used your page (last 30 days)</h2>
       {traffic && trafficTotal > 0 ? (
         <>
           <div className="gp-grid">
-            <div className="gp-card"><span>Store page views</span><span className="gp-big">{traffic.views.toLocaleString("en-US")}</span><span>{traffic.dealViews > 0 ? `plus ${traffic.dealViews.toLocaleString("en-US")} views of your deal pages` : ""}</span></div>
-            <div className="gp-card"><span>Unique visitors</span><span className="gp-big">{traffic.uniqueVisitors.toLocaleString("en-US")}</span><span>browsers that opened your page or a deal</span></div>
-            <div className="gp-card"><span>Directions taps</span><span className="gp-big">{traffic.directions.toLocaleString("en-US")}</span><span /></div>
-            <div className="gp-card"><span>Call taps</span><span className="gp-big">{traffic.calls.toLocaleString("en-US")}</span><span /></div>
-            <div className="gp-card"><span>Website and menu taps</span><span className="gp-big">{traffic.websiteOrOrder.toLocaleString("en-US")}</span><span /></div>
-            <div className="gp-card"><span>Counter card scans</span><span className="gp-big">{traffic.qrScans.toLocaleString("en-US")}</span><span /></div>
+            <div className="gp-card"><span>Views of your store page</span><span className="gp-big">{traffic.views.toLocaleString("en-US")}</span><span>{traffic.dealViews > 0 ? `plus ${traffic.dealViews.toLocaleString("en-US")} ${traffic.dealViews === 1 ? "view" : "views"} of your deals` : ""}</span></div>
+            <div className="gp-card"><span>Visitors (counted by browser)</span><span className="gp-big">{traffic.uniqueVisitors.toLocaleString("en-US")}</span><span>opened your store page or one of your deals</span></div>
+            <div className="gp-card"><span>Taps for directions</span><span className="gp-big">{traffic.directions.toLocaleString("en-US")}</span><span /></div>
+            <div className="gp-card"><span>Taps to call</span><span className="gp-big">{traffic.calls.toLocaleString("en-US")}</span><span /></div>
+            <div className="gp-card"><span>Taps to your website or menu</span><span className="gp-big">{traffic.websiteOrOrder.toLocaleString("en-US")}</span><span /></div>
+            <div className="gp-card"><span>Counter card QR scans</span><span className="gp-big">{traffic.qrScans.toLocaleString("en-US")}</span><span /></div>
           </div>
           <p className="gp-note">
             {windowDays < 30 ? `We started counting on ${COUNTING_SINCE_LABEL}, so this covers ${windowDays} day${windowDays === 1 ? "" : "s"}, not 30. ` : ""}
-            Counted on our own server. Bots are filtered out, and shoppers with Do Not Track on aren&apos;t counted. Updated hourly.
+            We count these on our own servers and leave out bots and anyone with Do Not Track turned on. A tap shows interest; it isn&apos;t a store visit or a sale. Updated every hour.
           </p>
         </>
       ) : (
         <p className="gp-p">
-          We started counting on {COUNTING_SINCE_LABEL}. {traffic ? "No visits to your page have been counted yet." : "Numbers aren't available right now."} Page views, Directions taps, calls and counter card scans will show here as shoppers use your page.
+          We started counting on {COUNTING_SINCE_LABEL}. {traffic ? "No visits to your page yet." : "These numbers aren't available right now."} Views, taps and counter card QR scans show up here as shoppers use your page.
         </p>
       )}
 
-      <h2 className="gp-h2">Live deals we found on your site</h2>
+      <h2 className="gp-h2">Your deals we list now</h2>
       {live.length ? (
         <div className="gp-list">
           {live.map((d) => (
-            <div key={d.id} className="gp-row"><span className="gp-row-main"><span className="gp-row-title">{d.title}</span><span className="gp-row-sub">{d.verified_at ? `Verified ${new Date(d.verified_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" })}` : ""}</span></span></div>
+            <div key={d.id} className="gp-row"><span className="gp-row-main"><span className="gp-row-title">{d.title}</span><span className="gp-row-sub">{d.verified_at ? `Checked ${new Date(d.verified_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" })}` : ""}</span></span></div>
           ))}
         </div>
       ) : (
-        <p className="gp-p">None right now. If you&apos;re running deals, they may be inside a menu we can&apos;t read yet — send us the link and we&apos;ll add it.</p>
+        <p className="gp-p">None right now. If you&apos;re running deals we don&apos;t show, they may be on a part of your site we can&apos;t read yet. Send us the link and we&apos;ll add them.</p>
       )}
 
       <h2 className="gp-h2">Counter card</h2>
-      <p className="gp-p">A free 4×6 card, &ldquo;This store&apos;s posted deals, on your phone&rdquo;, with a code that opens your PuffPrice page, your deals first. Ask your compliance contact first: they approve the card and pick the spot, and the store sends the state its notice naming PuffPrice 3 business days ahead. Prints two to a letter sheet.</p>
-      <p className="gp-p"><Link href={`/for-dispensaries/${slug}/card${q}`} style={{ fontWeight: 700, color: "var(--pp-signal-ink)" }}>Print counter card →</Link></p>
+      <p className="gp-p">A free 4×6 card for your store. It reads &ldquo;This store&apos;s posted deals, on your phone,&rdquo; and its QR code opens your PuffPrice page with your deals at the top. It prints two to a letter-size sheet.</p>
+      <p className="gp-p">Before you print it: your compliance contact approves the card, where its QR code leads, and the spot in your store where it goes. Your store also sends the state written notice naming PuffPrice at least 3 business days before the card goes out.</p>
+      <p className="gp-p"><Link href={`/for-dispensaries/${slug}/card${q}`} style={{ fontWeight: 700, color: "var(--pp-signal-ink)" }}>Print your counter card →</Link></p>
 
-      <h2 className="gp-h2">Ways to buy we confirmed</h2>
+      <h2 className="gp-h2">How shoppers can buy from you</h2>
+      <p className="gp-p">What we found on your website, with a link to where we saw it.</p>
       {mine.length ? (
         <ul className="gp-p" style={{ paddingLeft: 18 }}>
-          {mine.map((m) => <li key={m.feature}><b>{FEATURE_LABEL[m.feature]}</b> — {m.status === "no" ? "not offered" : m.evidence} (<a href={m.source_url} target="_blank" rel="nofollow noopener noreferrer">source</a>)</li>)}
+          {mine.map((m) => <li key={m.feature}><b>{FEATURE_LABEL[m.feature]}</b> — {m.status === "no" ? "your site says you don't offer it" : m.evidence} (<a href={m.source_url} target="_blank" rel="nofollow noopener noreferrer">where we saw it</a>)</li>)}
         </ul>
-      ) : <p className="gp-p">Nothing confirmed yet.</p>}
-      {missing.length > 0 && <p className="gp-note">Couldn&apos;t confirm on your site: {missing.map((m) => FEATURE_LABEL[m]).join(", ")}. If you offer any of these, put it on your store page and <Link href="/claim">tell us</Link>.</p>}
+      ) : <p className="gp-p">We haven&apos;t found any on your website yet.</p>}
+      {missing.length > 0 && <p className="gp-note">{missing.length === 1 ? `We didn't see ${FEATURE_LABEL[missing[0]].toLowerCase()} listed on your website. If you offer it, add it to your site and ` : `We didn't see these listed on your website: ${missing.map((m) => FEATURE_LABEL[m].toLowerCase()).join(", ")}. If you offer any of them, add them to your site and `}<Link href="/claim">let us know</Link>.</p>}
     </GuideShell>
   );
 }
