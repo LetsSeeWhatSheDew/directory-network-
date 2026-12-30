@@ -101,10 +101,10 @@ export default async function ForDispensariesPage() {
       </div>
       <p className="gp-p" style={{ marginTop: 14 }}>
         Your private market report shows how your deals and prices compare with nearby dispensaries. Shoppers see the deals we check on your own
-        website on your city page, the all-deals page and your store page, ordered by the size of the saving under the same rules for every store;
-        nobody can pay for a higher position. Where we have enough to work it out, shoppers see the price with tax in; otherwise they can use our
+        website on your city page, the all-deals page and your store page, ranked by how much shoppers save, how recently we confirmed the deal and
+        how close it is to them, with the same rules for every store (<Link href="/how-we-rank">how we rank</Link>); nobody can pay for a higher position. Where we have enough to work it out, shoppers see the price with tax in; otherwise they can use our
         shelf-price calculator. Shared lists show up to {STORE_CAP.cityList} deals per store; your store page shows every one.
-        Shelf prices we read from your menu link straight to your own online menu (&ldquo;Order on their menu&rdquo;): shoppers order and pay you, not PuffPrice.
+        Shelf prices we read from your menu link straight to your own online menu (&ldquo;Order on their menu&rdquo;). PuffPrice never takes orders or payments.
         <b> Your private report also shows taps to your menu, directions and phone. We count taps, not confirmed store visits or sales.</b>
       </p>
 
