@@ -13,8 +13,15 @@ const KIND: Array<[RegExp, PriceParse["kind"]]> = [
   [/\b(infused|diamond|caviar|moon ?rocks?)\b[^$]*\b(pre-?rolls?|joints?|blunts?)\b|\b(pre-?rolls?|joints?)\b[^$]*\b(infused|diamond|caviar)\b/i, "concentrate"], // >35% THC → 25%
   [/\b(pre-?rolls?|joints?|blunts?)\b/i, "preroll"],
   [/\b(vapes?|carts?|cartridges?|pods?|tanks?|disposables?|all[- ]in[- ]ones?)\b/i, "vape"],
-  [/\b(concentrates?|rosin|resin|wax|shatter|badder|budder|dabs?|diamonds?|rso|sauce)\b/i, "concentrate"],
-  [/\b(edibles?|gumm(y|ies)|chocolates?|chews?|mints?|drinks?|beverages?|tinctures?)\b/i, "edible"],
+  // The form wins over what it's made with: "Live Rosin Gummies" is an infused product (20%), not a concentrate
+  // (Dec 30, 2026). Chocolates and mints stay below: strain names use them ("Kush Mints Live Resin").
+  [/\b(edibles?|gumm(y|ies)|chews?|drinks?|beverages?|tinctures?|capsules?|tablets?|softgels?|lozenges?)\b/i, "edible"],
+  [/\b(concentrates?|rosin|resin|wax|shatter|badder|budder|dabs?|diamonds?|rso|fso|sauce|crumble|distillates?|hash|kief)\b/i, "concentrate"],
+  [/\b(chocolates?|mints?)\b/i, "edible"],
+  // Oils, syringes and applicators are extracts (FSO/RSO), taxed by THC: over 35% = 25%. After the edible
+  // lines, so a tincture oil stays an infused product. Before the gram rule, which once read "1g Full Spectrum
+  // Oil" as flower at 10% (Claude 2's find, Dec 30, 2026).
+  [/\b(oils?|syringes?|applicators?)\b/i, "concentrate"],
   [/\b(oz|ounces?|flower|eighths?|quarters?|halves|half[- ]oz|\d+(\.\d+)?\s*(g|grams?)\b)/i, "flower"],
 ];
 

@@ -124,3 +124,23 @@ test("each tax is figured on the shelf price, never on the excise", async () => 
   assert.equal(menuOtd(18, tierOfCategory("vape"), "Chicago", null, 25.88), 25.88, "no rates: the saved total stays");
   assert.equal(menuOtd(18, tierOfCategory("pre-roll"), "Peoria", null, 22.77), 22.77, "unknown type: the saved total stays");
 });
+
+// Dec 30, 2026 (Claude 2's find): "1g Full Spectrum Oil" fell to the gram rule and was taxed as flower (10%).
+test("oils, syringes and other extracts are concentrates; the form wins for edibles", () => {
+  assert.equal(kindOf("$25ea Good Green 1g Full Spectrum Oil", null), "concentrate");
+  assert.equal(kindOf("Mozey 1g Concentrate", null), "concentrate");
+  assert.equal(kindOf("FSO Syringe 1g", null), "concentrate");
+  assert.equal(kindOf("RSO Applicator 1g", null), "concentrate");
+  assert.equal(kindOf("1g Distillate", null), "concentrate");
+  assert.equal(kindOf("2g Hash", null), "concentrate");
+  assert.equal(kindOf("1g Live Resin Crumble", null), "concentrate");
+  assert.equal(kindOf("Kief 1g", null), "concentrate");
+  assert.equal(kindOf("Distillate Cartridge 1g", null), "vape");
+  assert.equal(kindOf("Live Rosin Gummies 100mg", null), "edible");
+  assert.equal(kindOf("THC Tincture Oil 30ml", null), "edible");
+  assert.equal(kindOf("Capsules 10mg 10ct", null), "edible");
+  assert.equal(kindOf("Kush Mints Live Resin 1g", null), "concentrate");
+  assert.equal(kindOf("Cookies 3.5g Flower", null), "flower");
+  // At NOXX: a $25 oil gets the 25% excise, as a 1g concentrate does.
+  assert.equal(payShareFor({ ...noxx, deal_title: "Good Green 1g Full Spectrum Oil", discount_value: 50 })!.tier, "concentrate");
+});
