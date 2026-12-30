@@ -875,7 +875,7 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-stamp-verified .g-stamp-words b + b { font-style: normal; }
 .g-ticket-stamp { pointer-events: none; position: absolute; z-index: 3; top: -40px; right: -18px; transform: rotate(8deg); filter: drop-shadow(0 4px 8px rgba(0,0,0,.28)); }
 @media (max-width: 600px) {
-  .g-ticket-stamp { width: 88px; top: -40px; right: -12px; }
+  .g-ticket-stamp { width: 88px; top: -22px; right: -14px; } /* lower on the corner: at -40px its rays sat over "Add to my stores" (live check, Dec 30) */
   .g-ticket-wrap:has(.g-ticket-stamp) .g-ticket-label { padding-right: 62px; }
 }
 /* On wide screens the band's buttons run under the stamp's corner: give it room. */
