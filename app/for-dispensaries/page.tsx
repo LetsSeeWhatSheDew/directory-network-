@@ -18,9 +18,9 @@ export const revalidate = 3600;
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
 
 export const metadata: Metadata = {
-  title: "For Dispensaries — Free, Accurate, Nobody Pays to Rank",
+  title: "For Dispensaries — Free Listing, Free First Report, Nobody Pays to Rank",
   description:
-    "Central Illinois dispensaries: your deals, shown accurately and free. We read what you publish for shoppers, link back, and correct mistakes the same day. Nobody can pay to rank, including you.",
+    "Central Illinois dispensaries: we list the deals we can check on your own site, free, link shoppers to your own menu, and fix mistakes the same day. Nobody can pay to rank, including you.",
   alternates: { canonical: `${brand.url}/for-dispensaries` },
 };
 
@@ -81,7 +81,7 @@ export default async function ForDispensariesPage() {
     <GuideShell
       eyebrow="For dispensaries"
       title="Your first market report is free. Your listing stays free."
-      lede={<>Nobody can pay to rank, including you. Every day we read the deals on your own site and show them, accurately, next to every other store in your city, with a link back to you.</>}
+      lede={<>Nobody can pay to rank, including you. Every day we read the deals on your own site and list the ones we can check there, next to every other store in your city, with a link back to your own menu.</>}
       jsonLd={faqLd}
     >
       <h2 className="gp-h2">What shoppers see</h2>
