@@ -78,7 +78,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <h1 id="g-h1" className="g-display">
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
-            <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores with deals today · across Central IL</div>
+            <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals at {data.stores} Central IL stores today</div>
             {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else.
                 Dec 30 homepage round: the "N new today" chip is gone from the hero (new deals keep their tag on
                 the cards), and the host stands without a speech bubble: the ticket already says "top pick". */}
@@ -227,7 +227,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           <div className="g-sec-head">
             <div>
               <div className="g-eyebrow">Why trust it</div>
-              <h2 id="g-trust" className="g-display">Straight from the counter</h2>
+              <h2 id="g-trust" className="g-display">Straight from the stores&apos; own sites</h2>
             </div>
             <Link className="g-more" href="/how-we-rank">How we rank</Link>
           </div>

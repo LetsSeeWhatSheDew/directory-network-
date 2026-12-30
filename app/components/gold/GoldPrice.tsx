@@ -99,7 +99,7 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
                     </span>
                     <span className="g-ladder-cost">
                       <b className="g-display">{money(it.otd)}</b>
-                      <small>{i === 0 ? "cheapest" : diff < 0.005 ? "tied" : `+${money(diff)}`}</small>
+                      <small>{i === 0 ? "cheapest" : diff < 0.005 ? "tied" : diff < 1 ? `${Math.round(diff * 100)}¢ more` : `${money(diff)} more`}</small>
                     </span>
                   </li>
                 );

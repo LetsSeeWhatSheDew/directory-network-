@@ -57,11 +57,11 @@ export const revalidate = 900;
 const FAQ_ENTRIES = [
   {
     q: "How do I find dispensary deals near me in Central Illinois?",
-    a: "Allow location access or select your city and you'll see the cheapest active dispensary deals in your area. Every deal is tagged with how much you save and the exact Central Illinois dispensary running it.",
+    a: "Allow location access or select your city and you'll see the cheapest active dispensary deals in your area. Each deal shows the offer the store posted and which Central Illinois dispensary is running it. When the store lists an item price, we show it; when it doesn't, we don't guess.",
   },
   {
     q: "How often are deals updated?",
-    a: "Every day we re-read each store's own site. A deal we can't re-confirm for 72 hours is marked as waiting on a check, and after 7 days without a confirmation it comes down on its own. A deal with an end date comes down when it ends.",
+    a: "We check each store's own site several times a day where its menu can be read. A deal we can't re-confirm for 72 hours is marked as waiting on a check, and after 7 days without a confirmation it comes down on its own. A deal with an end date comes down when it ends.",
   },
   {
     q: "Is PuffPrice free to use?",

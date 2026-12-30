@@ -4,11 +4,13 @@
 // "a real shelf price going in, a Puff Price receipt coming out", with the tax lines under the total behind
 // "What's your Puff Price?" (Matthew's words for that toggle, replacing "Show me the math").
 // The shopper types the price on the tag; every tax is on that shelf price (lib/taxRates, corrected Dec 30).
-// Town rates only (no store overrides); the counter always has the final word. Without JavaScript the button
-// is a plain link to /puff-price.
+// Where a town's stores sit in different tax areas (East Peoria: NOXX and nuEra pay 2.25% local, Cloud 9
+// 3.25%; SHARE is taxed as Southern View), the picker lists each area by store, so a total never uses the
+// wrong rate. The counter always has the final word. Without JavaScript the button is a plain link to
+// /puff-price.
 import Link from "next/link";
 import { useId, useState } from "react";
-import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, type ThcTier } from "../../../lib/taxRates";
+import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, STORE_LOCAL_SALES_TAX, storeRates, type CityTaxRates, type ThcTier } from "../../../lib/taxRates";
 import { OtdTag } from "./PuffTag";
 
 const KINDS: { t: ThcTier; label: string }[] = [
@@ -21,14 +23,34 @@ const money = (n: number) => `$${n.toFixed(2)}`;
 const pct = (r: number) => `${(Math.round(r * 10000) / 100).toString()}%`;
 const cents = (n: number) => Math.round(n * 100) / 100;
 
+/** One choice per tax area: a town with one rate is one choice; a town whose stores differ lists them. */
+type Area = { key: string; city: string; label: string; rates: CityTaxRates };
+const AREAS: Area[] = CITY_TAX_RATES.flatMap((c) => {
+  const groups = new Map<string, string[]>();
+  for (const [slug, o] of Object.entries(STORE_LOCAL_SALES_TAX)) {
+    if (o.city !== c.city) continue;
+    const k = `${o.localSalesTax}|${o.taxTown || ""}`;
+    groups.set(k, [...(groups.get(k) || []), slug]);
+  }
+  if (!groups.size) return [{ key: c.city, city: c.city, label: c.city, rates: c }];
+  const split = [...groups.values()].map((slugs) => {
+    const r = storeRates(c, slugs[0]);
+    const names = slugs.map((s) => STORE_LOCAL_SALES_TAX[s].name || s).join(", ");
+    return { key: `${c.city}|${slugs.join(",")}`, city: c.city, label: `${c.city}: ${names}${r.taxTown ? ` (${r.taxTown})` : ""}`, rates: r };
+  });
+  return [{ key: c.city, city: c.city, label: `${c.city}: other stores`, rates: c }, ...split];
+});
+
 export default function PuffReceipt({ town, hub, label }: { town: string | null; hub: string; label: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [tag, setTag] = useState("40");
   const [kind, setKind] = useState<ThcTier>("flower");
-  const start = CITY_TAX_RATES.find((c) => c.city.toLowerCase() === (town || "").trim().toLowerCase()) || CITY_TAX_RATES[0];
-  const [city, setCity] = useState(start.city);
-  const rates = CITY_TAX_RATES.find((c) => c.city === city) || start;
+  const start = AREAS.find((a) => a.key.toLowerCase() === (town || "").trim().toLowerCase()) || AREAS[0];
+  const [areaKey, setAreaKey] = useState(start.key);
+  const area = AREAS.find((a) => a.key === areaKey) || start;
+  const rates = area.rates;
+  const place = rates.taxTown ?? rates.city;
   const price = Number(tag.replace(/[^\d.]/g, ""));
   const ok = Number.isFinite(price) && price > 0 && price < 5000;
   const r = ok ? calculateOutTheDoor(price, kind, rates) : null;
@@ -36,9 +58,9 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
     ? [
         { k: `Illinois cannabis tax, ${pct(STATE_EXCISE_RATES[kind])}`, v: r.cannabisExcise },
         { k: `Illinois sales tax, ${pct(rates.stateSalesTax)}`, v: r.stateSalesTax },
-        { k: `${rates.city} sales tax, ${pct(rates.localSalesTax)}`, v: r.localSalesTax },
+        { k: `${place} sales tax, ${pct(rates.localSalesTax)}`, v: r.localSalesTax },
         { k: `${rates.county} County cannabis tax, ${pct(rates.countyCannabisRot)}`, v: r.countyCannabisTax },
-        ...(rates.municipalCannabisRot > 0 ? [{ k: `${rates.city} cannabis tax, ${pct(rates.municipalCannabisRot)}`, v: r.municipalCannabisTax }] : []),
+        ...(rates.municipalCannabisRot > 0 ? [{ k: `${place} cannabis tax, ${pct(rates.municipalCannabisRot)}`, v: r.municipalCannabisTax }] : []),
       ]
     : [];
   // Each line is rounded to the cent; the total comes from the unrounded taxes, so say so when they differ.
@@ -64,7 +86,7 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
         <div id={`${id}-rcpt`} className="g-rcpt" role="region" aria-label={`${label} receipt`}>
           <div className="g-rcpt-head">
             <span>{label} receipt</span>
-            <span>{rates.city}, IL</span>
+            <span>{place}, IL</span>
           </div>
           <label className="g-rcpt-label" htmlFor={`${id}-tag`}>Price on the tag</label>
           <div className="g-rcpt-price">
@@ -79,9 +101,9 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
             ))}
           </div>
           <label className="g-rcpt-label" htmlFor={`${id}-town`}>Store&apos;s town</label>
-          <select id={`${id}-town`} className="g-rcpt-town" value={city} onChange={(e) => setCity(e.target.value)}>
-            {CITY_TAX_RATES.map((c) => (
-              <option key={c.city} value={c.city}>{c.city}</option>
+          <select id={`${id}-town`} className="g-rcpt-town" value={area.key} onChange={(e) => setAreaKey(e.target.value)}>
+            {AREAS.map((a) => (
+              <option key={a.key} value={a.key}>{a.label}</option>
             ))}
           </select>
           <div className="g-rcpt-tear" aria-hidden="true" />

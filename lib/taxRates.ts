@@ -215,11 +215,11 @@ export const CITY_TAX_RATES: ReadonlyArray<CityTaxRates> = [
  *  are not in that list, so they pay the city's base 8.50% (6.25% + 2.25%).
  *  The cannabis address file (mrfcannabisaddress-current.txt) agrees:
  *  14.50% base, 15.50% at Cloud 9. Re-check whenever the city table is. */
-export const STORE_LOCAL_SALES_TAX: Readonly<Record<string, { city: string; localSalesTax: number; taxTown?: string }>> = {
-  "noxx-east-peoria": { city: "East Peoria", localSalesTax: 0.0225 },
-  "nuera-east-peoria": { city: "East Peoria", localSalesTax: 0.0225 },
+export const STORE_LOCAL_SALES_TAX: Readonly<Record<string, { city: string; localSalesTax: number; taxTown?: string; name?: string }>> = {
+  "noxx-east-peoria": { city: "East Peoria", localSalesTax: 0.0225, name: "NOXX" },
+  "nuera-east-peoria": { city: "East Peoria", localSalesTax: 0.0225, name: "nuEra" },
   // Southern View: 6.25% state + 1.50% local = 7.75%; cannabis ROT 3% + 3% = 13.75%.
-  "share-springfield": { city: "Springfield", localSalesTax: 0.015, taxTown: "Southern View" },
+  "share-springfield": { city: "Springfield", localSalesTax: 0.015, taxTown: "Southern View", name: "SHARE" },
 };
 
 /** City rates, corrected for a store that sits outside the city's district.

@@ -140,9 +140,9 @@ function seenLine(d: KitDeal): string {
   const day = ctDay(d.verified_at);
   const t = ctTime(d.verified_at);
   const store = storeName(d);
-  if (d.source === "store_submitted") return `Posted by ${store} and shown on its own site. Nobody pays to rank.`;
-  if (!day || !t) return `Seen on ${store}'s own site. Nobody pays to rank.`;
-  return `Seen on ${store}'s own site ${day} at ${t}. Nobody pays to rank.`;
+  if (d.source === "store_submitted") return `Posted by ${store} and shown on its own site.`;
+  if (!day || !t) return `Seen on ${store}'s own site.`;
+  return `Seen on ${store}'s own site ${day} at ${t}.`;
 }
 
 /** The wink seal means one thing: we read this deal on the store's own site

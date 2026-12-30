@@ -468,7 +468,7 @@ export default function LocationAware() {
     // disappears.
     return (
       <button type="button" onClick={openPicker} style={linkBtn}>
-        Set your city
+        Pick your town
       </button>
     );
   }

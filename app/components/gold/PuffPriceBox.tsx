@@ -48,7 +48,7 @@ export default function PuffPriceBox({ town, heading = "h2", from = "home" }: { 
         <div className="g-pp-ask">
           <PuffReceipt town={town} hub={brand.otd.hub} label={brand.otd.name} />
           <div className="g-pp-row">
-            <span className="g-pp-k">Or shop a budget:</span>
+            <span className="g-pp-k">Or start with a budget:</span>
             {BUDGETS.map((b) => (
               <Link key={b} href={budgetHref(b, town)} className="g-pp-amt" data-track="puff_budget" data-track-from={from}>${b}</Link>
             ))}
