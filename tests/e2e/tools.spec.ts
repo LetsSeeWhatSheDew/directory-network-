@@ -90,7 +90,7 @@ test("Homepage Puff Price receipt: opens in place, $40 flower in Peoria = $50.00
   await rcpt.getByRole("radio", { name: /edible/i }).click();
   await expect(rcpt.locator(".g-rcpt-total")).not.toContainText("$50.00");
   // East Peoria: NOXX and nuEra pay 2.25% local sales tax, not the 3.25% at Cloud 9's address.
-  await rcpt.getByRole("radio", { name: /flower/i }).click();
+  await rcpt.getByRole("radio", { name: /pre-roll/i }).click();
   await rcpt.getByRole("combobox").selectOption({ label: "East Peoria: NOXX, nuEra" });
   await expect(rcpt.locator(".g-rcpt-math")).toContainText("East Peoria sales tax, 2.25%");
   await rcpt.getByRole("combobox").selectOption({ label: "Springfield: SHARE (Southern View)" });

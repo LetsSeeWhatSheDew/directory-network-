@@ -13,9 +13,10 @@ import { useId, useState } from "react";
 import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, STORE_LOCAL_SALES_TAX, storeRates, type CityTaxRates, type ThcTier } from "../../../lib/taxRates";
 import { OtdTag } from "./PuffTag";
 
+// Same words as the deal-page calculator (app/components/OtdCalc.tsx), so the tier each choice assumes is said.
 const KINDS: { t: ThcTier; label: string }[] = [
-  { t: "flower", label: "Flower or pre-roll" },
-  { t: "concentrate", label: "Vape cart or dab" },
+  { t: "flower", label: "Flower / pre-roll, 35% THC or under" },
+  { t: "concentrate", label: "Vape / dab / flower over 35% THC" },
   { t: "edible", label: "Edible" },
 ];
 
@@ -128,12 +129,12 @@ export default function PuffReceipt({ town, hub, label }: { town: string | null;
                 <div className="tot"><dt>{label}</dt><dd>{money(r.outTheDoor)}</dd></div>
               </dl>
               <p>
-                Every tax is on the price on the tag.{rounded ? " Each line is rounded to the cent; the total is figured before rounding." : ""} A business district can add a little; a flower or pre-roll over 35% THC, or a cart at 35% or under, is taxed differently:{" "}
+                Every tax is on the price on the tag.{rounded ? " Each line is rounded to the cent; the total is figured before rounding." : ""} THC means adjusted THC (delta-9 plus 0.877 × THCA) for flower and dabs, and the THC in the oil for a cart; a cart at 35% or under is taxed like flower:{" "}
                 <Link href="/illinois-cannabis-tax-calculator">use the full calculator</Link>.
               </p>
             </details>
           )}
-          <p className="g-rcpt-fine">The counter always has the final word.</p>
+          <p className="g-rcpt-fine">Uses the tax rate at the street address of the stores we list there. The counter always has the final word.</p>
         </div>
       )}
     </div>
