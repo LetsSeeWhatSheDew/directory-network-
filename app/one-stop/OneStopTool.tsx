@@ -4,7 +4,7 @@
 // store near you with the lowest Puff Price for the whole list, then directions.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ONE_STOP_SIZES, rankOneStop, directionsTo, type OneStopTown } from "../../lib/oneStop";
+import { ONE_STOP_SIZES, rankOneStop, directionsTo, readLabel, type OneStopTown } from "../../lib/oneStop";
 import type { RefUnit } from "../../lib/goodPrice";
 import { savedTownIn } from "../../lib/savedTown";
 import { track } from "../../lib/track";
@@ -31,6 +31,8 @@ const CSS = `
 .ost-rest{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .ost-rest li{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;font-variant-numeric:tabular-nums}
 .ost-small{font-size:.84rem;color:var(--pp-muted);line-height:1.5;margin:0}
+.ost-cover{font-size:.84rem;color:#1F4A33;margin:-4px 0 0;line-height:1.45}
+.ost-rest small{color:var(--pp-muted)}
 `;
 
 export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
@@ -83,6 +85,11 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
           {towns.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
         </select>
       </label>
+      <p className="ost-cover">
+        {town.allStores >= town.stores.length && town.allStores > 0
+          ? `Comparing ${town.stores.length} of the ${town.allStores} stores within 15 miles of ${town.name}: the ones whose online menus we can read.`
+          : `Comparing ${town.stores.length} store${town.stores.length === 1 ? "" : "s"} within 15 miles of ${town.name} whose online menus we can read.`}
+      </p>
 
       <div className="ost-win" aria-live="polite">
         {!order.length ? (
@@ -91,7 +98,7 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
           <p className="ost-small">No store menu we read {where} lists all of that today ({listWords}). Try fewer things.</p>
         ) : (
           <>
-            <div className="ost-eyebrow">Your one stop {where}</div>
+            <div className="ost-eyebrow">Your cheapest one stop {where}</div>
             <div className="ost-store">
               <Link href={`/dispensary/${win.store.slug}`}>{win.store.name}</Link>
               {win.store.city !== town.name ? <small> · {win.store.city}</small> : null}
@@ -105,26 +112,33 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
                 </li>
               ))}
             </ul>
+            <p className="ost-small">
+              Each line is that store&apos;s cheapest of any brand, so this is the lowest you can pay there, not a typical basket.
+              {readLabel(win.store.readAt) ? ` Menu read ${readLabel(win.store.readAt)}.` : ""}
+            </p>
             <a className="g-btn ost-go" href={directionsTo(win.store)} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={win.store.slug} data-track-from="one_stop">
               Take me there →
             </a>
             {rows.length > 1 && (
               <>
-                <div className="ost-eyebrow">Same list at other stores {where}</div>
+                <div className="ost-eyebrow">Your list at other stores {where}</div>
                 <ul className="ost-rest">
                   {rows.slice(1, 4).map((r) => (
                     <li key={r.store.slug}>
-                      <Link href={`/dispensary/${r.store.slug}`}>{r.store.name}</Link>
-                      <span>{money(r.total)} <small>+{money(r.total - win.total)}</small></span>
+                      <span>
+                        <Link href={`/dispensary/${r.store.slug}`}>{r.store.name}</Link>
+                        {readLabel(r.store.readAt) ? <small> · read {readLabel(r.store.readAt)}</small> : null}
+                      </span>
+                      <span>{money(r.total)} <small>· {money(r.total - win.total)} more</small></span>
                     </li>
                   ))}
                 </ul>
               </>
             )}
             <p className="ost-small">
-              Each store&apos;s cheapest {listWords}, any brand, from its own online menu (read in the last 36 hours), with that store&apos;s town tax.
-              {missing > 0 ? ` ${missing} store${missing === 1 ? "" : "s"} ${where} ${missing === 1 ? "doesn't" : "don't"} list everything you picked, so ${missing === 1 ? "it isn't" : "they aren't"} counted.` : ""}
-              {" "}Stores whose sites block automated reading aren&apos;t included. The counter always has the final word.
+              Each store&apos;s cheapest {listWords} from its own online menu (read in the last 36 hours), with that store&apos;s town tax. Brands and products differ from store to store.
+              {missing > 0 ? ` ${missing} nearby store${missing === 1 ? "" : "s"} didn't list everything on your list, so we couldn't compare a full total there. ${missing === 1 ? "It" : "They"} may still carry some of it.` : ""}
+              {" "}Stores whose sites block automated reading aren&apos;t included. A menu isn&apos;t a stock guarantee, and the counter always has the final word.
             </p>
           </>
         )}

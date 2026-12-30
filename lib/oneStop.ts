@@ -12,10 +12,18 @@ export type OneStopStore = {
   city: string;
   lat: number | null;
   lng: number | null;
+  /** ISO time of the store's newest menu read we used (null if unknown). */
+  readAt: string | null;
   /** Each size's cheapest at this store, tax in for the store's town. */
   items: Partial<Record<RefUnit, OneStopItem>>;
 };
-export type OneStopTown = { slug: string; name: string; stores: OneStopStore[] };
+export type OneStopTown = {
+  slug: string;
+  name: string;
+  stores: OneStopStore[];
+  /** Licensed stores within 15 miles, read or not (0 when unknown). */
+  allStores: number;
+};
 
 export const ONE_STOP_SIZES: ReadonlyArray<{ ref: RefUnit; label: string; word: string }> = [
   { ref: "eighth", label: "Eighth", word: "eighth" },
@@ -27,16 +35,17 @@ const cents = (n: number) => Number(n.toFixed(2));
 
 /** Group a town's menu items into stores, each with its cheapest per size. */
 export function storesFromItems(
-  items: ReadonlyArray<{ ref: RefUnit; listingSlug: string; storeName: string; city: string; otd: number; pretax: number; product: string; brand?: string | null; lat?: number | null; lng?: number | null }>
+  items: ReadonlyArray<{ ref: RefUnit; listingSlug: string; storeName: string; city: string; otd: number; pretax: number; product: string; brand?: string | null; lat?: number | null; lng?: number | null; checkedAt?: string | null }>
 ): OneStopStore[] {
   const by = new Map<string, OneStopStore>();
   for (const i of items) {
     if (!Number.isFinite(i.otd) || i.otd <= 0) continue;
     let s = by.get(i.listingSlug);
     if (!s) {
-      s = { slug: i.listingSlug, name: i.storeName, city: i.city, lat: i.lat ?? null, lng: i.lng ?? null, items: {} };
+      s = { slug: i.listingSlug, name: i.storeName, city: i.city, lat: i.lat ?? null, lng: i.lng ?? null, readAt: null, items: {} };
       by.set(i.listingSlug, s);
     }
+    if (i.checkedAt && (!s.readAt || i.checkedAt > s.readAt)) s.readAt = i.checkedAt;
     const cur = s.items[i.ref];
     if (!cur || i.otd < cur.otd) {
       const brand = (i.brand || "").trim();
@@ -67,6 +76,15 @@ export function rankOneStop(stores: ReadonlyArray<OneStopStore>, picks: Readonly
   }
   rows.sort((a, b) => a.total - b.total || a.store.name.localeCompare(b.store.name));
   return { rows, missing };
+}
+
+const READ_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short", hour: "numeric", minute: "2-digit" });
+
+/** "Tue 9:40 PM" in Central time: the same on the server and in the browser. */
+export function readLabel(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : READ_FMT.format(d);
 }
 
 export function directionsTo(s: Pick<OneStopStore, "lat" | "lng" | "name" | "city">): string {
