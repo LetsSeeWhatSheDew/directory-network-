@@ -18,7 +18,7 @@ export const revalidate = 3600;
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
 
 export const metadata: Metadata = {
-  title: "For Dispensaries — Free Listing, Free First Report, Nobody Pays to Rank",
+  title: "For Dispensaries — See How Your Prices Compare Locally, First Report Free",
   description:
     "Central Illinois dispensaries: we list the deals we can check on your own site, free, link shoppers to your own menu, and fix mistakes the same day. Nobody can pay to rank, including you.",
   alternates: { canonical: `${brand.url}/for-dispensaries` },
@@ -70,6 +70,8 @@ export default async function ForDispensariesPage() {
   const menus = board.stores;
   const cities = new Set(stores.map((s) => s.city)).size;
   const storesWithDeals = new Set(live.map((d) => d.listing_slug).filter(Boolean)).size;
+  const prices = PLANS.map((p) => `$${p.price}`);
+  const priceWords = prices.length > 1 ? `${prices.slice(0, -1).join(", ")} or ${prices[prices.length - 1]}` : prices.join("");
 
   const faqLd = {
     "@context": "https://schema.org",
@@ -80,20 +82,30 @@ export default async function ForDispensariesPage() {
   return (
     <GuideShell
       eyebrow="For dispensaries"
-      title="Your first market report is free. Your listing stays free."
-      lede={<>Nobody can pay to rank, including you. Every day we read the deals on your own site and list the ones we can check there, next to every other store in your city, with a link back to your own menu.</>}
+      title="See how your prices compare locally. First report free."
+      lede={
+        <>
+          {/* Round 14 (Dec 29-30, 2026; GPT-1): lead with market intelligence; taps are supporting evidence. */}
+          We compare the deals and shelf prices we can check on local dispensaries&apos; own websites, so you can see what nearby stores are
+          running and how their prices compare. We can read shelf-price menus at {menus} of {stores.length} stores today, and every report names
+          the ones it includes. Nobody pays to rank, including you. Your first report is free, once; ongoing plans are {priceWords} a month.
+        </>
+      }
       jsonLd={faqLd}
     >
-      <h2 className="gp-h2">What shoppers see</h2>
+      <h2 className="gp-h2">What we read, and what shoppers see</h2>
       <div className="gp-grid">
         <div className="gp-card"><span>Stores tracked</span><span className="gp-big">{stores.length}</span><span>in {cities} Central Illinois cities, deals checked daily on their own sites</span></div>
         <div className="gp-card"><span>Stores with deals live</span><span className="gp-big">{storesWithDeals}</span><span>{live.length} deals right now</span></div>
         <div className="gp-card"><span>Menus we can read</span><span className="gp-big">{menus}</span><span>for shelf-price comparisons; the rest load in ways we can&apos;t read yet</span></div>
       </div>
       <p className="gp-p" style={{ marginTop: 14 }}>
-        Your deals appear on your city page, the all-deals page and your own store page, ranked by the size of the saving, with the price after tax where you post a price.
-        Shared lists show up to {STORE_CAP.cityList} deals per store with a link to the rest; your store page shows every one.
-        Shelf prices we read from your menu carry an &ldquo;Order on their menu&rdquo; link to your own online menu: shoppers order and pay you, and your report counts those taps. <b>Your report shows how often shoppers tap from PuffPrice to your menu, directions and phone. We count taps, not store visits or sales.</b>
+        Your private market report shows how your deals and prices compare with nearby dispensaries. Shoppers see the deals we check on your own
+        website on your city page, the all-deals page and your store page, ordered by the size of the saving under the same rules for every store;
+        nobody can pay for a higher position. Where we have enough to work it out, shoppers see the price with tax in; otherwise they can use our
+        shelf-price calculator. Shared lists show up to {STORE_CAP.cityList} deals per store; your store page shows every one.
+        Shelf prices we read from your menu link straight to your own online menu (&ldquo;Order on their menu&rdquo;): shoppers order and pay you, not PuffPrice.
+        <b> Your private report also shows taps to your menu, directions and phone. We count taps, not confirmed store visits or sales.</b>
       </p>
 
       <h2 className="gp-h2">What&apos;s free, and what isn&apos;t</h2>
@@ -128,7 +140,11 @@ export default async function ForDispensariesPage() {
       </div>
 
       <h2 className="gp-h2" id="find-your-store">Find your store</h2>
-      <p className="gp-note">Your free report (your traffic on PuffPrice, live deals, how your discounts compare with your city) is private to your store. Claim your listing and we&apos;ll send you the link.</p>
+      <p className="gp-note">
+        Your first private market report is free, once: your deals and discounts against nearby stores, listed shelf prices where we can read the
+        menus, and exactly which stores were included. It also shows your page on PuffPrice and taps to your menu, directions and phone (not
+        confirmed visits or sales). Find your store below and claim your free report; ongoing reports are {priceWords} a month.
+      </p>
       <div className="gp-list">
         {stores.map((s) => (
           <Link key={s.slug} href={`/claim/${s.slug}`} className="gp-row">
