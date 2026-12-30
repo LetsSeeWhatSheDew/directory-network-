@@ -65,10 +65,6 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
               Cheapest {unitWord(hero.unit)} <span className="g-italic">{hero.region ? "across Central Illinois" : `near ${hero.city}`}</span>
             </h2>
           </div>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <Link className="g-more" href="/budget">What $40 buys</Link>
-            <Link className="g-more" href={hero.region ? "/cheapest" : compareHref(hero.city)}>All prices</Link>
-          </div>
         </div>
         {hero.guessed && (
           <p className="g-note">
@@ -84,7 +80,7 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
         {best ? (
           <div className="g-group g-ladder-box">
             <ol className="g-lines g-ladder">
-              {ladder.map((it, i) => {
+              {ladder.slice(0, 3).map((it, i) => {
                 const ml = milesLabel(it.milesFrom ?? null);
                 const diff = it.otd - best.otd;
                 const name = cleanProduct(it.product, it.brand);
@@ -109,6 +105,9 @@ export function PriceBoardSection({ hero }: { hero: PriceHero }) {
                 );
               })}
             </ol>
+            {ladder.length > 3 && (
+              <Link className="g-more" href={hero.region ? "/cheapest" : compareHref(hero.city)} style={{ display: "inline-block", marginTop: 10 }}>See all {ladder.length} stores →</Link>
+            )}
           </div>
         ) : (
           <p className="g-note">No store near {hero.city} had a fresh menu price for this size today. We don&rsquo;t guess.</p>

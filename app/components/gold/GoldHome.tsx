@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CategoryArt, Grain } from "./Art";
-import { DealGuyPitch, TipGal, Spot, CAST, hostOfDay } from "./Mascot";
+import { DealGuyPitch, Spot, CAST, hostOfDay } from "./Mascot";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow } from "./Kit";
@@ -212,8 +212,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
         <div className="g-wrap">
           <div className="g-alert">
             <div>
-              <TipGal compact tip="Psst. I'll send you the good ones." />
-              <div className="g-eyebrow">Free. No account.</div>
+              <div className="g-eyebrow">Psst. Free, no account.</div>
               <h2 id="g-alert" className="g-display">Your town&rsquo;s best deals, <span className="g-italic g-gold-text">every Monday.</span></h2>
               <p>One email a week. Unsubscribe in one tap. Rather a ping on your phone? <Link href="/alerts">Turn on phone alerts</Link>.</p>
             </div>

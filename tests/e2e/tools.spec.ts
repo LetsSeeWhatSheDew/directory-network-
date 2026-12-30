@@ -71,3 +71,26 @@ test("Find this product: same product, different prices, searchable, fits the sc
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways).toBeLessThanOrEqual(1);
 });
+
+// Dec 30, 2026 (Matthew: "click here to find out exactly what you'll pay when you walk out the door"): the
+// homepage Puff Price receipt opens in place, the tax lines add up, and it fits a 390px phone.
+test("Homepage Puff Price receipt: opens in place, $40 flower in Peoria = $50.00, fits the screen", async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.fulfill({ status: 200, body: "" }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const close = page.getByRole("button", { name: /close/i });
+  if (await close.isVisible().catch(() => false)) await close.click();
+  await page.getByRole("link", { name: /walking out the door/i }).click();
+  const rcpt = page.locator(".g-rcpt");
+  await expect(rcpt).toBeVisible();
+  await rcpt.getByRole("combobox").selectOption("Peoria");
+  await expect(rcpt.locator(".g-rcpt-total")).toContainText("$50.00");
+  await rcpt.locator("summary").click();
+  await expect(rcpt.locator(".g-rcpt-math")).toContainText("Illinois cannabis tax, 10%");
+  await rcpt.getByRole("radio", { name: /edible/i }).click();
+  await expect(rcpt.locator(".g-rcpt-total")).not.toContainText("$50.00");
+  const text = await rcpt.innerText();
+  expect(text).not.toMatch(/NaN|undefined/);
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  expect(sideways).toBe(false);
+});

@@ -1,0 +1,119 @@
+"use client";
+// The Puff Price receipt, opened right on the homepage (Dec 30, 2026).
+// Matthew: "click here to find out exactly what you'll pay when you walk out the door". GPT-1's design round:
+// "a real shelf price going in, a Puff Price receipt coming out", with the tax lines under the total behind
+// "What's your Puff Price?" (Matthew's words for that toggle, replacing "Show me the math").
+// The shopper types the price on the tag; every tax is on that shelf price (lib/taxRates, corrected Dec 30).
+// Town rates only (no store overrides); the counter always has the final word. Without JavaScript the button
+// is a plain link to /puff-price.
+import Link from "next/link";
+import { useId, useState } from "react";
+import { CITY_TAX_RATES, calculateOutTheDoor, STATE_EXCISE_RATES, type ThcTier } from "../../../lib/taxRates";
+import { OtdTag } from "./PuffTag";
+
+const KINDS: { t: ThcTier; label: string }[] = [
+  { t: "flower", label: "Flower or pre-roll" },
+  { t: "concentrate", label: "Vape cart or dab" },
+  { t: "edible", label: "Edible" },
+];
+
+const money = (n: number) => `$${n.toFixed(2)}`;
+const pct = (r: number) => `${(Math.round(r * 10000) / 100).toString()}%`;
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+export default function PuffReceipt({ town, hub, label }: { town: string | null; hub: string; label: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [tag, setTag] = useState("40");
+  const [kind, setKind] = useState<ThcTier>("flower");
+  const start = CITY_TAX_RATES.find((c) => c.city.toLowerCase() === (town || "").trim().toLowerCase()) || CITY_TAX_RATES[0];
+  const [city, setCity] = useState(start.city);
+  const rates = CITY_TAX_RATES.find((c) => c.city === city) || start;
+  const price = Number(tag.replace(/[^\d.]/g, ""));
+  const ok = Number.isFinite(price) && price > 0 && price < 5000;
+  const r = ok ? calculateOutTheDoor(price, kind, rates) : null;
+  const lines = r
+    ? [
+        { k: `Illinois cannabis tax, ${pct(STATE_EXCISE_RATES[kind])}`, v: r.cannabisExcise },
+        { k: `Illinois sales tax, ${pct(rates.stateSalesTax)}`, v: r.stateSalesTax },
+        { k: `${rates.city} sales tax, ${pct(rates.localSalesTax)}`, v: r.localSalesTax },
+        { k: `${rates.county} County cannabis tax, ${pct(rates.countyCannabisRot)}`, v: r.countyCannabisTax },
+        ...(rates.municipalCannabisRot > 0 ? [{ k: `${rates.city} cannabis tax, ${pct(rates.municipalCannabisRot)}`, v: r.municipalCannabisTax }] : []),
+      ]
+    : [];
+  // Each line is rounded to the cent; the total comes from the unrounded taxes, so say so when they differ.
+  const rounded = r ? Math.abs(cents(price + lines.reduce((s, l) => s + cents(l.v), 0)) - cents(r.outTheDoor)) >= 0.005 : false;
+
+  return (
+    <div className="g-rcpt-wrap">
+      <a
+        className="g-pp-go"
+        href={hub}
+        aria-expanded={open}
+        aria-controls={`${id}-rcpt`}
+        data-track="puff_way"
+        data-track-from="home-receipt"
+        onClick={(e) => {
+          e.preventDefault();
+          setOpen((o) => !o);
+        }}
+      >
+        {open ? "Close" : `Find out what you'll pay walking out the door →`}
+      </a>
+      {open && (
+        <div id={`${id}-rcpt`} className="g-rcpt" role="region" aria-label={`${label} receipt`}>
+          <div className="g-rcpt-head">
+            <span>{label} receipt</span>
+            <span>{rates.city}, IL</span>
+          </div>
+          <label className="g-rcpt-label" htmlFor={`${id}-tag`}>Price on the tag</label>
+          <div className="g-rcpt-price">
+            <span aria-hidden="true">$</span>
+            <input id={`${id}-tag`} inputMode="decimal" autoComplete="off" value={tag} onChange={(e) => setTag(e.target.value)} aria-describedby={`${id}-total`} />
+          </div>
+          <div className="g-rcpt-kinds" role="radiogroup" aria-label="What is it?">
+            {KINDS.map((x) => (
+              <button key={x.t} type="button" role="radio" aria-checked={kind === x.t} className={kind === x.t ? "on" : ""} onClick={() => setKind(x.t)}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <label className="g-rcpt-label" htmlFor={`${id}-town`}>Store&apos;s town</label>
+          <select id={`${id}-town`} className="g-rcpt-town" value={city} onChange={(e) => setCity(e.target.value)}>
+            {CITY_TAX_RATES.map((c) => (
+              <option key={c.city} value={c.city}>{c.city}</option>
+            ))}
+          </select>
+          <div className="g-rcpt-tear" aria-hidden="true" />
+          <div id={`${id}-total`} className="g-rcpt-total" aria-live="polite">
+            {r ? (
+              <>
+                <span>You pay walking out the door</span>
+                <OtdTag value={money(r.outTheDoor)} note="tax in" size="md" />
+              </>
+            ) : (
+              <span>Type the price on the tag to see your {label}.</span>
+            )}
+          </div>
+          {r && (
+            <details className="g-rcpt-math">
+              <summary>What&apos;s your {label}?</summary>
+              <dl>
+                <div><dt>Price on the tag</dt><dd>{money(price)}</dd></div>
+                {lines.map((l) => (
+                  <div key={l.k}><dt>{l.k}</dt><dd>+{money(cents(l.v))}</dd></div>
+                ))}
+                <div className="tot"><dt>{label}</dt><dd>{money(r.outTheDoor)}</dd></div>
+              </dl>
+              <p>
+                Every tax is on the price on the tag.{rounded ? " Each line is rounded to the cent; the total is figured before rounding." : ""} A business district can add a little; a flower or pre-roll over 35% THC, or a cart at 35% or under, is taxed differently:{" "}
+                <Link href="/illinois-cannabis-tax-calculator">use the full calculator</Link>.
+              </p>
+            </details>
+          )}
+          <p className="g-rcpt-fine">The counter always has the final word.</p>
+        </div>
+      )}
+    </div>
+  );
+}

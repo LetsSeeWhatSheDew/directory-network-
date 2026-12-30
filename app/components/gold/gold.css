@@ -309,7 +309,7 @@ html[data-brand="full"] .g-ticket.g-branded .g-ticket-art { background: rgba(12,
 @media (min-width: 900px) { .g-cats { grid-template-columns: repeat(4, 1fr); } }
 .g-cat {
   position: relative; overflow: hidden; display: grid; gap: 4px; align-content: end;
-  min-height: 168px; padding: 16px; border-radius: var(--g-r-tile); text-decoration: none;
+  min-height: 76px; padding: 12px 64px 12px 14px; border-radius: var(--g-r-tile); text-decoration: none;
   background: var(--g-cream); color: var(--g-ink);
   --g-art-fill: #d9ac4f; --g-art-leaf: #9cc9a6; --g-art-hair: #d8673f; --g-art-body: #fbf5e8;
 }
@@ -317,9 +317,9 @@ html[data-brand="full"] .g-ticket.g-branded .g-ticket-art { background: rgba(12,
 .g-cat:nth-child(3) { background: #cfe2cf; }
 .g-cat:nth-child(4) { background: #f2cdb3; }
 .g-cat:hover .g-cat-art { transform: rotate(-4deg) scale(1.04); }
-.g-cat-art { position: absolute; top: 12px; right: 10px; width: 92px; height: 92px; color: var(--g-ink); transition: transform .4s ease; }
-.g-cat b { font-family: var(--g-display); font-variation-settings: "SOFT" 100, "opsz" 72; font-weight: 700; font-size: clamp(21px, 6vw, 26px); line-height: 1; }
-.g-cat span { font-size: 14px; font-weight: 600; color: var(--g-ink-2); }
+.g-cat-art { position: absolute; top: 50%; right: 8px; width: 52px; height: 52px; margin-top: -26px; color: var(--g-ink); transition: transform .4s ease; }
+.g-cat b { font-family: var(--g-display); font-variation-settings: "SOFT" 100, "opsz" 72; font-weight: 700; font-size: clamp(19px, 5vw, 22px); line-height: 1; }
+.g-cat span { font-size: 13px; font-weight: 600; color: var(--g-ink-2); }
 
 /* towns */
 .g-towns { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -334,7 +334,7 @@ html[data-brand="full"] .g-ticket.g-branded .g-ticket-art { background: rgba(12,
 /* alerts card */
 .g-alert {
   position: relative; overflow: hidden; isolation: isolate;
-  border-radius: var(--g-r-card); padding: 28px 22px; background: var(--g-forest-2);
+  border-radius: var(--g-r-card); padding: 24px 20px; background: var(--g-forest-2);
   border: 1px solid var(--g-line); display: grid; gap: 16px;
 }
 @media (min-width: 900px) { .g-alert { grid-template-columns: 1.2fr 1fr; align-items: center; padding: 40px; } }
@@ -622,6 +622,10 @@ a.g-line:hover { background: var(--g-cream); }
 .g-otd { display: inline-flex; }
 .g-otd-hero { grid-column: 1 / -1; justify-self: start; margin: 8px 0 0; }
 .g-otd-mini { justify-self: start; margin: -2px 0 2px; }
+/* Dec 30, 2026: the store's posted price, before tax, on its own line (never mixed with the tax-in tag). */
+.g-shelf { margin: 4px 0 0; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: inherit; opacity: .85; }
+.g-shelf-hero { grid-column: 1 / -1; justify-self: start; }
+.g-shelf-mini { margin: 0 0 4px; color: rgba(244,234,213,.85); opacity: 1; }
 /* In a deal line the tag gets its own row under the name and the pill, so a
    narrow phone never cuts it off. */
 .g-otd-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
@@ -734,11 +738,40 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-pp .g-eyebrow { color: var(--g-gold-hi); }
 .g-pp-h { margin: 0 0 6px; font-family: var(--font-gold-display), Georgia, serif; font-size: clamp(26px, 3.2vw, 34px); line-height: 1.1; font-weight: 700; color: var(--g-cream); }
 .g-pp-name { color: var(--g-gold-hi); letter-spacing: .02em; }
-/* Phones: the button spans the width (its text may take two lines, centered) and the budget label sits above
-   one row of four amounts. */
+/* The Puff Price receipt (Dec 30, 2026): a cream receipt that opens under the button, in place. */
+.g-rcpt-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.g-rcpt { box-sizing: border-box; width: 100%; max-width: 420px; min-width: 0; text-align: left; background: var(--g-cream); color: var(--g-ink); border-radius: 16px; padding: 16px 18px 14px; border: 1px solid rgba(217,172,79,.55); }
+.g-rcpt-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #7a5a17; margin-bottom: 10px; }
+.g-rcpt-label { display: block; font-size: 12.5px; font-weight: 700; margin: 10px 0 4px; color: var(--g-ink-2); }
+.g-rcpt-price { display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--g-ink); border-radius: 12px; padding: 6px 12px; background: #fffdf7; }
+.g-rcpt-price span { font-weight: 800; font-size: 22px; }
+.g-rcpt-price input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--g-ink); }
+.g-rcpt-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.g-rcpt-kinds button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(20,35,26,.3); background: transparent; color: var(--g-ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.g-rcpt-kinds button.on { background: var(--g-ink); color: var(--g-cream); border-color: var(--g-ink); }
+.g-rcpt-town { box-sizing: border-box; width: 100%; max-width: 100%; min-height: 40px; border-radius: 10px; border: 1px solid rgba(20,35,26,.3); background: #fffdf7; color: var(--g-ink); font: inherit; font-size: 15px; padding: 0 10px; }
+.g-rcpt-tear { margin: 14px -18px 12px; border-top: 2px dashed rgba(20,35,26,.25); }
+.g-rcpt-total { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; font-weight: 700; }
+.g-rcpt-math { margin-top: 10px; font-size: 13.5px; }
+.g-rcpt-math summary { cursor: pointer; font-weight: 800; color: var(--g-forest); text-decoration: underline; text-decoration-color: var(--g-gold); text-underline-offset: 3px; }
+.g-rcpt-math dl { margin: 8px 0 0; }
+.g-rcpt-math dl div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px dotted rgba(20,35,26,.2); }
+.g-rcpt-math dt { margin: 0; }
+.g-rcpt-math dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.g-rcpt-math dl div.tot { border-bottom: 0; font-weight: 800; font-size: 15px; }
+.g-rcpt-math p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--g-ink-2); }
+.g-rcpt-math p a { color: var(--g-forest); }
+.g-rcpt-fine { margin: 10px 0 0; font-size: 12px; color: var(--g-ink-2); }
+/* Dec 30, 2026 (Matthew: "Should we center it - and see if that helps clean it all up?"): the bar is one
+   centered stack, like the hero above it: the question, the line under it, the button, then the budgets. */
+.g-pp .g-pp-in { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 16px; }
+.g-pp .g-pp-ask { align-items: center; width: 100%; min-width: 0; }
+.g-pp-copy { min-width: 0; max-width: 100%; }
+.g-pp .g-pp-row, .g-pp .g-pp-more { justify-content: center; }
+/* Phones: the button spans the width (its text may take two lines) and the budget label sits above one row of
+   four amounts. */
 @media (max-width: 560px) {
-  .g-pp-ask { align-items: stretch; }
-  .g-pp-go { justify-content: center; text-align: center; border-radius: 16px; padding: 10px 16px; line-height: 1.3; }
+  .g-pp-go { width: 100%; justify-content: center; text-align: center; border-radius: 16px; padding: 10px 16px; line-height: 1.3; }
   .g-pp-k { flex-basis: 100%; margin: 0 0 2px; }
 }
 .g-pp-copy p { margin: 0; font-size: 15px; color: rgba(244,234,213,.8); }

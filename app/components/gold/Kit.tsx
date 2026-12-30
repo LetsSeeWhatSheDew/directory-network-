@@ -18,7 +18,7 @@ import { storeBrand } from "../../../lib/storeLogos";
 import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
 import { DealGuySeal, Spot, CastPortrait, type SpotName, type CastName } from "./Mascot";
-import { otdParts } from "../../../lib/otd";
+import { otdParts, parsePrice } from "../../../lib/otd";
 import { brand } from "../../../lib/brand";
 import StarStore from "./StarStore";
 import { OtdTag } from "./PuffTag";
@@ -117,6 +117,17 @@ export function PuffCheck({ deal, asLink = true, className = "" }: { deal: KitDe
   );
 }
 
+/** The store's own posted price, before tax, from the deal's own words (Dec 30, 2026 homepage round; Matthew:
+ *  "a disservice that there's no dollar amount on any other cards"). Its own line, so it never reads as the
+ *  tax-in Puff Price tag beside it. Multi-buys say the store's offer. Nothing for percent deals: no price posted. */
+export function ShelfLine({ deal, className = "" }: { deal: KitDeal; className?: string }) {
+  if (String(deal.discount_unit || "").toLowerCase() === "dollars" && deal.discount_type !== "fixed_price") return null; // "$10 off"
+  const p = parsePrice(deal.deal_title || deal.title || "", deal.category);
+  if (!p) return null;
+  const amt = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  return <p className={`g-shelf ${className}`}>{p.qty > 1 ? `${p.qty} for ${amt(p.price)}` : `Shelf price · ${amt(p.price)}`} · before tax</p>;
+}
+
 /** A deal's Puff Price as a tag (lib/otd otdParts). Nothing when we'd have to guess. */
 export function OtdNote({ deal, className = "", tone = "cream" }: { deal: KitDeal; className?: string; tone?: "cream" | "forest" }) {
   const p = otdParts({ ...deal, deal_title: deal.deal_title || deal.title });
@@ -173,6 +184,7 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
             <CategoryArt category={cat} />
           </div>
           {a && <p className="g-product">{productOf(deal)}</p>}
+          <ShelfLine deal={deal} className="g-shelf-hero" />
           <OtdNote deal={deal} className="g-otd-hero" />
           <PuffCheck deal={deal} className="g-pcheck-hero" />
         </div>
@@ -231,6 +243,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
         <CategoryArt category={artCategory(deal)} className="g-mini-art" />
       </div>
       <div className="g-mini-prod">{productOf(deal)}</div>
+      <ShelfLine deal={deal} className="g-shelf-mini" />
       <OtdNote deal={deal} className="g-otd-mini" tone="forest" />
       <div className="g-mini-store">
         <span>{br && <StoreMark />}{storeName(deal)}</span>

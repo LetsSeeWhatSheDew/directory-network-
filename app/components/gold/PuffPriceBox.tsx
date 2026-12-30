@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { brand } from "../../../lib/brand";
 import { CENTRAL_IL_CITIES } from "../../../lib/constants/regions";
+import PuffReceipt from "./PuffReceipt";
 
 export const BUDGETS = [20, 40, 60, 100];
 
@@ -45,7 +46,7 @@ export default function PuffPriceBox({ town, heading = "h2", from = "home" }: { 
           <p>The shelf price plus every Illinois and local tax{town ? ` in ${town}` : ""}.</p>
         </div>
         <div className="g-pp-ask">
-          <Link className="g-pp-go" href={brand.otd.hub} data-track="puff_way" data-track-from={`${from}-find`}>Find out what you&apos;ll pay walking out the door →</Link>
+          <PuffReceipt town={town} hub={brand.otd.hub} label={brand.otd.name} />
           <div className="g-pp-row">
             <span className="g-pp-k">Or shop a budget:</span>
             {BUDGETS.map((b) => (
