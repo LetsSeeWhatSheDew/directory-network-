@@ -1,4 +1,5 @@
 import { inferCategory } from "../inferCategory";
+import { PageReadRecorder, describeTotals, type PageReadSink } from "./pageReads";
 // lib/scraper/cil-deal-scraper.ts
 // Shared scraper core used by both the CLI script (scripts/scrape-cil-deals.ts)
 // and the Vercel cron route (app/api/cron/scrape-deals/route.ts).
@@ -582,7 +583,8 @@ async function scrapeListing(
   fetcher?: HtmlFetcher,
   urlOverrides?: Record<string, string[]>,
   deadlineMs: number = Number.POSITIVE_INFINITY,
-  requestDelayMs: number = REQUEST_DELAY_MS
+  requestDelayMs: number = REQUEST_DELAY_MS,
+  pageReads?: PageReadSink
 ): Promise<{ deals: ScrapedDeal[]; error?: string; skipped?: string }> {
   const override = urlOverrides?.[listing.slug] ?? (fetcher ? undefined : STORE_PAGE_URLS[listing.slug]);
   // A store with a known deals page (urlOverrides) is scraped from that page
@@ -651,6 +653,11 @@ async function scrapeListing(
         const off = offStorePage(res.url || candidateUrl, candidateUrl, scope === "/" ? "" : scope);
         if (off) { miss(candidateUrl, off); continue; }
         htmls = [await res.text()];
+        // Keep a dated copy of the store's page as read (lib/scraper/pageReads.ts).
+        pageReads?.add({
+          slug: listing.slug, kind: "deals_page", url: res.url || candidateUrl, status: res.status,
+          contentType: res.headers.get("content-type"), body: htmls[0],
+        });
       }
       const deals = collapseVariantDeals(htmls.flatMap((h) => extractDealsFromHtml(h, candidateUrl, listing.slug)));
       for (const d of deals) {
@@ -877,6 +884,13 @@ export async function runCilScrape(cfg: RunConfig): Promise<ScraperSummary> {
     }
   }
 
+  // Static runs keep a dated copy of every store page they read (rendered runs
+  // keep their own, in scripts/scrape-rendered-deals.ts). Writes only with --apply.
+  const pageReads =
+    cfg.mode === "live" && cfg.apply && cfg.serviceKey && !cfg.fetcher
+      ? new PageReadRecorder({ supabaseUrl: cfg.supabaseUrl, serviceKey: cfg.serviceKey }, "static")
+      : null;
+
   const allScraped: ScrapedDeal[] = [];
   for (const l of cilListings) {
     if (cfg.deadlineAt && Date.now() > cfg.deadlineAt) {
@@ -891,7 +905,7 @@ export async function runCilScrape(cfg: RunConfig): Promise<ScraperSummary> {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const r = budget
         ? await Promise.race([
-            scrapeListing(l, cfg.fetcher, cfg.urlOverrides, storeDeadline, cfg.requestDelayMs),
+            scrapeListing(l, cfg.fetcher, cfg.urlOverrides, storeDeadline, cfg.requestDelayMs, pageReads ?? undefined),
             new Promise<{ deals: ScrapedDeal[]; error?: string; skipped?: string }>((resolve) => {
               timer = setTimeout(
                 () => resolve({ deals: [], error: `timeout: store exceeded ${Math.round(budget / 1000)}s budget` }),
@@ -899,7 +913,9 @@ export async function runCilScrape(cfg: RunConfig): Promise<ScraperSummary> {
               );
             }),
           ]).finally(() => clearTimeout(timer))
-        : await scrapeListing(l, cfg.fetcher, cfg.urlOverrides, undefined, cfg.requestDelayMs);
+        : await scrapeListing(l, cfg.fetcher, cfg.urlOverrides, undefined, cfg.requestDelayMs, pageReads ?? undefined);
+      // Upload this store's page copies in the background while the next store reads.
+      if (pageReads) void pageReads.flush({ waitMs: 0 });
       if (r.skipped) {
         summary.fetch_errors.push({ slug: l.slug, error: `skipped:${r.skipped}` });
         continue;
@@ -1057,6 +1073,12 @@ export async function runCilScrape(cfg: RunConfig): Promise<ScraperSummary> {
       else summary.deals_updated.push({ slug: u.scraped.listing_slug, title: u.scraped.title });
     }
     for (const a of agedOut) summary.deals_aged.push({ slug: a.listing_slug, title: a.title });
+  }
+
+  if (pageReads) {
+    // The last page copies. Capped so the Vercel cron (maxDuration 300 s) never waits on them.
+    await Promise.race([pageReads.flush({ waitMs: 0 }), sleep(15_000)]);
+    console.log(describeTotals(pageReads.totals));
   }
 
   summary.finished_at = new Date().toISOString();

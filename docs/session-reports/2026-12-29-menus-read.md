@@ -126,3 +126,28 @@ logged `menu_deadline_reached`. Deals were fine: found 234, insert 1, update
 
 Not proven on GitHub yet: the next scheduled run is the test. Workflow change
 d1999a5 (order memory + `MENU_DEADLINE_MS: '750000'`) is still Matthew's push.
+
+## Dec 30, part 3: keep everything the readers load
+
+Matthew, Dec 30: "shouldnt we be saving EVERYTHING, so we have all of the information somoeone might want?"
+Checked in code: deals kept a percent and a name (often our own stock phrase), no reader ever wrote
+sale_price/original_price, and the menu reader kept three product types (REF_UNITS: eighth, cart_1g,
+gummies_100mg). Everything else a store published was read and thrown away.
+
+Built (`lib/scraper/pageReads.ts`, tests/unit/pageReads.test.ts):
+- Every page and data response the reader loads from a store's own site is kept as a dated gzip copy in a
+  private Storage bucket `page-reads`, with one row per read in `store_page_reads` (store, URL, time, status,
+  size, sha256, where the copy is). An unchanged page reuses its last copy, so only changes take space.
+- Browser reader (scripts/scrape-rendered-deals.ts): deal pages and every menu data call (Dutchie, Jane,
+  Sweed, Treez, LeafBridge, Cresco...), via a per-page response watch; uploads run in the background between
+  stores; the final wait is capped before the hard deadline.
+- Simple-site reader (lib/scraper/cil-deal-scraper.ts, the Vercel cron): each store page it reads; final wait
+  capped at 15 s (the cron's limit is 300 s).
+- Not kept: trackers, images, fonts, scripts, stylesheets, bot-check pages, redirects. Same source rules as
+  before (own site, robots, no bot-check bypass). --apply only; dry runs keep nothing.
+
+Needs `sql/migrations/2026-12-30-store-page-reads.sql` (written, NOT applied, Matthew's step). Until it runs,
+each run logs one line ("page copies: not kept this run — ... not applied yet") and the readers work as before.
+
+Next (not built): pull the store's own deal wording, stated prices, products and sizes, and every menu
+product out of these copies into proper tables; then the cards and the store report show them (Claude 1).

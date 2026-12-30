@@ -62,6 +62,7 @@ import {
 } from "../lib/scraper/menuCapture";
 import { REF_UNITS, REF_DEF } from "../lib/menuPrices";
 import { menuStopAt, fmtMinSec } from "../lib/scraper/menuClock";
+import { PageReadRecorder, describeTotals, type PageReadKind } from "../lib/scraper/pageReads";
 import {
   tidyPromoName, notACannabisDeal, namesPastDate, DEAL_SIGNAL, offerCatalog,
   RISE_IL_DEALS_URL, isRiseIlDealsUrl, pageSaysAllIllinois, parseRiseDealCards, BLOOM_IL_STORES, readDealCards,
@@ -101,6 +102,10 @@ const STORE_BUDGET_MS = budget("STORE_BUDGET_MS", 90_000);
 const SOFT_DEADLINE_MS = budget("SOFT_DEADLINE_MS", 14 * 60_000);
 const HARD_DEADLINE_MS = budget("HARD_DEADLINE_MS", 22 * 60_000);
 const MENU_DEADLINE_MS = budget("MENU_DEADLINE_MS", 11 * 60_000);
+// Every page and data response the reader loads from a store's own site is
+// kept as a dated copy (lib/scraper/pageReads.ts; Matthew Dec 30: "shouldnt we
+// be saving EVERYTHING"). --apply only; dry runs keep nothing.
+const pageReads = new PageReadRecorder(APPLY && SERVICE_KEY ? { supabaseUrl: SB, serviceKey: SERVICE_KEY } : null, "rendered");
 const MENUS_ONLY = process.argv.includes("--menus-only");
 const NO_MENUS = process.argv.includes("--no-menus");
 const TRIGGER = "manual" as const;
@@ -339,18 +344,22 @@ function makeFetcher(ctx: BrowserContext): HtmlFetcher {
     return out;
   };
 
-  const withPage = async <T,>(url: string, fn: (page: Page) => Promise<T | null>): Promise<T | null> => {
+  const withPage = async <T,>(url: string, fn: (page: Page) => Promise<T | null>, keep?: { slug: string; kind: PageReadKind }): Promise<T | null> => {
     let page: Page | null = null;
     try {
       page = await withTimeout(ctx.newPage(), ACTION_TIMEOUT_MS, "newPage");
       page.setDefaultTimeout(ACTION_TIMEOUT_MS);
       page.setDefaultNavigationTimeout(NAV_TIMEOUT_MS);
+      if (keep) pageReads.watch(page, keep.slug, keep.kind);
       return await withTimeout(fn(page), PAGE_BUDGET_MS, `page ${url}`);
     } catch (err) {
       console.log(`  · ${url}: ${(err as Error).message.slice(0, 120)}`);
       return null;
     } finally {
-      if (page) await withTimeout(page.close(), 5000, "page.close").catch(() => {});
+      if (page) {
+        if (keep) await pageReads.settle(3000);
+        await withTimeout(page.close(), 5000, "page.close").catch(() => {});
+      }
     }
   };
 
@@ -361,7 +370,11 @@ function makeFetcher(ctx: BrowserContext): HtmlFetcher {
   const riseDealsFor = async (url: string, listingSlug?: string): Promise<string[] | null> => {
     let pending = chainPages.get(url);
     if (!pending) {
-      pending = withPage(url, async (page) => ((await openPage(url, page)) ? readDealCards(page, ACTION_TIMEOUT_MS) : null));
+      pending = withPage(
+        url,
+        async (page) => ((await openPage(url, page)) ? readDealCards(page, ACTION_TIMEOUT_MS) : null),
+        listingSlug ? { slug: listingSlug, kind: "deals_page" } : undefined
+      );
       chainPages.set(url, pending);
       const got = await pending;
       if (!got) console.log(`  · ${url}: not read (bot challenge or load failure) — no Bloom deals this run`);
@@ -382,7 +395,7 @@ function makeFetcher(ctx: BrowserContext): HtmlFetcher {
 
   return async (url, listingSlug) => {
     if (isRiseIlDealsUrl(url)) return riseDealsFor(url, listingSlug);
-    return withPage(url, (page) => fetchOnce(url, page));
+    return withPage(url, (page) => fetchOnce(url, page), listingSlug ? { slug: listingSlug, kind: "deals_page" } : undefined);
   };
 }
 
@@ -473,6 +486,7 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
       page = await withTimeout(pageCtx.newPage(), ACTION_TIMEOUT_MS, "newPage");
       page.setDefaultTimeout(ACTION_TIMEOUT_MS);
       page.setDefaultNavigationTimeout(NAV_TIMEOUT_MS);
+      pageReads.watch(page, slug, "menu");
       r = await withTimeout(
         captureStoreMenu({
           page, slug, source: MENU_SOURCES[slug], budgetMs: STORE_BUDGET_MS - 5000, navTimeoutMs: NAV_TIMEOUT_MS,
@@ -484,8 +498,13 @@ async function menuPhaseInner(ctx: BrowserContext, getJaneCtx: () => Promise<Bro
     } catch (e) {
       r = { slug, platform: MENU_SOURCES[slug].platform, status: "error", items: [], dropped: [], error: (e as Error).message.slice(0, 160), pageLoads: 1, dataCalls: 0, durationMs: STORE_BUDGET_MS, sourceUrl: MENU_SOURCES[slug].url };
     } finally {
-      if (page) await withTimeout(page.close(), 5000, "page.close").catch(() => {});
+      if (page) {
+        await pageReads.settle(3000);
+        await withTimeout(page.close(), 5000, "page.close").catch(() => {});
+      }
     }
+    // Upload this store's copies in the background while the next store reads.
+    void pageReads.flush({ waitMs: 3000 });
     results.push(r);
     markMenuAttempted(orderState, slug);
     printMenuResult(r, listing.city);
@@ -619,6 +638,8 @@ process.on("unhandledRejection", (e) => void bail(`unhandled rejection: ${(e as 
       // deadline; a late bail() must not rewrite this row as partial/failed.
       runId = null;
     }
+    // Upload the deals pages' copies in the background while menus read.
+    void pageReads.flush({ waitMs: 3000 });
     mkdirSync("scrape-output", { recursive: true });
     writeFileSync(`scrape-output/rendered-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(summary, null, 2));
     console.log(`found ${summary.deals_found.length} · insert ${summary.deals_inserted.length} · update ${summary.deals_updated.length} · retire ${summary.deals_aged.length}`);
@@ -637,6 +658,14 @@ process.on("unhandledRejection", (e) => void bail(`unhandled rejection: ${(e as 
       } catch (e) {
         console.log(`menu prices aborted: ${(e as Error).message.slice(0, 200)}`);
       }
+    }
+    // Last copies: wait for them, but never past the hard deadline.
+    if (!finalizing) {
+      await Promise.race([
+        pageReads.flush({ waitMs: 5000, deadlineAt: start + HARD_DEADLINE_MS - 20_000 }),
+        new Promise((r) => setTimeout(r, 60_000)),
+      ]);
+      if (pageReads.enabled || pageReads.totals.disabled) console.log(describeTotals(pageReads.totals));
     }
   } finally {
     if (!finalizing) await closeBrowser();
