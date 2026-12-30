@@ -38,3 +38,9 @@ test("Springfield says IL so it isn't read as Missouri", () => {
   assert.match(m.title, /^Springfield, IL Dispensary Deals Today: 25% Off/);
   assert.ok(m.title.length <= 60, m.title);
 });
+
+test("description doesn't repeat the percent from the store's own wording", () => {
+  const m = cityMeta("Springfield", [{ deal_title: "iC Collective Live Resin Vapes 55% Off", discount_value: 55, discount_unit: "percent", name: "SHARE", slug: "share-springfield" }], 6);
+  assert.doesNotMatch(m.description, /55% off.*55% off/i);
+  assert.match(m.description, /^55% off iC Collective Live Resin Vapes at SHARE today\./);
+});
