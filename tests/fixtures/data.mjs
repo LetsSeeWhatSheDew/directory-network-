@@ -378,6 +378,11 @@ export function buildTables(nowMs = Date.now()) {
     listing_review_stats,
     scraper_runs,
     deal_price_history,
+    // One deal with the store's own line and a posted price (lib/dealMoneyHome -> dealMoney "shelf"), so the
+    // homepage shows a dollar-first ticket in tests (Dec 30, 2026).
+    deal_details: [
+      { deal_id: id(5002), listing_slug: "nuera-east-peoria", store_text: "20% off vapes: 1g carts now $32", fine_print: null, stated_prices: [{ amount: 32, text: "$32", role: "sale" }], sold_out: false, project_tag: "green" },
+    ],
   };
 }
 

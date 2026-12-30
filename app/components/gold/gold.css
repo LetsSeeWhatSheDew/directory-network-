@@ -634,6 +634,15 @@ a.g-line:hover { background: var(--g-cream); }
 .g-money-quiet .g-money-1 { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .75; }
 .g-money.g-shelf-hero { grid-column: 1 / -1; justify-self: start; }
 .g-money.g-shelf-mini { margin: 0 0 4px; color: rgba(244,234,213,.9); }
+/* A real dollar figure as the big number (GPT-1, Dec 30): sized so "$148.50" fits beside the art on a phone. */
+.g-save-money .g-num { font-size: clamp(50px, 14vw, 84px); letter-spacing: -0.035em; }
+.g-save-money .g-off { display: block; margin: 8px 0 0; font-family: var(--g-body); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.2; }
+.g-mini-money { font-size: 40px; }
+.g-mini-money small span { display: block; white-space: nowrap; }
+.g-mini-money small { display: block; margin: 6px 0 0; font-family: var(--g-body); font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.2; }
+p.g-money-rest { margin: 2px 0 0; }
+p.g-money-rest.g-shelf-hero { grid-column: 1 / -1; justify-self: start; }
+p.g-money-rest.g-shelf-mini { margin: 0 0 4px; color: rgba(244,234,213,.85); }
 /* In a deal line the tag gets its own row under the name and the pill, so a
    narrow phone never cuts it off. */
 .g-otd-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }

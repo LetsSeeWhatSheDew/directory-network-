@@ -54,3 +54,29 @@ setup; your W-9 through that setup. (For you: ask your bank in writing before th
 
 **Before you leave: all done Dec 30.** hi@puffprice.com reaches your Jacaranda inbox; the report-link secret is set;
 the batch is live and checked; a private report link opened. Left: look at /one-stop and the sample report on your phone once.
+
+## The 60-second homepage walkthrough (Dec 30, ~1:15 PM; GPT-1's script, Claude 1 checked each example live)
+
+Read the homepage count right before you go in; it changes all day.
+
+1. "Here's PuffPrice. Right now it shows [X] deals at [Y] Central Illinois stores, all from the stores' own sites."
+2. "This is the part I want you to see: What's your Puff Price?" Tap the gold button. The receipt opens right there:
+   $40 flower in Peoria comes back **$50.00, tax in**. Tap "What's your Puff Price?" under it: every tax line, each on
+   the price on the tag. "The counter always has the final word."
+3. "Look at these two cards." One with a real price: Pumpkin Bites at Cookies Peoria Heights, **$20.36 Puff Price, tax
+   in** (shelf price $15; checked live at 1:08 PM: $15 + 20% + 6.25% + 3.5% + 3% + 3% = $20.36). One without: "Item prices
+   vary". "If the store doesn't post one price, we don't make one up."
+4. "Down here: the three cheapest eighths near you, tax in. Same size, different brands."
+5. "And nobody pays to rank."
+6. Turn to the owner: "For a store, PuffPrice shows where your prices sit against the stores near you, and what
+   changed this week."
+
+Questions to expect:
+- "Is that really tax included?" "Yes: every Illinois and local tax, at the store's own address. The register has the
+  final word."
+- "Why doesn't every deal show a dollar amount?" "Some stores only post a percentage. We won't guess."
+- "Will this bring customers in?" "I can't promise visits or sales. We count the taps on your links, and the report
+  shows them."
+
+Cards change with every menu read: if Pumpkin Bites is gone, use any card that shows a Puff Price, and don't quote a
+number you haven't just seen on the screen.

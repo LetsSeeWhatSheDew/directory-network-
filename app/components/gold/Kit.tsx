@@ -50,7 +50,7 @@ export type KitDeal = {
   /** First seen in the last 24 hours (lib/newDeals.ts). */
   is_new?: boolean;
   /** The card's money label from lib/dealMoneyHome (homepage); other pages fall back to ShelfLine. */
-  money?: { kind: string; lines: string[] };
+  money?: { kind: string; lines: string[]; puffPrice?: number | null; shelfPrice?: number | null };
 };
 
 export function Arrow() {
@@ -147,6 +147,24 @@ export function MoneyLines({ deal, className = "" }: { deal: KitDeal; className?
   );
 }
 
+/** The ticket's big number when the deal has one honest dollar figure (GPT-1's design round, Dec 30, 2026):
+ *  a Puff Price (exact item, tax known) or one shelf price. `rest` = the lines still to show under it. */
+type BigMoney = { num: string; label: string; rest: string[] };
+const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+export function bigMoney(deal: KitDeal): BigMoney | null {
+  const m = deal.money;
+  if (!m) return null;
+  if (m.kind === "puff" && m.puffPrice != null && m.puffPrice > 0) return { num: usd(m.puffPrice), label: "Puff Price · tax in", rest: m.lines.slice(1) };
+  if (m.kind === "shelf" && m.shelfPrice != null && m.shelfPrice > 0) return { num: usd(m.shelfPrice), label: "Shelf price · before tax", rest: [] };
+  // Several items at one price ("Two listed eighths: $30 each"): the each-price leads, the count stays under it.
+  if (m.kind === "same_price" && m.puffPrice != null && m.puffPrice > 0) return { num: usd(m.puffPrice), label: "Puff Price each · tax in", rest: m.lines.slice(1) };
+  if (m.kind === "same_price" && m.shelfPrice != null && m.shelfPrice > 0) {
+    const count = (m.lines[m.lines.length - 1] || "").split(":")[0].trim();
+    return { num: usd(m.shelfPrice), label: "Shelf price each · before tax", rest: count ? [count] : [] };
+  }
+  return null;
+}
+
 /** True when the money lines already carry a Puff Price, so the card doesn't show a second one. */
 const hasPuff = (deal: KitDeal) => !!deal.money?.lines.some((l) => /PUFF PRICE/.test(l));
 
@@ -182,18 +200,24 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
   const isPct = a?.kind === "percent";
   const words = cleanDealTitle(deal.deal_title || deal.title) || "Deal";
   const br = brandOf(deal);
+  const big = bigMoney(deal);
   return (
     <div>
       <div className="g-ticket-wrap">
       {seal && checkedToday(deal) && <DealGuySeal />}
-      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
+      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={big ? `Top pick: ${productOf(deal)}, ${big.num} ${big.label} at ${storeName(deal)}` : a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}
           <div className="g-ticket-label">
             <span>{label || (scope === "region" ? "Today's top pick · Central IL" : scope === "widened" ? "Closest big one" : "Today's top pick near you")}</span>
             <span>{deal.city}</span>
           </div>
-          {a ? (
+          {big ? (
+            <div className="g-save g-display g-save-money">
+              <span className="g-num">{big.num}</span>
+              <span className="g-off">{big.label}</span>
+            </div>
+          ) : a ? (
             <div className="g-save g-display">
               {a.upTo && <span className="g-off" style={{ display: "block", marginLeft: 0, fontSize: 20 }}>up to</span>}
               <span className="g-num">{isPct ? a.big.replace("%", "") : a.big}</span>
@@ -205,8 +229,8 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
           <div className="g-ticket-art">
             <CategoryArt category={cat} />
           </div>
-          {a && <p className="g-product">{productOf(deal)}</p>}
-          <MoneyLines deal={deal} className="g-shelf-hero" />
+          {(a || big) && <p className="g-product">{productOf(deal)}{big && a ? ` · ${a.upTo ? "up to " : ""}${a.big} off` : ""}</p>}
+          {big ? big.rest.map((l) => <p key={l} className="g-money-2 g-shelf-hero g-money-rest">{l}</p>) : <MoneyLines deal={deal} className="g-shelf-hero" />}
           {!hasPuff(deal) && <OtdNote deal={deal} className="g-otd-hero" />}
           <PuffCheck deal={deal} className="g-pcheck-hero" />
         </div>
@@ -250,22 +274,30 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
 
 export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | null }) {
   const a = amountOf(deal);
-  if (!a) return null;
+  const big = bigMoney(deal);
+  if (!a && !big) return null;
   const ml = milesLabel(milesTo(deal, origin));
-  const isPct = a.kind === "percent";
+  const isPct = a?.kind === "percent";
   const br = brandOf(deal);
   return (
     <Link className={`g-mini${br ? " g-branded" : ""}`} style={br?.style} href={storeHref(deal)} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="mini_ticket">
       {br && <Watermark />}
       <div className="g-mini-top">
-        <div className="g-mini-save g-display">
-          {isPct ? a.big.replace("%", "") : a.big}
-          <small>{isPct ? "%" : "off"}</small>
-        </div>
+        {big ? (
+          <div className="g-mini-save g-mini-money g-display">
+            {big.num}
+            <small>{big.label.split(" · ").map((x) => <span key={x}>{x}</span>)}</small>
+          </div>
+        ) : a ? (
+          <div className="g-mini-save g-display">
+            {isPct ? a.big.replace("%", "") : a.big}
+            <small>{isPct ? "%" : "off"}</small>
+          </div>
+        ) : null}
         <CategoryArt category={artCategory(deal)} className="g-mini-art" />
       </div>
-      <div className="g-mini-prod">{productOf(deal)}</div>
-      <MoneyLines deal={deal} className="g-shelf-mini" />
+      <div className="g-mini-prod">{productOf(deal)}{big && a ? ` · ${a.big} off` : ""}</div>
+      {big ? big.rest.map((l) => <p key={l} className="g-money-2 g-shelf-mini g-money-rest">{l}</p>) : <MoneyLines deal={deal} className="g-shelf-mini" />}
       {!hasPuff(deal) && <OtdNote deal={deal} className="g-otd-mini" tone="forest" />}
       <div className="g-mini-store">
         <span>{br && <StoreMark />}{storeName(deal)}</span>

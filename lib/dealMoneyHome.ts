@@ -25,7 +25,7 @@ const FRESH_HOURS = 36;
 const PAGE = 1000;
 const MAX_ROWS = 5000; // one store's products; a bigger answer is a bad read, not a menu
 
-export type CardMoney = { kind: MoneyKind; lines: string[] };
+export type CardMoney = { kind: MoneyKind; lines: string[]; puffPrice: number | null; shelfPrice: number | null };
 
 type DetailRow = { deal_id: string; store_text: string; fine_print: string | null; stated_prices: StatedPrice[] | null; sold_out: boolean | null };
 
@@ -99,7 +99,7 @@ export async function withDealMoney<T extends MoneyDeal>(deals: T[]): Promise<(T
         storeSlug: slug || null,
       });
       kinds[m.kind] = (kinds[m.kind] || 0) + 1;
-      return { ...d, money: { kind: m.kind, lines: m.lines } };
+      return { ...d, money: { kind: m.kind, lines: m.lines, puffPrice: m.puffPrice, shelfPrice: m.shelfPrice } };
     } catch {
       return d;
     }
