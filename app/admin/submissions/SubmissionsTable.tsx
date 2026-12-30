@@ -87,10 +87,16 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
     return [...s].sort();
   }, [rows]);
 
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+
   async function approve(id: string) {
     setDecisions((d) => ({ ...d, [id]: { state: "pending" } }));
     try {
-      const res = await fetch(`/api/admin/submissions/${id}/approve`, { method: "POST" });
+      const res = await fetch(`/api/admin/submissions/${id}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ checkedStorePage: checked[id] === true }),
+      });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setDecisions((d) => ({ ...d, [id]: { state: "done", ok: false, message: body.error ?? `HTTP ${res.status}` } }));
@@ -217,10 +223,19 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
                         {decision.message}
                       </span>
                     ) : (
-                      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                        <label style={{ fontSize: "0.75rem", display: "flex", gap: 4, alignItems: "center" }} title="A posted deal goes live only once the store's own website shows it.">
+                          <input
+                            type="checkbox"
+                            checked={checked[r.id] === true}
+                            disabled={!r.source_url}
+                            onChange={(e) => setChecked((c) => ({ ...c, [r.id]: e.target.checked }))}
+                          />
+                          {r.source_url ? "Their site shows it" : "No store link"}
+                        </label>
                         <button
                           onClick={() => approve(r.id)}
-                          disabled={decision.state === "pending"}
+                          disabled={decision.state === "pending" || checked[r.id] !== true}
                           style={approveBtn}
                         >
                           Approve

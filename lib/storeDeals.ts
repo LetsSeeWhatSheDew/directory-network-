@@ -202,6 +202,47 @@ export function fromDispensaryForm(body: Record<string, unknown>): { ok: true; r
   };
 }
 
+// ── the store's own page (Matthew, Dec 29, 2026: "A posted deal shows only
+// after the store's own site shows it too") ─────────────────────────────
+
+const MARKETPLACES = /(^|\.)(leafly\.com|weedmaps\.com|dutchie\.com|iheartjane\.com|jane\.com|eaze\.com|allbud\.com|google\.com|facebook\.com|instagram\.com)$/i;
+
+function hostOf(u: string | null | undefined): string | null {
+  try {
+    const h = new URL(String(u || "").trim()).hostname.toLowerCase();
+    return h || null;
+  } catch {
+    return null;
+  }
+}
+
+/** The domain a store owns: its website's host without "www.", cut to its
+ *  last two labels (shop.aromahillcannabis.com -> aromahillcannabis.com). */
+export function ownDomain(website: string | null | undefined): string | null {
+  const h = hostOf(website);
+  if (!h || MARKETPLACES.test(h)) return null;
+  const parts = h.replace(/^www\./, "").split(".");
+  return parts.length >= 2 ? parts.slice(-2).join(".") : null;
+}
+
+/** A store-posted deal may go live only with a link to it on the store's own
+ *  website (its domain or a subdomain of it). Marketplaces, social pages and
+ *  any other site are refused. `sites` = the store's website on file
+ *  (master_listings.website; there is no menu_url column, read 2026-12-29). */
+export function storeSiteProof(sourceUrl: string | null | undefined, sites: Array<string | null | undefined>):
+  { ok: true; domain: string } | { ok: false; why: string } {
+  if (!sourceUrl || !/^https?:\/\/\S+$/i.test(String(sourceUrl).trim())) {
+    return { ok: false, why: "No link to this deal on the store's own website. A posted deal goes live only once the store's site shows it." };
+  }
+  const h = hostOf(sourceUrl);
+  if (!h) return { ok: false, why: "That link doesn't open as a web address." };
+  if (MARKETPLACES.test(h)) return { ok: false, why: `${h} isn't the store's own website (marketplaces and social pages don't count).` };
+  const domains = [...new Set(sites.map(ownDomain).filter((d): d is string => !!d))];
+  if (domains.length === 0) return { ok: false, why: "We have no website on file for this store, so we can't tell its own pages apart. Add its website first." };
+  const hit = domains.find((d) => h === d || h.endsWith(`.${d}`));
+  return hit ? { ok: true, domain: hit } : { ok: false, why: `${h} isn't the store's own website (${domains.join(" or ")}).` };
+}
+
 // ── approval: deal_submissions row → deals row ───────────────────────────
 
 const DEAL_CATEGORY: Record<string, string | null> = {

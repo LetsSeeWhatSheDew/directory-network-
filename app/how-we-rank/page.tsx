@@ -19,7 +19,7 @@ const RULES: { h: string; p: string; id?: string }[] = [
   },
   {
     h: "Deals come from the dispensary's own site.",
-    p: "We read each store's own website and online menu. We don't copy listings from Weedmaps, Leafly, or other aggregators — if we can't see it at the source, it doesn't go up. The one exception: a deal a store sends us itself, which we check before posting and mark \"Posted by the store\". It ranks by the same rules as every other deal.",
+    p: "We read each store's own website and online menu. We don't copy listings from Weedmaps, Leafly, or other aggregators — if we can't see it at the source, it doesn't go up. A store can also send us a deal we haven't picked up yet. We post it only once the store's own website shows it, link to that page, and mark it \"Posted by the store\". It ranks by the same rules as every other deal.",
   },
   {
     h: "Re-checked every day.",

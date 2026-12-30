@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { isAdmin } from "@/lib/adminAuth";
-import { submissionToDeal } from "@/lib/storeDeals";
+import { submissionToDeal, storeSiteProof } from "@/lib/storeDeals";
 
 function supabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -18,6 +18,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   }
 
   const { id } = await ctx.params;
+  // The approver confirms they opened the store's page and it shows this deal.
+  const sent = (await req.json().catch(() => ({}))) as { checkedStorePage?: unknown };
+  if (sent.checkedStorePage !== true) {
+    return NextResponse.json({ error: "Open the store's link first and tick that its own site shows this deal." }, { status: 422 });
+  }
   const { url, key } = supabase();
   if (!url || !key) {
     return NextResponse.json({ error: "Server not configured" }, { status: 500 });
@@ -57,12 +62,17 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     );
   }
   const listingRes = await fetch(
-    `${url}/rest/v1/master_listings?select=slug&project_tag=eq.green&slug=eq.${encodeURIComponent(slug)}&limit=1`,
+    `${url}/rest/v1/master_listings?select=slug,website&project_tag=eq.green&slug=eq.${encodeURIComponent(slug)}&limit=1`,
     { headers, cache: "no-store" }
   );
-  const listing = listingRes.ok ? ((await listingRes.json()) as unknown[]) : [];
+  const listing = listingRes.ok ? ((await listingRes.json()) as Array<{ website?: string | null }>) : [];
   if (!Array.isArray(listing) || listing.length === 0) {
     return NextResponse.json({ error: `No PuffPrice listing with slug "${slug}".` }, { status: 422 });
+  }
+  // A posted deal shows only once the store's own website shows it (Matthew, Dec 29, 2026).
+  const proof = storeSiteProof(typeof s.source_url === "string" ? s.source_url : null, [listing[0].website]);
+  if (!proof.ok) {
+    return NextResponse.json({ error: proof.why }, { status: 422 });
   }
 
   // Build the deals row: source='store_submitted', live now, project_tag='green'.

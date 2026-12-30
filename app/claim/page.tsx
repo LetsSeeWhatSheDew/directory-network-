@@ -70,7 +70,7 @@ export default function ClaimLandingPage() {
           </div>
           <div className="benefit">
             <span className="benefit-check">✓</span>
-            <span>Send us a deal your site doesn&apos;t show: we check it and post it, marked &ldquo;Posted by the store&rdquo;. It never changes your rank.</span>
+            <span>Send us a deal we haven&apos;t picked up, with the link to it on your own site: we post it once your site shows it, marked &ldquo;Posted by the store&rdquo;. It never changes your rank.</span>
           </div>
           <div className="benefit">
             <span className="benefit-check">✓</span>

@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fromDispensaryForm, submissionToDeal, parseSize, parseDays, parseDiscountNote, STORE_SUBMITTED_SOURCE } from "../../lib/storeDeals";
+import { fromDispensaryForm, submissionToDeal, parseSize, parseDays, parseDiscountNote, STORE_SUBMITTED_SOURCE, storeSiteProof, ownDomain } from "../../lib/storeDeals";
+import { validateSubmission } from "../../lib/submissionValidation";
 
 const form = {
   dispensary_name: "Beyond / Hello Peoria",
@@ -112,4 +113,28 @@ test("the submission route queues into deal_submissions and never writes deals",
   const approve = readFileSync(join(root, "app/api/admin/submissions/[id]/approve/route.ts"), "utf8");
   assert.match(approve, /await isAdmin\(/);
   assert.match(approve, /project_tag=eq\.green/);
+  // Approval needs the store's own page and the approver's tick (Dec 29, 2026).
+  assert.match(approve, /storeSiteProof\(/);
+  assert.match(approve, /checkedStorePage !== true/);
+});
+
+// Matthew, Dec 29, 2026: "A posted deal shows only after the store's own site shows it too".
+
+test("a posted deal needs a link on the store's own website", () => {
+  const sites = ["https://www.aromahillcannabis.com/", "https://shop.aromahillcannabis.com/peoria/menu"];
+  assert.equal(ownDomain("https://www.aromahillcannabis.com/"), "aromahillcannabis.com");
+  assert.ok(storeSiteProof("https://aromahillcannabis.com/deals", sites).ok);
+  assert.ok(storeSiteProof("https://shop.aromahillcannabis.com/peoria/specials", sites).ok);
+  for (const bad of [null, "", "javascript:alert(1)", "https://weedmaps.com/dispensaries/aroma-hill", "https://dutchie.com/dispensary/aroma-hill",
+    "https://www.instagram.com/aromahill", "https://aromahillcannabis.com.evil.example/deals", "https://notaromahillcannabis.com/deals"]) {
+    assert.equal(storeSiteProof(bad, sites).ok, false, String(bad));
+  }
+  // No website on file: nothing to compare against, so it can't go live.
+  assert.equal(storeSiteProof("https://aromahillcannabis.com/deals", [null, "https://dutchie.com/x"]).ok, false);
+});
+
+test("the store's form requires the link", () => {
+  const base = { dispensary_slug: "aroma-hill-peoria", submitter_email: "a@b.co", submitter_role: "owner", deal_title: "$25 eighths", category: "flower", weight_grams: 3.5, sale_price_usd: 25 } as Parameters<typeof validateSubmission>[0];
+  assert.ok(validateSubmission({ ...base, source_url: "" }).some((e) => e.field === "source_url"));
+  assert.ok(!validateSubmission({ ...base, source_url: "https://aromahillcannabis.com/deals" }).some((e) => e.field === "source_url"));
 });

@@ -48,7 +48,8 @@ export default async function SubmissionsPage() {
           <h1 style={{ fontSize: "1.5rem", margin: 0 }}>Deal submissions</h1>
           <p style={{ color: "var(--pp-muted)", margin: "4px 0 0", fontSize: "0.9rem" }}>
             {pending.length} pending review · Target SLA: p95 ≤ 24h · Approve publishes the deal now, labelled
-            source=store_submitted; nothing is public before that.
+            source=store_submitted; nothing is public before that. Approve works only with a link on the
+            store&apos;s own website that you opened and ticked (Matthew, Dec 29, 2026).
           </p>
         </div>
         <Link href="/admin" style={{ fontSize: "0.875rem", color: "var(--pp-mark)" }}>

@@ -574,7 +574,7 @@ export default async function DealPage({
                 <b>{exhaleBig}</b>
               </div>
               <p className="sv-line">Best bud for your buck$.</p>
-              <p className="sv-sub">{deal.source === "store_submitted" ? "Posted by the store and checked by PuffPrice." : "Seen on the store\u2019s own site."} The counter always has the final word.</p>
+              <p className="sv-sub">{deal.source === "store_submitted" ? "Posted by the store and shown on its own site." : "Seen on the store\u2019s own site."} The counter always has the final word.</p>
             </div>
           ) : otd ? (
             <div className="sv-exhale">
