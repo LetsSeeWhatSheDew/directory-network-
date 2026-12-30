@@ -63,15 +63,24 @@ list one for less, cheapest $22.77 at Aroma Hill Peoria, middle $28.45. A $9 pac
 **Watch:** Puff Price checks this week vs last on /admin. Note the hub card and menu link went live the same night,
 so a rise mixes the two.
 
-### Week 2 (target Wed Jan 6): "One stop"
+### Week 2's tool: "One stop" (built early, live Dec 29 night)
 
-Pick what you want (say an eighth and a pack of gummies). It finds the one store near you with the lowest Puff
-Price for the whole list, tax in, with a Get directions button.
-**Why this one:** it ends in a directions tap to one store, which is exactly what the store report counts, so it
-feeds Half 1. It uses the same menu reads as week 1 (eighth, 1g cart, 100mg gummies), so nothing new to read.
-**Limits to say on the page:** only the sizes we read; a store we can't read isn't in it; different brands.
-**Code window:** building it needs his typed "urgent" in that session, or the Friday 4-6 PM window (Jan 8 is after
-the target; Jan 1 is a holiday).
+Matthew: "Build it now" (Dec 29, ~10:50 PM). Live at **puffprice.com/one-stop** (4f08b28, round 12 fixes acf31de).
+Pick an eighth, a 1g cart, 100mg gummies or any mix, and your town. It shows the one store within 15 miles with the
+lowest Puff Price for the whole list (each store's cheapest at each size, any brand, that store's town tax), each
+line, "Take me there" (directions), the same list at up to 3 other stores ("$Y more"), how many stores near the
+town it compares ("Comparing N of the M stores within 15 miles"), when each menu was read, and how many stores
+didn't list everything. Linked first in the /puff-price "Or:" row, in the menu and the sitemap.
+**Why this one:** it ends in a directions tap to one store (`directions_tap` from `one_stop`), which the store report
+counts, so it feeds Half 1. Uses are counted as `puff_check` from `one_stop_<sizes>`.
+**First live try (Dec 29, ~11:40 PM, real prices):** eighth + 1g cart + 100mg gummies near Peoria = **$68.94 at
+Aroma Hill Peoria** ($22.77 + $36.23 + $9.94), **$11.79 less** than the next store (nuEra East Peoria $80.73).
+An eighth alone: Aroma Hill and Trinity on Glen tie at $22.77.
+**Round 12 (all four said yes):** Claude 2 checked the totals come from one read per store, no store twice, all
+24 directions links use a map point; tonight no town comes back empty or with one store (Champaign/Urbana: 2,
+both nuEra). Applied: coverage line, read times, "brands differ", "a menu isn't a stock guarantee", "$Y more".
+Kept "Puff Price" over GPT-2's "menu-listed total" (the name goes on every total).
+**Week 2's slot is open again.** Pick from the list below by Mon Jan 4, after week 1's numbers.
 
 ### Ideas waiting for later weeks (not picked)
 
@@ -84,4 +93,4 @@ the target; Jan 1 is a holiday).
 ## What is not decided here
 
 - Which 3 to 5 stores (needs the meeting and his read on who will say yes).
-- Whether "One stop" is still the right week-2 tool after week 1's numbers; switch if week 1 shows nobody uses tools.
+- Which tool fills week 2 now that One stop went live early; if week 1 shows nobody uses tools, spend week 2 on the store test instead.
