@@ -6,8 +6,8 @@ import { STORE_TALLIES, talliesFor, tallyLine, validTally, type StoreTally } fro
 const t = (o: Partial<StoreTally>): StoreTally => ({ slug: "store-a", from: "2027-01-04", to: "2027-01-17", asked: 212, yes: 6, enteredOn: "2027-01-18", ...o });
 
 test("a tally reads as a count, never a rate", () => {
-  assert.equal(tallyLine(t({})), "Jan 4 to Jan 17: your staff asked 212 customers; 6 said they found you through Puff Price.");
-  assert.equal(tallyLine(t({ yes: 0 })), "Jan 4 to Jan 17: your staff asked 212 customers; none said Puff Price.");
+  assert.equal(tallyLine(t({})), "Jan 4 to Jan 17: your staff asked 212 customers; 6 answered yes to “Did you find us through Puff Price?”");
+  assert.equal(tallyLine(t({ yes: 0 })), "Jan 4 to Jan 17: your staff asked 212 customers; none answered yes to “Did you find us through Puff Price?”");
   assert.doesNotMatch(tallyLine(t({})), /%/);
 });
 

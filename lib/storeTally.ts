@@ -45,10 +45,11 @@ export function talliesFor(slug: string, list: ReadonlyArray<StoreTally> = STORE
 const SHORT = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" });
 
-/** "Jan 4 to Jan 17: your staff asked 212 customers; 6 said they found you through Puff Price."
+/** "Jan 4 to Jan 17: your staff asked 212 customers; 6 answered yes to “Did you find us through Puff Price?”"
  *  No percentage: a few yeses out of a couple hundred asked is a count, not a rate. */
 export function tallyLine(t: StoreTally): string {
   const asked = `${t.asked} customer${t.asked === 1 ? "" : "s"}`;
-  const yes = t.yes === 0 ? "none said Puff Price" : `${t.yes} said they found you through Puff Price`;
-  return `${SHORT(t.from)} to ${SHORT(t.to)}: your staff asked ${asked}; ${yes}.`;
+  // GPT-2 round 14: say exactly what was recorded, the answer to one question, nothing more.
+  const yes = `${t.yes === 0 ? "none" : t.yes} answered yes to “Did you find us through Puff Price?”`;
+  return `${SHORT(t.from)} to ${SHORT(t.to)}: your staff asked ${asked}; ${yes}`;
 }

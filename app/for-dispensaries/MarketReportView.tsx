@@ -389,11 +389,11 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             <h2 className="mr-h2" data-keep-font="">Shopper referrals reported by your team</h2>
             <div className="mr-stats mr-stats-sm">
               <div><span>Customers asked</span><b>212</b><em>example number</em></div>
-              <div><span>Said Puff Price</span><b>6</b><em>example number</em></div>
+              <div><span>Answered yes</span><b>6</b><em>example number</em></div>
             </div>
             <p className="mr-note">
               <b>Example numbers.</b> During a <Link href="/for-dispensaries/tally">two-week tally</Link>, your staff ask &ldquo;Did you find us through Puff Price?&rdquo; at checkout.
-              Their count shows here, from your staff&apos;s own sheet, kept apart from the taps PuffPrice counts above.
+              Their count shows here, from your staff&apos;s own sheet: a separate count, not matched to individual PuffPrice taps or checked store visits.
             </p>
           </>
         ) : tallies.length ? (
@@ -402,7 +402,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
             <ul className="mr-p">
               {tallies.map((t) => <li key={`${t.from}-${t.to}`}>{tallyLine(t)}</li>)}
             </ul>
-            <p className="mr-note">From your staff&apos;s tally sheet, typed in as you sent it; PuffPrice doesn&apos;t check it. Kept apart from the taps above, which PuffPrice counts itself.</p>
+            <p className="mr-note">From your staff&apos;s tally sheet, typed in as you sent it; PuffPrice doesn&apos;t check it. A separate count your staff reported, not matched to individual PuffPrice taps or checked store visits.</p>
           </>
         ) : null}
 

@@ -25,10 +25,10 @@ For a store: "We list the deals we can check on your own site, link shoppers str
 
 ## If you only get one minute (GPT-1, round 13)
 
-1. **Open (10 s):** "I'm local to Central Illinois, and PuffPrice helps shoppers find local deals and understand what they'll actually pay, while giving dispensaries a private look at nearby prices and promotions."
+1. **Open (10 s):** "I'm local to Central Illinois, and PuffPrice helps shoppers find local deals and see the price with tax before they go in, while giving dispensaries a private look at nearby prices and promotions."
 2. **Show (25 s):** the town page for their store's town. Point at their listing and today's deals, and the link from a deal straight to their own menu. "When someone taps through to your menu, we record that in your private report. We count the tap, not a visit or a sale."
-3. **Ask (15 s):** "Would you be willing to take your free store report and have your staff ask one question at checkout for two weeks, so we can compare what your team hears with the taps PuffPrice records?" (Their count goes into their report under "Shopper referrals reported by your team", next to the taps and kept apart from them.)
-4. **Leave behind (10 s):** puffprice.com/for-dispensaries. "Your listing is free, your first report is free, and the paid plans are there if the information proves useful."
+3. **Ask (15 s):** "Would you be willing to take your free store report and have your staff ask one question at checkout for two weeks, so we can compare what your team hears with the taps PuffPrice records?" (Their count goes into their report under "Shopper referrals reported by your team": a separate staff count, not matched to our taps.)
+4. **Leave behind (10 s):** puffprice.com/for-dispensaries. "Your listing is free. You get one free private market report, with no long-term commitment. Paid plans are there if the information proves useful." (GPT-2: so the free report doesn't sound like it repeats.)
 
 **Don't**, in that minute: open every tool, walk through all three plans, defend the traffic numbers, or try to close a subscription. Earn the next conversation.
 
@@ -36,13 +36,13 @@ For a store: "We list the deals we can check on your own site, link shoppers str
 
 **An hour before (round 13):** on your phone, open puffprice.com and note the deals / stores line. Then open puffprice.com/one-stop, pick Peoria, tap all three (eighth, 1g cart, 100mg gummies), note the total and how much less it is than the next store, and leave that tab open. Quote those numbers, not the ones in this brief.
 
-**How to open (GPT-1, round 13):** "I'm local to Central Illinois, and PuffPrice helps shoppers find better deals and understand what they'll actually pay, while giving dispensaries a private look at how their prices and promotions compare nearby. I'd like to show you what we're seeing for your store." Don't open with the three prices; get to them in step 3.
+**How to open (GPT-1, round 13):** "I'm local to Central Illinois, and PuffPrice helps shoppers find better deals and see the price with tax before they go in, while giving dispensaries a private look at how their prices and promotions compare nearby. I'd like to show you what we're seeing for your store." Don't open with the three prices; get to them in step 3.
 
 **Before the demo (GPT-1, round 9):** ask which three nearby stores they watch most, and use those stores when you show prices and the report. Make it about their market, not a tour of Puff Price. Don't pitch the $150 / $300 / $550 plans in the first few minutes.
 
 1. **Homepage (0:00-0:35).** "[the homepage's number] deals at [N] stores today, read off each store's own site." Point at the line under it: *Free, no account · 21+ · Nobody pays to rank · Orders and payment go straight to the store.*
 2. **Pick Peoria (0:35-1:15).** The town page: today's deals, which stores are open, the "Share today's Peoria deals" button. The cheapest-eighth answer now says how many of the town's store menus it covers ("1 of 3 stores, not read: ...").
-3. **The Puff Price (1:15-2:05).** Cheapest eighth near Peoria: **$22.77 with tax** (Graffiti Black Velvet Cookies at Aroma Hill Peoria, $18.00 on the shelf, read Dec 29). "That $4.77 is the difference between the shelf tag and what you'll actually pay." (GPT-2: don't claim what nobody else shows.) The board also says how far apart the same size is near you, different brands.
+3. **The Puff Price (1:15-2:05).** Cheapest eighth near Peoria: **$22.77 with tax** (Graffiti Black Velvet Cookies at Aroma Hill Peoria, $18.00 on the shelf, read Dec 29). "That $4.77 is the tax: the gap between the shelf tag and the total with tax." (GPT-2: don't claim what nobody else shows.) The board also says how far apart the same size is near you, different brands.
    **One stop (new tonight, 30 s):** open puffprice.com/one-stop, tap 1g cart and 100mg gummies too. Near Peoria on Dec 29 the whole list was **$68.94 at Aroma Hill, $11.79 less than the next store**, every line shown, and a "Take me there" button. For a store: "When a shopper picks your store and taps for directions, it shows in your private report. We count the tap, not a visit or a sale." (GPT-1's wording.) Prices change with every read, so say "tonight it was..." and let the page show today's.
 4. **For Dispensaries (2:05-3:00). Free listing, the "Order on their menu" link to the store's own menu, the public sample report, the three plans ($150 / $300 / $550). Close with GPT-1's line:
    *If they ask what shoppers get:* open puffprice.com/puff-price (it now opens with the tool), type a shelf price from their own store, and show the Puff Price and how many store menus near them list one for less.
