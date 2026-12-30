@@ -31,6 +31,7 @@ import {
   type CheapestBoard,
   type CheapestItem,
   type RefUnit,
+  cleanProduct,
 } from "./menuPrices";
 import { milesBetween } from "./cityProfiles";
 import {
@@ -278,7 +279,7 @@ function wherePhrase(city: CityDef, scope: "city" | "near") {
 }
 
 function itemLine(it: CheapestItem): string {
-  const name = it.product.replace(/\s+/g, " ").trim();
+  const name = cleanProduct(it.product, it.brand) || it.product.replace(/\s+/g, " ").trim();
   const b = it.brand && !name.toLowerCase().startsWith(it.brand.toLowerCase()) ? `${it.brand} ` : "";
   return `${b}${name}`;
 }

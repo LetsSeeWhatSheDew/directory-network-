@@ -91,7 +91,8 @@ test("a 'sale' no lower than the usual price is flagged", () => {
 
   const pricier = compareToUsual({ pretax: 21, otd: 26.25, onSale: true }, u)!;
   assert.equal(pricier.saleNotLower, true);
-  assert.match(usualShort(pricier), /up from \$22\.50 with\u00a0tax/);
+  assert.match(usualShort(pricier), /^up \$\d+\.\d\d from its usual \$22\.50 with\u00a0tax$/);
+  assert.doesNotMatch(usualShort(pricier), /Sale/);
 
   const real = compareToUsual({ pretax: 15, otd: 18.75, onSale: true }, u)!;
   assert.equal(real.saleNotLower, false);

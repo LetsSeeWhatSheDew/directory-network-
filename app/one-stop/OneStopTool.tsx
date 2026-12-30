@@ -26,6 +26,8 @@ const CSS = `
 .ost-tagline{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--g-gold-ink,#8a6a1f)}
 .ost-num{font-size:clamp(56px,16vw,88px);line-height:.9;letter-spacing:-.04em;color:var(--g-forest,#10291C);font-variant-numeric:tabular-nums}
 .ost-taxin{font-size:14px;font-weight:700;color:var(--g-ink-2,#4f4a41);margin-top:4px}
+.ost-tie{display:flex;flex-wrap:wrap;gap:8px}
+.ost-tie a{font-weight:700;color:#10291C;text-underline-offset:3px}
 .ost-save{justify-self:start;background:#F6DC8F;color:#10291C;font-weight:800;font-size:15px;border-radius:999px;padding:6px 12px;line-height:1.25}
 .ost-eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#1F4A33}
 .ost-lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
@@ -139,6 +141,15 @@ export default function OneStopTool({ towns }: { towns: OneStopTown[] }) {
                   <a className="g-btn" href={directionsTo(win.store)} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={win.store.slug} data-track-from="one_stop">
                     Take me there →
                   </a>
+                  {ties.length > 0 && (
+                    <div className="ost-tie">
+                      {ties.map((t) => (
+                        <a key={t.store.slug} href={directionsTo(t.store)} target="_blank" rel="noopener noreferrer" data-track="directions_tap" data-track-slug={t.store.slug} data-track-from="one_stop">
+                          Or take me to {t.store.name} →
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </article>
             </div>

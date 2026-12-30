@@ -73,7 +73,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <h1 id="g-h1" className="g-display">
               Best Bud <span className="g-buck">For Your <span className="g-gold-text">Buck$</span></span>
             </h1>
-            <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores · all of Central IL</div>
+            <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals · {data.stores} stores with deals today · all of Central IL</div>
             {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else. */}
             <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · Orders and payment go straight to the store</p>
             <NewTodayCount deals={data.fresh} />

@@ -18,6 +18,7 @@ import {
   type RefUnit,
   thcAssumed,
   THC_ASSUMED_LABEL,
+  cleanProduct,
 } from "../../lib/menuPrices";
 import { QuickAnswer, FaqBlock, GUIDE_EXTRA_CSS, type Faq } from "../guides/GuideParts";
 import { townTable } from "../../lib/priceCheck";
@@ -79,7 +80,8 @@ function calm(s: string): string {
 }
 
 function itemLine(it: CheapestItem): string {
-  const name = calm(it.product.replace(/\s+/g, " ").trim());
+  // Dec 29: the rows already showed cleaned names; this sentence still printed "Daze Off Boarding Pass | Pre-Pack | 3.5g".
+  const name = calm(cleanProduct(it.product, it.brand) || it.product.replace(/\s+/g, " ").trim());
   // Many menus already start the product name with the brand.
   const brand = it.brand && !name.toLowerCase().startsWith(it.brand.toLowerCase()) ? `${calm(it.brand)} ` : "";
   return `${brand}${name}`;
@@ -94,7 +96,7 @@ function sentenceFor(ref: RefUnit, it: CheapestItem): string {
 export function quickAnswerText(board: CheapestBoard, where: string): string | null {
   const parts = REF_UNITS.map((r) => (board.byRef[r][0] ? sentenceFor(r, board.byRef[r][0]) : null)).filter(Boolean) as string[];
   if (!parts.length) return null;
-  return `On the store menus we read ${where} today, ${parts.join("; ")}. Prices include Illinois and local cannabis tax and come from each store's own online menu (${board.stores} store${board.stores === 1 ? "" : "s"}), same size, any brand.`;
+  return `On the store menus we read ${where} today, ${parts.join("; ")}. Prices include Illinois and local cannabis tax and come from each store's own online menu (${board.stores} store menu${board.stores === 1 ? "" : "s"} read), same size, any brand.`;
 }
 
 export function faqsFor(board: CheapestBoard, where: string): Faq[] {

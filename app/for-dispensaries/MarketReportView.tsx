@@ -6,9 +6,12 @@
 // reader via getCheapestBoard) or from lib/searchDemand.ts (Search Console,
 // copied by hand with its date). Missing data says so.
 //
-// sample = true (Dec 29, 2026): the same real numbers for one real store,
+// sample = true (Dec 29, 2026): the same real menu prices for one real store,
 // with every store name hidden ("Your store", "Store A", ...), its phone and
-// website not shown. Nothing is made up for the sample.
+// website not shown. Round 13 (all four agreed, Dec 29 night): menu prices are
+// public, so a local reader can still recognize the store, and the page says so;
+// the store's own visitor, view and tap counts are NOT shown publicly: the
+// sample shows labeled example numbers instead (SAMPLE_ACTIVITY).
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Host_Grotesk } from "next/font/google";
@@ -168,8 +171,9 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
   const [activity, rawMoves] = await Promise.all([getStoreActivity(slug), getCompetitorMoves(slug, store.city)]);
   // Sample: no town either (a town with one store would name it).
   const moves = rawMoves?.map((m) => (sample ? { ...m, store: label(m.slug, m.store), city: `${rows.find((r) => r.store.slug === m.slug)?.mi ?? "?"} mi` } : m)) ?? null;
-  const act = activity?.last30;
-  const actPrior = activity?.prior30;
+  // A store's own PuffPrice counts stay in its private report; the public sample shows labeled examples.
+  const act = sample ? null : activity?.last30;
+  const actPrior = sample ? null : activity?.prior30;
 
   // Plain-sentence findings, only from numbers above.
   const findings: string[] = [];
@@ -216,7 +220,7 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
 
       <p className="mr-screen">
         {sample
-          ? <>A real report for one real store, with every store name hidden. Your store&apos;s first report is free: <Link href="/claim">claim your listing</Link>.</>
+          ? <>A real report for one Peoria-area store. The prices are real public menu prices, so someone local may recognize the store; names are hidden, and the visitor and tap counts are example numbers. Your store&apos;s first report is free: <Link href="/claim">claim your listing</Link>.</>
           : <>Sample market report. Print it or save as PDF (letter, &ldquo;Actual size&rdquo;, background graphics on).</>}
       </p>
 
@@ -355,7 +359,17 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
         </p>
 
         <h2 className="mr-h2" data-keep-font="">Your page on PuffPrice, last 30 days</h2>
-        {act ? (
+        {sample ? (
+          <>
+            <div className="mr-stats mr-stats-sm">
+              <div><span>Visitors</span><b>31</b><em>example number</em></div>
+              <div><span>Views</span><b>58</b><em>example: 40 of your page, 18 of your deals</em></div>
+              <div><span>Order taps</span><b>4</b><em>example number</em></div>
+              <div><span>Directions, calls, site</span><b>6</b><em>example: 4 directions, 1 call, 1 to your site</em></div>
+            </div>
+            <p className="mr-note"><b>Example numbers, not this store&apos;s.</b> A store&apos;s real visitor and tap counts appear only in its own private report.</p>
+          </>
+        ) : act ? (
           <div className="mr-stats mr-stats-sm">
             <div><span>Visitors</span><b>{act.browsers}</b><em>the 30 days before: {actPrior?.browsers ?? "—"}</em></div>
             <div><span>Views</span><b>{act.storeViews + act.dealViews}</b><em>{act.storeViews} of your page, {act.dealViews} of your deals</em></div>

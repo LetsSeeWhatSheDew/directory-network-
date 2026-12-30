@@ -14,7 +14,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Sample market report for dispensaries",
-  description: "A real PuffPrice market report for one Central Illinois store, with store names hidden: deals, shelf prices out the door, price moves and shopper counts against every store within 15 miles.",
+  description: "A real PuffPrice market report for one Central Illinois store, with store names hidden: deals, shelf prices out the door and price moves against every store within 15 miles, plus example shopper counts.",
   alternates: { canonical: "/for-dispensaries/sample-report" },
 };
 
