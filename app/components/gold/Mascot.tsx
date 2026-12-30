@@ -14,7 +14,9 @@ import type { ReactNode } from "react";
 
 export const SPOTS = [
   "arrow",
+  "bag",
   "binoculars",
+  "calendar",
   "clipboard",
   "coins",
   "compass",
@@ -23,6 +25,7 @@ export const SPOTS = [
   "flourish",
   "glass",
   "palm",
+  "pct",
   "pin",
   "point",
   "ribbon",
@@ -119,8 +122,41 @@ export function DealGuyPitch({ line, who = "dealguy" }: { line?: string | null; 
   );
 }
 
-/** The wink seal: a trust stamp. It appears only on a deal we read on the store's
- *  own site today (see checkedToday in Kit.tsx), so shoppers can learn to look for it. */
+/** A 1950s stamp with our words set in our type (Dec 30, 2026 art build: the art
+ *  carries no text). Each stamp says only what the data shows:
+ *  - "checked": we saw this deal on the store's own site today (checkedToday in
+ *    Kit.tsx); the time goes on the stamp when we have it. Not "price checked":
+ *    the check is of the deal, and percent deals have no price.
+ *  - "verified": Matthew approved the store's claim (lib/claims.ts). About the
+ *    store, so it sits in the store page's band, never on a deal card.
+ *  One stamp per card, never over a number. Read aloud by its label. */
+export function Stamp({ kind, time, className, decorative = false }: { kind: "checked" | "verified"; time?: string | null; className?: string; decorative?: boolean }) {
+  const label = kind === "checked" ? `Checked on the store's own site today${time ? ` at ${time}` : ""}` : "Store-verified";
+  // decorative: the same words are printed right beside it, so screen readers skip the stamp.
+  const a11y = decorative ? { "aria-hidden": true as const } : { role: "img", "aria-label": label, title: label };
+  return (
+    <span className={`g-stamp g-stamp-${kind}${className ? ` ${className}` : ""}`} {...a11y}>
+      <img src={kind === "checked" ? "/brand/mascot/stamps/scallop.webp" : "/brand/mascot/stamps/shield.webp"} alt="" aria-hidden="true" width={kind === "checked" ? 196 : 182} height={220} decoding="async" />
+      <span className="g-stamp-words" aria-hidden="true">
+        {kind === "checked" ? (
+          <>
+            <b>Checked</b>
+            <b>today</b>
+            {time && <small>{time}</small>}
+          </>
+        ) : (
+          <>
+            <b>Store</b>
+            <b>verified</b>
+          </>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** The old wink seal (Dec 27). Replaced on the site by <Stamp kind="checked"> on
+ *  Dec 30, 2026 (one face per page: the wink is a face). Kept for reference only. */
 export function DealGuySeal() {
   return (
     <span className="g-seal" title="Checked on the store's own site today" role="img" aria-label="PuffPrice seal: checked on the store's own site today">

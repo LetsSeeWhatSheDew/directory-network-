@@ -254,7 +254,15 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           : <>Sample market report. Print it or save as PDF (letter, &ldquo;Actual size&rdquo;, background graphics on).</>}
       </p>
 
-      <section className="mr-page">
+      <section className="mr-page mr-cover-page">
+        {/* Dec 30, 2026 art build: the cover's frame. The corner pieces are Matthew's 1950s art at a fixed size;
+            the rules between them are drawn in code. No face anywhere in the report (his pick). */}
+        <span className="mr-frame" aria-hidden="true">
+          {["tl", "tr", "bl", "br"].map((c) => (
+            // eslint-disable-next-line @next/next/no-img-element -- fixed-size print ornament
+            <img key={c} className={`mr-corner ${c}`} src="/brand/mascot/frames/corner.webp" alt="" width={160} height={149} />
+          ))}
+        </span>
         <header className="mr-top">
           <span className="mr-word">
             {/* eslint-disable-next-line @next/next/no-img-element -- tiny print mark */}
@@ -264,10 +272,20 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <span className="mr-ed">Best Bud For Your Buck$<br /><b>Market report · {today}</b></span>
         </header>
 
-        <p className="mr-kicker">{sample ? "Sample report · names hidden" : "Prepared for"}</p>
-        <h1 className="mr-h1" data-keep-font="">
-          {name}
-        </h1>
+        {/* The name plate: drawn in code so any store name fits and it prints sharp. */}
+        <div className="mr-plate">
+          {["tl", "tr", "bl", "br"].map((c) => (
+            <svg key={c} className={`mr-plate-c ${c}`} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M0 0H13A13 13 0 0 1 0 13Z" fill="#FFFDF8" />
+              <path d="M13 0A13 13 0 0 1 0 13" fill="none" stroke="#10291C" strokeWidth="2.4" />
+              <circle cx="4.2" cy="4.2" r="2.4" fill="#D9AC4F" />
+            </svg>
+          ))}
+          <p className="mr-kicker">{sample ? "Sample report · names hidden" : "Prepared for"}</p>
+          <h1 className="mr-h1" data-keep-font="">
+            {name}
+          </h1>
+        </div>
         <p className="mr-lede">
           How your deals and prices compare with the {others.length} other stores within {RADIUS} miles of {store.city} (miles between town centers). We watch the deals on all {rows.length} stores&apos; own sites several times a day.
         </p>
@@ -280,6 +298,17 @@ export default async function MarketReportView({ slug, sample = false }: { slug:
           <div>
             <span>Days with a deal</span>
             <b>{me.days}<small>/30</small></b>
+            {/* A 1950s bar pair from the same two numbers (out of 30 days). The words below carry them for screen readers. */}
+            <i className="mr-cbars" aria-hidden="true">
+              <i className="mr-cl">You</i>
+              <i className="mr-cbar"><i style={{ width: `${Math.min(100, (me.days / 30) * 100)}%` }} /></i>
+              {peerDays != null && (
+                <>
+                  <i className="mr-cl">Nearby</i>
+                  <i className="mr-cbar peer"><i style={{ width: `${Math.min(100, (peerDays / 30) * 100)}%` }} /></i>
+                </>
+              )}
+            </i>
             <em>nearby typical: {peerDays ?? "—"}</em>
           </div>
           <div>
@@ -706,6 +735,25 @@ const CSS = `
 .mr-page::before,.mr-page::after{content:"";position:absolute;bottom:.14in;width:.5in;height:.5in;background:url(/brand/mascot/icons/flourish.webp) center/contain no-repeat;opacity:.55;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mr-page::before{left:.14in;transform:scaleY(-1)}
 .mr-page::after{right:.14in;transform:scale(-1,-1)}
+.mr-cover-page::before,.mr-cover-page::after{display:none}
+.mr-frame{position:absolute;inset:.16in;border:1.5px solid #D9AC4F;outline:.5px solid #D9AC4F;outline-offset:-5px;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mr-corner{position:absolute;width:.4in;height:auto}
+.mr-corner.tl{left:-3px;top:-3px}
+.mr-corner.tr{right:-3px;top:-3px;transform:scaleX(-1)}
+.mr-corner.bl{left:-3px;bottom:-3px;transform:scaleY(-1)}
+.mr-corner.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+.mr-plate{position:relative;margin:.16in 0 0;padding:.07in .26in .09in;background:#FFFAF0;border:2px solid #10291C;box-shadow:inset 0 0 0 4px #FFFAF0,inset 0 0 0 5px #D9AC4F;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mr-plate .mr-kicker{margin:0}
+.mr-plate-c{position:absolute;width:.24in;height:.24in}
+.mr-plate-c.tl{left:-2px;top:-2px}
+.mr-plate-c.tr{right:-2px;top:-2px;transform:scaleX(-1)}
+.mr-plate-c.bl{left:-2px;bottom:-2px;transform:scaleY(-1)}
+.mr-plate-c.br{right:-2px;bottom:-2px;transform:scale(-1,-1)}
+.mr-cbars{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 6px;margin:4px 0 3px;font-style:normal}
+.mr-cl{font-style:normal;font-size:7pt;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.mr-cbar{display:block;height:7px;border:1px solid #10291C;border-radius:1px;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mr-cbar>i{display:block;height:100%;background:#10291C}
+.mr-cbar.peer>i{background:repeating-linear-gradient(135deg,#D9AC4F 0 2px,#E8C677 2px 4px)}
 .mr-top{display:flex;justify-content:space-between;align-items:center;font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:#D9AC4F;background:#10291C;border-bottom:4px double #D9AC4F;padding:.1in .16in;border-radius:6px 6px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mr-word{display:inline-flex;align-items:center;gap:8px;color:#F4EAD5;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:700;letter-spacing:-.01em;text-transform:none;font-size:15pt}
 .mr-word img{width:26px;height:26px;display:inline-block}
@@ -806,6 +854,10 @@ const CSS = `
   .mr-brief{width:auto;margin:0 12px 16px;padding:20px 16px}
   .mr-top{flex-wrap:wrap;gap:6px}
   .mr-root h1.mr-h1{font-size:30px}
+  .mr-cover-page{padding-top:28px}
+  .mr-frame{inset:6px}
+  .mr-corner{width:30px}
+  .mr-plate{padding:10px 16px 12px}
   .mr-lede{font-size:15px;max-width:none}
   .mr-stats{grid-template-columns:1fr 1fr}
   .mr-prices,.mr-search,.mr-offer{grid-template-columns:1fr}

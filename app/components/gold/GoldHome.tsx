@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CategoryArt, Grain } from "./Art";
-import { DealGuyPitch, CAST, hostOfDay } from "./Mascot";
+import { DealGuyPitch, CAST, hostOfDay, Spot } from "./Mascot";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
 import { HeroTicket, MiniTicket, Arrow } from "./Kit";
@@ -137,7 +137,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <div className="g-sec-head">
               <div>
                 <div className="g-eyebrow">{nearest ? "Nearest stores, best deal at each" : "Also worth the trip"}</div>
-                <h2 id="g-more" className="g-display">{nearest ? "Closest to you" : city ? `More near ${city}` : "More across Central Illinois"}</h2>
+                <h2 id="g-more" className="g-display"><Spot name="pin" size={30} className="g-h2-spot" />{nearest ? "Closest to you" : city ? `More near ${city}` : "More across Central Illinois"}</h2>
               </div>
             </div>
             {/* Dec 30 (GPT-1): three cards stacked on a phone, no sideways scroll; three across on wide screens. */}
@@ -223,7 +223,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           <div className="g-sec-head">
             <div>
               <div className="g-eyebrow">Why trust it</div>
-              <h2 id="g-trust" className="g-display">How PuffPrice works</h2>
+              <h2 id="g-trust" className="g-display"><Spot name="clipboard" size={30} className="g-h2-spot" />How PuffPrice works</h2>
             </div>
             <Link className="g-more" href="/how-we-rank">How we rank</Link>
           </div>

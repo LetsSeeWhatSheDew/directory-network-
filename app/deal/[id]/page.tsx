@@ -6,7 +6,8 @@
 // is on file, or to Google Maps directions otherwise.
 
 import Link from "next/link";
-import { Band, StoreCard, OtdTag } from "../../components/gold/Kit";
+import { Band, StoreCard, OtdTag, checkedToday } from "../../components/gold/Kit";
+import { Spot, Stamp } from "../../components/gold/Mascot";
 import StoreAvatar from "../../components/StoreAvatar";
 import { storeImageUrl } from "../../../lib/storeImage";
 import { computeOpenStatus, formatTime, nowInCT, type HoursRow } from "../../../lib/hours";
@@ -28,7 +29,7 @@ import { cleanDealTitle, amountOf, productOf, type ExDeal } from "../../../lib/e
 import { otdFor, usd, payShareFor, ratesFor, cheapestLabel, THC_UNDER, THC_OVER } from "../../../lib/otd";
 import { calculateOutTheDoor } from "../../../lib/taxRates";
 import OtdCalc from "../../components/OtdCalc";
-import { ctDay as ctDayLabel } from "../../../lib/home/goldData";
+import { ctDay as ctDayLabel, ctTime } from "../../../lib/home/goldData";
 import TrackPage from "../../components/TrackPage";
 import { withMenuTotals } from "../../../lib/menuDealTotals";
 import PushToggle from "../../alerts/PushToggle";
@@ -343,6 +344,10 @@ export default async function DealPage({
   // The dollar estimate is only a fallback when the deal has no stated amount.
   const exAmt = amountOf({ ...deal, deal_title: deal.title } as ExDeal);
   const exhaleBig = exAmt ? exAmt.big : dollars != null ? `$${dollars}` : null;
+  // The CHECKED TODAY stamp (Dec 30, 2026 art build): only a deal we read on the
+  // store's own site today, same rule as the ticket (checkedToday in Kit.tsx).
+  const stamped = checkedToday(deal as Parameters<typeof checkedToday>[0]);
+  const stampedReceipt = stamped;
   const exhaleUpTo = !!exAmt?.upTo;
   const code = extractPromoCode(deal.description) || extractPromoCode(deal.title);
   const expiry = computeExpiry(deal.expires_at);
@@ -476,6 +481,9 @@ export default async function DealPage({
         html[data-daypart="night"] .sv-exhale .sv-amt b{text-shadow:0 0 28px rgba(238,243,176,.25)}
         .sv-line{font-family:var(--font-gold-italic),var(--font-gold-display),Fraunces,serif;font-style:italic;font-size:1.45rem;line-height:1.15;color:#F6DC8F;margin:0 0 4px}
         .sv-sub{font-size:.85rem;color:rgba(244,234,213,.8);margin:0}
+        .sv-stamp{pointer-events:none;position:absolute;right:16px;bottom:14px;width:84px;transform:rotate(8deg);filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+        .sv-stamped .sv-line,.sv-stamped .sv-sub{padding-right:92px}
+        .sv-exhale.sv-stamped{background-image:none}
         @media (prefers-reduced-motion: no-preference){
           .sv-line{animation:pp-land calc(1.2s * var(--pp-pace)) calc(.3s * var(--pp-pace)) cubic-bezier(.2,.7,.2,1) both}
           .sv-sub{animation:pp-land calc(1.2s * var(--pp-pace)) calc(.8s * var(--pp-pace)) cubic-bezier(.2,.7,.2,1) both}
@@ -515,7 +523,8 @@ export default async function DealPage({
       `}</style>
 
             <TrackPage type="deal_view" slug={deal.listing_slug} dealId={id} city={city} />
-      <Band spot="coupon"
+      {/* Dec 30, 2026 art build: the Deal Guy hosts the one-deal page (its one face). */}
+      <Band cast="dealguy"
         eyebrow={
           <Link href={city ? `/city/${city.toLowerCase().trim().replace(/\s+/g, "-")}` : "/deals/all"} style={{ color: "inherit", textDecoration: "none" }}>
             ← {city ? `${city} deals` : "All deals"}{deal.category ? ` · ${deal.category}` : ""}
@@ -573,7 +582,8 @@ export default async function DealPage({
             </div>
           )}
           {exhaleBig ? (
-            <div className="sv-exhale">
+            <div className={`sv-exhale${stamped ? " sv-stamped" : ""}`}>
+              {stamped && <Stamp kind="checked" time={ctTime((deal as ExDeal).verified_at)} className="sv-stamp" />}
               <div className="sv-label">Advertised{exhaleUpTo ? " up to" : ""}</div>
               <div className="sv-amt" id="pp-arrive">
                 <b>{exhaleBig}</b>
@@ -582,7 +592,8 @@ export default async function DealPage({
               <p className="sv-sub">{deal.source === "store_submitted" ? "Posted by the store and shown on its own site." : "Seen on the store\u2019s own site."} The counter always has the final word.</p>
             </div>
           ) : otd ? (
-            <div className="sv-exhale">
+            <div className={`sv-exhale${stamped ? " sv-stamped" : ""}`}>
+              {stamped && <Stamp kind="checked" time={ctTime((deal as ExDeal).verified_at)} className="sv-stamp" />}
               <div className="sv-label">{brand.otd.name} · {otd.city}</div>
               <div className="sv-amt">
                 <b>{usd(otd.total)}</b>
@@ -606,8 +617,8 @@ export default async function DealPage({
             <div className="otd-box otd-receipt" aria-label={`${brand.otd.name} receipt`}>
               <div className="otd-rhead" aria-hidden="true">
                 <span>PuffPrice · {otd.city}</span>
-                {/* eslint-disable-next-line @next/next/no-img-element -- the wink stamp */}
-                {ctDayLabel((deal as ExDeal).verified_at) === "today" && <img src="/brand/mascot/icons/wink.webp" alt="" width={40} height={40} className="otd-stamp" />}
+                {/* A sparkle, not a face or a second badge: the savings band above carries the checked stamp (Dec 30, 2026 art build). */}
+                {stampedReceipt && <Spot name="sparkle" size={40} className="otd-stamp" />}
               </div>
               <div className="otd-row"><span>Shelf price</span><b>{usd(otd.shelf)}</b></div>
               <div className="otd-row"><span>Cannabis excise ({Math.round((otd.excise / otd.shelf) * 100)}%, {otd.tier === "flower" ? "flower and pre-rolls, 35% THC or under" : otd.tier === "edible" ? "edibles" : otd.thcNote === THC_OVER ? "infused pre-rolls, over 35% THC" : "vapes and concentrates"})</span><b>{usd(otd.excise)}</b></div>

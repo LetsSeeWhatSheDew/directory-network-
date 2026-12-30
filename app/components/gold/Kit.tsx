@@ -17,7 +17,7 @@ import { effectiveCategory } from "../../../lib/inferCategory";
 import { storeBrand } from "../../../lib/storeLogos";
 import type { CSSProperties } from "react";
 import { ctTime, ctDay } from "../../../lib/home/goldData";
-import { DealGuySeal, Spot, CastPortrait, type SpotName, type CastName } from "./Mascot";
+import { Stamp, Spot, CastPortrait, type SpotName, type CastName } from "./Mascot";
 import { otdParts, parsePrice } from "../../../lib/otd";
 import { bigLabel, bigMoney } from "../../../lib/bigMoney";
 import { brand } from "../../../lib/brand";
@@ -217,7 +217,7 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
   return (
     <div>
       <div className="g-ticket-wrap">
-      {seal && checkedToday(deal) && <DealGuySeal />}
+      {seal && checkedToday(deal) && <Stamp kind="checked" time={ctTime(deal.verified_at)} className="g-ticket-stamp" />}
       <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={big ? `Top pick: ${productOf(deal)}, ${big.num} ${bigLabel(big)} at ${storeName(deal)}` : a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}
@@ -240,7 +240,7 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
             <div className="g-save g-display g-save-words">{words}</div>
           )}
           <div className="g-ticket-art">
-            <CategoryArt category={cat} />
+            <CategoryArt category={cat} percent={isPct} eager />
           </div>
           {(a || big) && <p className="g-product">{productOf(deal)}{big && a ? ` · ${a.upTo ? "up to " : ""}${a.big} off` : ""}</p>}
           {big ? big.rest.map((l) => <p key={l} className="g-money-2 g-shelf-hero g-money-rest">{l}</p>) : <MoneyLines deal={deal} className="g-shelf-hero" />}
@@ -307,7 +307,7 @@ export function MiniTicket({ deal, origin }: { deal: KitDeal; origin: Origin | n
             <small>{isPct ? "%" : "off"}</small>
           </div>
         ) : null}
-        <CategoryArt category={artCategory(deal)} className="g-mini-art" />
+        <CategoryArt category={artCategory(deal)} className="g-mini-art" percent={isPct} />
       </div>
       <div className="g-mini-prod">{productOf(deal)}{big && a ? ` · ${a.big} off` : ""}</div>
       {big ? big.rest.map((l) => <p key={l} className="g-money-2 g-shelf-mini g-money-rest">{l}</p>) : <MoneyLines deal={deal} className="g-shelf-mini" />}
@@ -369,8 +369,10 @@ export function Band({
   return (
     <section className={`g-root g-band${aside ? " g-band-split" : ""}${typeof title === "string" && title.length + String(italic || "").length > 26 ? " g-band-long" : ""}`}>
       <Grain />
-      {leaf && !spot && <Leaf tone="gold" className="g-band-leaf" />}
+      {leaf && !spot && !cast && <Leaf tone="gold" className="g-band-leaf" />}
       <div className="g-wrap g-band-in">
+        {/* The host's sunburst (Dec 30, 2026 art build): gold rays behind a host, the one pattern on its band, behind the words. */}
+        {cast && !aside && <span className="g-band-rays" aria-hidden="true" />}
         {aside ? (
           <>
             <div className="g-band-copy">{copy}</div>
@@ -397,7 +399,7 @@ export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: str
   const { tag, text } = dealLineParts(deal);
   const inner = (
     <>
-      {art && <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} /></span>}
+      {art && <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} percent={amountOf(deal)?.kind === "percent"} /></span>}
       <span className="g-line-text">{deal.is_new && <span className="g-line-new">New</span>}{text || title}</span>
       {tag ? <span className="g-pill">{tag}</span> : <span aria-hidden="true" />}
       <OtdNote deal={{ ...deal, deal_title: title }} className="g-otd-line" />

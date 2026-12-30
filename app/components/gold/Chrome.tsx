@@ -88,8 +88,9 @@ export function GoldFooter() {
         </nav>
         <div className="g-foot-line">
           <span className="g-foot-sign">
-            {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative wink */}
-            <img src="/brand/mascot/icons/wink.webp" alt="" aria-hidden="true" width={22} height={22} loading="lazy" decoding="async" />
+            {/* The star divider (Dec 30, 2026 art build): the wink was a second face on every page. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative mark */}
+            <img className="g-foot-star" src="/brand/mascot/icons/divider.webp" alt="" aria-hidden="true" width={40} height={28} loading="lazy" decoding="async" />
             Independent. Nobody pays us to rank. 21+.
           </span>
           <span>Central Illinois · checked daily</span>

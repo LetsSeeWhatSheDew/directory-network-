@@ -843,3 +843,100 @@ html[data-brand="mark"] .g-group { border-top: 3px solid var(--g-gold); }
 .g-more-all { display: inline-block; margin-top: 16px; }
 .g-how { max-width: 760px; margin: 0 0 26px; font-size: 16px; line-height: 1.55; color: var(--g-ink-2); }
 .g-faq-inline .g-faq-h { margin: 0 0 12px; font-family: var(--g-display); font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--g-forest); }
+
+/* ==========================================================================
+   Dec 30, 2026 art build (pilot): Matthew's 1950s art as one system.
+   Plan: the "PuffPrice 1950s art map" artifact, build plan v3. Rules: one face
+   per page, one stamp per card, nothing behind a price, drawn art on cream
+   (in a cream circle on forest), one pattern per screen.
+   ========================================================================== */
+
+/* The ticket's stamp sits on the ticket's own corner. Before, the wrapper was
+   as wide as the band, so the seal floated far to the right of a 520px ticket. */
+.g-band .g-ticket-wrap { max-width: 520px; margin-top: 22px; }
+.g-band .g-ticket-wrap > .g-ticket { margin-top: 0; }
+.g-band-split .g-band-aside .g-ticket-wrap { margin-top: 0; }
+/* Room for the stamp only when there is one (Home's ticket has none). */
+.g-ticket-wrap .g-ticket-label { padding-right: 0; }
+.g-ticket-wrap:has(.g-ticket-stamp) .g-ticket-label { padding-right: 72px; }
+/* The New tag sits on the ticket's corner too, not the band's far edge. */
+.g-band .g-newwrap { max-width: 520px; }
+
+/* Stamps: a drawn shape, our words set in our type (never painted in). */
+.g-stamp { position: relative; display: inline-block; flex: none; width: 96px; line-height: 0; }
+.g-stamp img { width: 100%; height: auto; display: block; }
+.g-stamp-words { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 1px;
+  line-height: 1; color: var(--g-forest); text-align: center; white-space: nowrap; }
+.g-stamp-words b { font-family: var(--g-display); font-size: 13px; font-weight: 800; letter-spacing: 0; }
+.g-stamp-words b + b { font-style: italic; font-weight: 700; }
+.g-stamp-words small { margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--g-gold-ink); }
+.g-stamp-verified .g-stamp-words { top: 50%; }
+.g-stamp-verified .g-stamp-words b { font-size: 11px; }
+.g-stamp-verified .g-stamp-words b + b { font-style: normal; }
+.g-ticket-stamp { pointer-events: none; position: absolute; z-index: 3; top: -40px; right: -18px; transform: rotate(8deg); filter: drop-shadow(0 4px 8px rgba(0,0,0,.28)); }
+@media (max-width: 600px) {
+  .g-ticket-stamp { width: 88px; top: -40px; right: -12px; }
+  .g-ticket-wrap:has(.g-ticket-stamp) .g-ticket-label { padding-right: 62px; }
+}
+/* On wide screens the band's buttons run under the stamp's corner: give it room. */
+@media (min-width: 601px) { .g-band .g-ticket-wrap:has(.g-ticket-stamp) { margin-top: 46px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .g-ticket-stamp { animation: g-ting 900ms cubic-bezier(.2,.9,.3,1.4) 250ms; }
+}
+
+/* Deal pictures: the drawn objects. On a forest circle or card they sit in a cream circle. */
+.g-obj { display: block; object-fit: contain; }
+.g-ticket-art .g-obj { width: 70px; height: 70px; box-sizing: border-box; padding: 8px; border-radius: 50%; background: var(--g-cream); }
+.g-line-art .g-obj { width: 34px; height: 34px; box-sizing: border-box; padding: 4px; border-radius: 50%; background: var(--g-cream); }
+.g-mini .g-obj.g-mini-art { width: 58px; height: 58px; box-sizing: border-box; padding: 7px; border-radius: 50%; background: var(--g-cream);
+  box-shadow: 0 0 0 2px var(--g-gold); transform: rotate(8deg); }
+.g-cat .g-obj.g-cat-art { width: 54px; height: 54px; margin-top: -27px; }
+.g-band-art .g-obj { width: 64px; height: 64px; }
+@media (max-width: 600px) { .g-band-art .g-obj { width: 46px; height: 46px; } }
+
+/* The page's host in the green band: one size for every host (66px on a phone,
+   where 92px ran into the headline on Dec 29; 112px on wide screens). */
+@media (min-width: 601px) {
+  .g-band-art.g-band-cast { width: 112px; height: 112px; }
+  .g-band-cast .g-cast { width: 112px !important; height: 112px !important; }
+  .g-band:has(.g-band-cast) h1 { padding-right: 124px; }
+}
+@media (max-width: 600px) {
+  .g-band-cast .g-cast { width: 66px !important; height: 66px !important; }
+}
+
+/* Gold ray fans from behind the band's art, the one pattern on a green band.
+   Drawn in CSS (the cut swatch is small with its background baked in). They
+   start outside the art's circle and fade out; they sit behind the words. */
+.g-band-rays { position: absolute; z-index: -1; pointer-events: none; width: 760px; height: 760px;
+  right: calc(var(--g-gutter) + 46px - 380px); top: calc(26px + 46px - 380px);
+  background: repeating-conic-gradient(from 4deg, rgba(217,172,79,.16) 0deg 5deg, transparent 5deg 15deg);
+  -webkit-mask: radial-gradient(circle at center, transparent 0 60px, #000 66px, rgba(0,0,0,.35) 190px, transparent 380px);
+          mask: radial-gradient(circle at center, transparent 0 60px, #000 66px, rgba(0,0,0,.35) 190px, transparent 380px); }
+.g-band:has(.g-band-cast) .g-band-rays { right: calc(var(--g-gutter) + 56px - 380px); top: calc(26px + 56px - 380px); }
+@media (max-width: 600px) {
+  .g-band-rays, .g-band:has(.g-band-cast) .g-band-rays { width: 460px; height: 460px; right: calc(var(--g-gutter) + 33px - 230px); top: calc(22px + 33px - 230px);
+    -webkit-mask: radial-gradient(circle at center, transparent 0 38px, #000 42px, rgba(0,0,0,.3) 120px, transparent 230px);
+            mask: radial-gradient(circle at center, transparent 0 38px, #000 42px, rgba(0,0,0,.3) 120px, transparent 230px); }
+}
+
+/* A section's spot icon beside its heading (main sections only; two at most on Home). */
+.g-h2-spot { display: inline-block; width: 30px; height: 30px; margin-right: 10px; vertical-align: -4px; object-fit: contain; }
+/* An empty state's spot (the page's one face is its host in the band). */
+.g-empty-spot { flex: none; width: 72px; height: 72px; object-fit: contain; }
+
+/* Store page: the store's own full-colour logo in the band, and the drawn store-verified stamp. */
+.g-band-logo { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.g-band-logo > span:first-child { background: var(--g-cream); border-radius: 12px !important; padding: 3px; }
+/* On a phone the logo shrinks so the store's numbers stay on one line and the
+   top pick's "Take me there" stays on the first screen (four-way check, Dec 30). */
+@media (max-width: 600px) {
+  .g-band-logo { gap: 8px; margin-top: 12px; }
+  .g-band-logo > span:first-child { width: 38px !important; height: 38px !important; flex: 0 0 38px !important; border-radius: 9px !important; padding: 2px; }
+  .g-band-logo .g-stats { margin: 0; }
+}
+.g-verified .g-stamp { width: 66px; }
+
+/* The footer's sign-off mark: the star divider (the wink was a second face on every page). */
+.g-foot-sign img.g-foot-star { width: 40px; height: auto; border-radius: 0; background: none; padding: 0; }
+.g-verified .g-stamp img { border-radius: 0; background: none; padding: 0; }

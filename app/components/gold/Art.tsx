@@ -156,24 +156,49 @@ export function AllArt({ className }: ArtProps) {
   );
 }
 
-export function CategoryArt({ category, className }: { category: string | null | undefined; className?: string }) {
+/** The deal picture on every card (Dec 30, 2026 art build): the 1950s drawn
+ *  objects from Matthew's clean sheet replace the code-drawn pictures of the same
+ *  things. Flower and pre-rolls are the jar they're sold in; a storewide percent
+ *  deal is the % tag; anything else is the shopping bag. Raster art, so it sits
+ *  in a cream circle wherever the card is forest (gold.css .g-obj). */
+const OBJECTS: Record<string, { src: string; w: number; h: number }> = {
+  jar: { src: "/brand/mascot/objects/jar.webp", w: 183, h: 192 },
+  vape: { src: "/brand/mascot/objects/vape.webp", w: 160, h: 192 },
+  gummies: { src: "/brand/mascot/objects/gummies.webp", w: 172, h: 192 },
+  dab: { src: "/brand/mascot/objects/dab.webp", w: 172, h: 192 },
+  bag: { src: "/brand/mascot/objects/bag.webp", w: 191, h: 192 },
+  pct: { src: "/brand/mascot/objects/pct.webp", w: 192, h: 188 },
+};
+export function objectFor(category: string | null | undefined, percent = false): keyof typeof OBJECTS {
   switch ((category || "").toLowerCase()) {
     case "flower":
     case "pre-rolls":
     case "prerolls":
-      return <BudArt className={className} />;
+    case "pre-roll":
+    case "preroll":
+      return "jar";
     case "vapes":
     case "vape":
-      return <VapeArt className={className} />;
+      return "vape";
     case "edibles":
     case "edible":
-      return <GummyArt className={className} />;
+      return "gummies";
     case "concentrate":
     case "concentrates":
-      return <DabArt className={className} />;
-    default:
-      return <AllArt className={className} />;
+      return "dab";
+    default: {
+      // The % tag means a storewide percent deal: a percent deal with no product type.
+      const c = (category || "").toLowerCase();
+      return percent && (!c || c === "all" || c === "other" || c === "storewide") ? "pct" : "bag";
+    }
   }
+}
+export function CategoryArt({ category, className, percent = false, eager = false }: { category: string | null | undefined; className?: string; percent?: boolean; eager?: boolean }) {
+  const o = OBJECTS[objectFor(category, percent)];
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- small, pre-sized webp art
+    <img src={o.src} alt="" aria-hidden="true" width={o.w} height={o.h} loading={eager ? "eager" : "lazy"} decoding="async" className={`g-obj${className ? ` ${className}` : ""}`} />
+  );
 }
 
 /** Film-grain overlay so flat color reads like ink on paper. */

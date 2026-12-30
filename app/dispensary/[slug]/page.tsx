@@ -36,7 +36,7 @@ import { formerName } from "../../../lib/formerNames";
 import { brand } from "../../../lib/brand";
 import { estimateSavings, formatSavingsDollars } from "../../../lib/dealScoring";
 import { cleanDealTitle, amountOf, nearestExhale, stripStaleDealClaims } from "../../../lib/exhale";
-import { CastPortrait, Spot } from "../../components/gold/Mascot";
+import { Spot, Stamp } from "../../components/gold/Mascot";
 import OtdLine from "../../components/OtdLine";
 import WatchControl from "../../components/WatchControl";
 import StarStore from "../../components/gold/StarStore";
@@ -433,16 +433,21 @@ export default async function DispensaryProfilePage({
   const directions = listing.address1 ? mapsHref([listing.address1, listing.city, listing.state]) : null;
   const menuHref = listing.menu_url || listing.website || null;
 
+  const storeLogoSrc = schemaImage;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaLocal) }} />
       <TrackPage type="store_view" slug={slug} city={city} />
 
-      <Band spot="storefront"
+      {/* Dec 30, 2026 art build: Pops hosts every store page (the page's one face); the lone storefront circle is gone. */}
+      <Band cast="pops"
         eyebrow={<Link href={citySlugStr ? `/city/${citySlugStr}` : "/deals"} style={{ color: "inherit", textDecoration: "none" }}>{city ? `← ${city} deals` : "← All deals"}</Link>}
         title={name}
         sub={`${listing.address1 ? `${listing.address1.replace(/,\s*IL\s*\d{5}.*$/, "")}${city && !listing.address1.includes(city) ? `, ${city}` : ""}` : city ? `${city}, IL` : "Illinois"}${formerName(slug, name) ? ` · Formerly ${formerName(slug, name)}` : ""}`}
       >
+        <div className="g-band-logo">
+        {/* The store's own logo, full colour, beside its numbers (not beside its name: Dec 27). */}
+        {storeLogoSrc && <StoreAvatar src={storeLogoSrc} name={name} size={52} />}
         <div className="g-stats">
           <span className="g-stat" style={{ color: status.open ? "#9fe3b4" : "#f2b48f", fontWeight: 700 }}>
             <span className={`g-dot${status.open ? "" : " closed"}`} />
@@ -451,6 +456,7 @@ export default async function DispensaryProfilePage({
           <span className="g-stat"><b>{deals.length}</b> deal{deals.length === 1 ? "" : "s"} today</span>
           {newCount > 0 && <span className="g-stat"><b>{newCount}</b> new since yesterday</span>}
           {dealHistory?.best_discount_pct != null && <span className="g-stat">best seen <b>{dealHistory.best_discount_pct}%</b></span>}
+        </div>
         </div>
         <div className="g-sc-actions" style={{ marginTop: 18 }}>
           {directions && (
@@ -472,13 +478,14 @@ export default async function DispensaryProfilePage({
         </div>
         {verified && (
           <p className="g-verified">
-            <Spot name="shield" size={26} />
+            <Stamp kind="verified" decorative />
             <span><b>Store-verified.</b> {name} confirmed this listing is theirs. It doesn&apos;t change the ranking: nobody pays to rank.</span>
           </p>
         )}
         {heroPick && (
           <NewTag isNew={isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)}>
-            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Today's top pick here" status={{ isOpen: status.open, label: status.label }} />
+            {/* One stamp per card: a new pick shows the New tag, not the checked stamp too. */}
+            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Today's top pick here" status={{ isOpen: status.open, label: status.label }} seal={!isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)} />
           </NewTag>
         )}
         {newCount > 0 && <NewTodayStyles />}
@@ -510,10 +517,10 @@ export default async function DispensaryProfilePage({
 
           <section className="g-block" aria-label="Active deals">
             <div className="g-eyebrow">On their own site today</div>
-            <h2 className="g-display">{restDeals.length > 0 ? (heroPick ? "More deals here" : "Today's deals") : deals.length > 0 ? "That's the one deal today" : cantRead ? "Check their menu" : "No deal today"}</h2>
+            <h2 className="g-display"><Spot name="storefront" size={30} className="g-h2-spot" />{restDeals.length > 0 ? (heroPick ? "More deals here" : "Today's deals") : deals.length > 0 ? "That's the one deal today" : cantRead ? "Check their menu" : "No deal today"}</h2>
             {cantRead ? (
               <div className="g-answer g-empty">
-                <CastPortrait who="dot" size={88} />
+                <Spot name="binoculars" size={72} className="g-empty-spot" />
                 <div>
                 We can&apos;t read this store&apos;s deals automatically.{" "}
                 {menuHref ? (
@@ -531,7 +538,7 @@ export default async function DispensaryProfilePage({
               </div>
             ) : deals.length === 0 ? (
               <div className="g-answer g-empty">
-                <CastPortrait who="pops" size={88} />
+                <Spot name="calendar" size={72} className="g-empty-spot" />
                 <div>
                 {name} doesn&apos;t have a deal on its own site today. We check daily; watch this store below and we&apos;ll
                 email you when one posts.
@@ -618,7 +625,7 @@ export default async function DispensaryProfilePage({
           {hours.length > 0 && (
             <section className="g-block" aria-label="Weekly hours">
               <div className="g-eyebrow">When to go</div>
-              <h2 className="g-display">Hours</h2>
+              <h2 className="g-display"><Spot name="calendar" size={30} className="g-h2-spot" />Hours</h2>
               <div className="g-hours">
                 {DAY_NAMES.map((day, i) => {
                   const row = hours.find((h) => h.weekday === i);
@@ -641,7 +648,7 @@ export default async function DispensaryProfilePage({
           {SHOW_STORE_PROSE && (listing.long_description || listing.short_description) && (
             <section className="g-block" aria-label={`About ${name}`}>
               <div className="g-eyebrow">The store</div>
-              <h2 className="g-display">About {name}</h2>
+              <h2 className="g-display"><Spot name="pin" size={30} className="g-h2-spot" />About {name}</h2>
               <p className="g-answer" style={{ borderLeftColor: "var(--g-line-ink)" }}>{stripRatingClaims(stripStaleDealClaims(listing.long_description || listing.short_description))}</p>
             </section>
           )}
