@@ -107,7 +107,7 @@ export type DotdPick = {
   /** The savings figure as the store states it; null for a set price ("Rythm 3.5g Flower $35"). */
   amount: Amount | null;
   /** Set when the pick is the cheapest eighth deal (the dollar pick): what it was compared against. */
-  cheapest?: { size: "eighth"; count: number; stores: number } | null;
+  cheapest?: { size: "eighth"; count: number; stores: number; older?: number } | null;
   /** The dollar pick: the next-lowest eighth deals, one per store. Otherwise the next-biggest savings, one per store. */
   runnersUp: LiveDeal[];
   /** Live Central IL deals today (all kinds). */
@@ -129,14 +129,23 @@ export function eighthDealsRanked<T extends LiveDeal>(deals: T[], now: number = 
 /** The same pool and order at any everyday size (Dec 31, 2026: the 1g cart and 100mg edible rows beside the eighth
  *  on mixed pages rank exactly like Deal of the Day). */
 export function dealsRankedAtSize<T extends LiveDeal>(deals: T[], size: EverydaySize, now: number = Date.now()): T[] {
-  const pool = deals.filter((d) => isLive(d, now) && isFreshFeatured(d.verified_at, now) && d.money?.kind !== "sold_out");
-  return rankAtSize(preferRecent(rankAtSize(pool, size), now), size);
+  return rankAtSize(preferRecent(sizePool(deals, size, now), now), size);
+}
+
+/** Every priced deal at the size that may take part (before the two-read rule). */
+function sizePool<T extends LiveDeal>(deals: T[], size: EverydaySize, now: number): T[] {
+  return rankAtSize(deals.filter((d) => isLive(d, now) && isFreshFeatured(d.verified_at, now) && d.money?.kind !== "sold_out"), size);
+}
+
+/** How many priced deals at the size the two-read rule left out (0 when none were, or none were recent). */
+export function olderAtSize<T extends LiveDeal>(deals: T[], size: EverydaySize, ranked: T[], now: number = Date.now()): number {
+  return Math.max(0, sizePool(deals, size, now).length - ranked.length);
 }
 
 /** The Central IL pick at one size, with what it was compared against; null when no deal at that size is priced. */
-export function regionPickAtSize<T extends LiveDeal>(deals: T[], size: EverydaySize, now: number = Date.now()): { deal: T; count: number; stores: number } | null {
+export function regionPickAtSize<T extends LiveDeal>(deals: T[], size: EverydaySize, now: number = Date.now()): { deal: T; count: number; stores: number; older: number } | null {
   const ranked = dealsRankedAtSize(deals, size, now);
-  return ranked.length ? { deal: ranked[0], count: ranked.length, stores: new Set(ranked.map(dealStoreKey).filter(Boolean)).size } : null;
+  return ranked.length ? { deal: ranked[0], count: ranked.length, stores: new Set(ranked.map(dealStoreKey).filter(Boolean)).size, older: olderAtSize(deals, size, ranked, now) } : null;
 }
 
 /**
@@ -159,7 +168,7 @@ export function pickDealOfTheDay(deals: LiveDeal[] | null, opts: { now?: number;
       day,
       pick,
       amount: amountOf(pick),
-      cheapest: { size: "eighth", count: eighths.length, stores: new Set(eighths.map(dealStoreKey).filter(Boolean)).size },
+      cheapest: { size: "eighth", count: eighths.length, stores: new Set(eighths.map(dealStoreKey).filter(Boolean)).size, older: olderAtSize(live, "eighth", eighths, now) },
       runnersUp: capPerStore(eighths.filter((d) => dealStoreKey(d) !== pickStore), 1).kept.slice(0, opts.runnersUp ?? 3),
       live: live.length,
       eligible: eighths.length,

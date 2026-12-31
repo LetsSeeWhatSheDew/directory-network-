@@ -46,7 +46,7 @@ export type SavingData = Base &
         live: number;
         stores: number;
         /** Set when the deal is the cheapest eighth deal (Deal of the Day's dollar pick): priced eighth deals compared. */
-        cheapest?: { count: number; stores: number } | null;
+        cheapest?: { count: number; stores: number; older?: number } | null;
       }
     | { status: "none"; live: number; stores: number }
     | { status: "unknown" }

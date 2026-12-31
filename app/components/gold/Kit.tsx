@@ -339,7 +339,7 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true, not
 const SIZE_WORDS: Record<EverydaySize, string> = { eighth: "Eighths", cart_1g: "1g carts", edible_100mg: "100mg edibles" };
 const BARE_TYPE = /^(vapes?|carts?|cartridges?|edibles?|gumm(?:y|ies)|flower)$/i;
 
-export type SizePickRow = { size: EverydaySize; label: string; deal: KitDeal; miles: number | null; count: number; stores: number; where: string };
+export type SizePickRow = { size: EverydaySize; label: string; deal: KitDeal; miles: number | null; count: number; stores: number; older?: number; where: string };
 
 /** The cheapest 1g cart and 100mg edible deals, each by the ticket's own rule and reach. A size with no priced deal
  *  has no row (never a percent, never a guess). Quieter than the ticket: one figure with its label, the product and

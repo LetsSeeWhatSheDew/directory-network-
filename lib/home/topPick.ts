@@ -21,7 +21,7 @@ import { cheapestDealPick, EVERYDAY, type EverydaySize, type PickDeal } from "..
 
 /** The pick, and when it's the dollar pick (Dec 30, 2026, rule A), what it was compared against. */
 export type TopPick = NearPick & {
-  cheapest?: { size: EverydaySize; count: number; stores: number; radius: number | null };
+  cheapest?: { size: EverydaySize; count: number; stores: number; radius: number | null; older?: number };
   /** True when the pick is today's Deal of the Day (no location, or nothing near it). */
   dotd?: boolean;
 };
@@ -48,9 +48,9 @@ export function pickLabel(p: TopPick | null, where: string): string {
  *  priced: that row isn't shown. */
 export function pickAtSize(data: Pick<GoldHome, "all">, size: EverydaySize, origin: Origin | null, now: number = Date.now()): TopPick | null {
   const c = cheapestInSameCircle(pricedPool(data.all) as PickDeal[], size, origin, now);
-  if (c && c.scope !== "region") return { deal: c.deal, miles: c.miles, scope: c.scope, cheapest: { size, count: c.count, stores: c.stores, radius: c.radius } };
+  if (c && c.scope !== "region") return { deal: c.deal, miles: c.miles, scope: c.scope, cheapest: { size, count: c.count, stores: c.stores, radius: c.radius, older: c.older } };
   const r = regionPickAtSize(data.all.filter((d) => d.money?.kind !== "sold_out") as LiveDeal[], size, now);
-  return r ? { deal: r.deal, miles: null, scope: "region", cheapest: { size, count: r.count, stores: r.stores, radius: null } } : null;
+  return r ? { deal: r.deal, miles: null, scope: "region", cheapest: { size, count: r.count, stores: r.stores, radius: null, older: r.older } } : null;
 }
 
 /** Every deal that isn't shown sold out. The dollar pick ranks all of them: the homepage's `pool` keeps only a few deals
@@ -66,7 +66,10 @@ function cheapestInSameCircle(pool: PickDeal[], size: EverydaySize, origin: Orig
   const recentPool = preferRecent(pool, now);
   const cAll = cheapestDealPick(pool, size, origin);
   const cRecent = recentPool === pool ? cAll : cheapestDealPick(recentPool, size, origin);
-  return cRecent && cAll && cRecent.scope === cAll.scope && cRecent.radius === cAll.radius ? cRecent : cAll;
+  // The fresher pick carries how many priced deals in the same circle came from older reads (its count line says so).
+  return cRecent && cAll && cRecent.scope === cAll.scope && cRecent.radius === cAll.radius
+    ? (cRecent === cAll ? cAll : { ...cRecent, older: Math.max(0, cAll.count - cRecent.count) })
+    : cAll;
 }
 
 export function pickTopDeal(data: Pick<GoldHome, "all" | "pool" | "open">, origin: Origin | null, now: number = Date.now()): TopPick | null {
@@ -76,7 +79,7 @@ export function pickTopDeal(data: Pick<GoldHome, "all" | "pool" | "open">, origi
   // product types; the eighth leads as a layout choice and the label says so. A deal seen in the last two reads wins
   // when it's in the same circle.
   const c = cheapestInSameCircle(pricedPool(data.all) as PickDeal[], "eighth", origin, now);
-  if (c && c.scope !== "region") return { deal: c.deal, miles: c.miles, scope: c.scope, cheapest: { size: "eighth", count: c.count, stores: c.stores, radius: c.radius } };
+  if (c && c.scope !== "region") return { deal: c.deal, miles: c.miles, scope: c.scope, cheapest: { size: "eighth", count: c.count, stores: c.stores, radius: c.radius, older: c.older } };
   // No priced eighth deal near the visitor: the older pick, labeled as what it is (pickLabel).
   const nearAll = c ? null : pickOpenFirst(data.pool, origin, data.open);
   const nearRecent = c ? null : recentPool === data.pool ? nearAll : pickOpenFirst(recentPool, origin, data.open);
@@ -92,10 +95,10 @@ export function pickTopDeal(data: Pick<GoldHome, "all" | "pool" | "open">, origi
       miles: null,
       scope: "region",
       dotd: true,
-      cheapest: dotd.cheapest ? { size: "eighth", count: dotd.cheapest.count, stores: dotd.cheapest.stores, radius: null } : undefined,
+      cheapest: dotd.cheapest ? { size: "eighth", count: dotd.cheapest.count, stores: dotd.cheapest.stores, radius: null, older: dotd.cheapest.older } : undefined,
     };
   }
-  if (c) return { deal: c.deal, miles: c.miles, scope: c.scope, cheapest: { size: "eighth", count: c.count, stores: c.stores, radius: c.radius } };
+  if (c) return { deal: c.deal, miles: c.miles, scope: c.scope, cheapest: { size: "eighth", count: c.count, stores: c.stores, radius: c.radius, older: c.older } };
   return near;
 }
 

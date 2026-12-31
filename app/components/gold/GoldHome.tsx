@@ -75,7 +75,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
     const p = pickAtSize(data, size, origin);
     if (!p?.cheapest) return null;
     const where = p.scope === "region" ? "in Central IL" : p.scope === "widened" ? `within ${p.cheapest.radius} miles` : nearWord;
-    return { size, label: pickLabel(p, nearWord), deal: p.deal as GoldDeal, miles: p.miles, count: p.cheapest.count, stores: p.cheapest.stores, where };
+    return { size, label: pickLabel(p, nearWord), deal: p.deal as GoldDeal, miles: p.miles, count: p.cheapest.count, stores: p.cheapest.stores, older: p.cheapest.older, where };
   });
   const towns = CENTRAL_IL_PUBLIC_CITIES.map((c) => ({ ...c, n: data.byCity[c.name] || 0 })).filter((c) => c.n > 0);
 

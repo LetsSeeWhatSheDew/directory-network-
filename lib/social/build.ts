@@ -89,7 +89,7 @@ export function buildSaving(deals: SocialDeal[] | null, now: number = Date.now()
     deal: dealLine(pick, !!r.cheapest),
     live: live.length,
     stores,
-    cheapest: r.cheapest ? { count: r.cheapest.count, stores: r.cheapest.stores } : null,
+    cheapest: r.cheapest ? { count: r.cheapest.count, stores: r.cheapest.stores, older: r.cheapest.older } : null,
   };
 }
 

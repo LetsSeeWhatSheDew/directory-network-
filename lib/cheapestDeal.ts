@@ -75,6 +75,9 @@ export type CheapestPick = {
   /** Priced deals at that size in that circle, and the stores they're at. */
   count: number;
   stores: number;
+  /** Priced deals at that size in that circle left out because a deal from the last two reads goes first
+   *  (lib/dealFreshness preferRecent). The count line says so (Matthew, Dec 31, 2026: "Say what it counts"). */
+  older?: number;
 };
 
 const slugOf = (d: ExDeal) => d.listing_slug || d.slug || d.name || "";
@@ -134,10 +137,16 @@ export function storeCheapestDeal<T extends PickDeal>(deals: T[]): { size: Every
 }
 
 /** "Lowest of 6 priced eighth deals at 3 stores near you." / "The one priced eighth deal near you." */
-export function countLine(p: Pick<CheapestPick, "count" | "stores">, size: EverydaySize, where: string): string {
+export function countLine(p: Pick<CheapestPick, "count" | "stores" | "older">, size: EverydaySize, where: string): string {
   const e = EVERYDAY[size];
-  if (p.count === 1) return `The one ${e.short} deal ${where} with a price we can check.`;
+  // When deals from the last two reads went first, say what was counted and how many priced deals are from older
+  // reads (Matthew, Dec 31, 2026: "Say what it counts"; the live cart row said "The one 1g cart deal in Central IL"
+  // while four older NOXX carts were priced lower).
+  const older = p.older && p.older > 0 ? p.older : 0;
+  const reads = older ? " from our last two reads" : "";
+  const tail = older ? `; ${older} more from older reads` : "";
+  if (p.count === 1) return `The one ${e.short} deal ${where}${reads} with a price we can check${tail}.`;
   // One store's own page ("at this store"; "here" kept for older callers) doesn't count stores.
   const at = where === "here" || where === "at this store" ? "" : ` at ${p.stores} store${p.stores === 1 ? "" : "s"}`;
-  return `Lowest of ${p.count} priced ${e.short} deals${at} ${where}.`;
+  return `Lowest of ${p.count} priced ${e.short} deals${at} ${where}${reads}${tail}.`;
 }

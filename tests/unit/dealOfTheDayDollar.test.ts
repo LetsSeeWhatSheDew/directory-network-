@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pickDealOfTheDay, dotdCopy, dollarOf, regionPickAtSize, type LiveDeal } from "../../lib/dealOfTheDay";
 import { pickAtSize, pickTopDeal, pickLabel } from "../../lib/home/topPick";
-import { townCheapestDeal } from "../../lib/cheapestDeal";
+import { townCheapestDeal, countLine } from "../../lib/cheapestDeal";
 import { buildSaving, buildCity } from "../../lib/social/build";
 import { savingCaption, cityCaption } from "../../lib/social/captions";
 import type { GoldDeal } from "../../lib/home/goldData";
@@ -74,7 +74,7 @@ test("Deal of the Day: the cheapest eighth deal beats a bigger percent, and says
   assert.equal(r.status, "ok");
   if (r.status !== "ok") return;
   assert.equal(r.pick, low);
-  assert.deepEqual(r.cheapest, { size: "eighth", count: 2, stores: 2 });
+  assert.deepEqual(r.cheapest, { size: "eighth", count: 2, stores: 2, older: 0 });
   assert.deepEqual(r.runnersUp, [mid]);
   const c = dotdCopy(r.pick, true);
   assert.equal(c.label, "Cheapest eighth deal");
@@ -160,7 +160,7 @@ test("Daily post = Deal of the Day: same deal, dollar first, caption never says 
   assert.equal(s.deal.store, "aroma hill");
   assert.equal(dotd.pick.slug, "aroma-hill");
   assert.equal(s.deal.dollar?.value, "$30.50");
-  assert.deepEqual(s.cheapest, { count: 2, stores: 2 });
+  assert.deepEqual(s.cheapest, { count: 2, stores: 2, older: 0 });
   const cap = savingCaption(s)!;
   assert.match(cap, /^Today's cheapest eighth deal in Central Illinois: House 3\.5g Flower \$24\.5, at aroma hill in Peoria\. \$30\.50 tax in \(35% THC or under\), from a \$24\.50 shelf price\./);
   assert.match(cap, /lowest of 2 eighth deals with a price we can check, at 2 stores/);
@@ -274,4 +274,41 @@ test("Size rows, town and store: the town's own cheapest at that size; nothing a
   assert.equal(townCheapestDeal(deals, "Peoria", "edible_100mg")?.deal.listing_slug, "beyond-hello");
   // The size argument defaults to the eighth (the town ticket and title still call it that way).
   assert.equal(townCheapestDeal(deals, "Peoria"), null);
+});
+
+// Matthew, Dec 31, 2026 ("Say what it counts"): the live cart row read "The one 1g cart deal in Central IL with a price
+// we can check" ($64.27, read today) while four NOXX carts at $44.64 were from yesterday's read. The freshness rule
+// stays; the count line now says what it counted and how many priced deals are from older reads.
+test("Count lines say how many priced deals are from older reads; the freshness rule stays", () => {
+  const fresh = cart("ascend", 64.27, 45.5, { city: "Springfield", lat: 39.8, lng: -89.65, verified_at: hoursAgo(2) });
+  const old = [1, 2, 3, 4].map(() => cart("noxx", 44.64, 32, { city: "East Peoria", lat: 40.67, lng: -89.58, verified_at: hoursAgo(20) }));
+  const r = regionPickAtSize([fresh, ...old], "cart_1g", NOW);
+  assert.equal(r?.deal, fresh);
+  assert.deepEqual([r?.count, r?.older], [1, 4]);
+  assert.equal(countLine(r!, "cart_1g", "in Central IL"), "The one 1g cart deal in Central IL from our last two reads with a price we can check; 4 more from older reads.");
+  // Nothing from the last two reads: every priced deal counts, no extra words.
+  const r2 = regionPickAtSize(old, "cart_1g", NOW);
+  assert.deepEqual([r2?.count, r2?.older], [4, 0]);
+  assert.equal(countLine(r2!, "cart_1g", "in Central IL"), "Lowest of 4 priced 1g cart deals at 1 store in Central IL.");
+  // Several fresh ones: "Lowest of N ... from our last two reads; M more from older reads."
+  const fresh2 = cart("cloud9", 70, 50, { city: "Springfield", lat: 39.8, lng: -89.65, verified_at: hoursAgo(3) });
+  assert.equal(countLine(regionPickAtSize([fresh, fresh2, ...old], "cart_1g", NOW)!, "cart_1g", "in Central IL"), "Lowest of 2 priced 1g cart deals at 2 stores in Central IL from our last two reads; 4 more from older reads.");
+  // Deal of the Day (the ticket, its page, the daily post) carries the same count.
+  const eighths = [eighth("share", 24.75, 20, { verified_at: hoursAgo(1) }), eighth("noxx", 23, 18, { verified_at: hoursAgo(20) })];
+  const dotd = pickDealOfTheDay(eighths, { now: NOW });
+  assert.equal(dotd.status, "ok");
+  if (dotd.status === "ok") {
+    assert.deepEqual([dotd.cheapest?.count, dotd.cheapest?.older], [1, 1]);
+    const post = buildSaving(eighths, NOW);
+    assert.equal(post.status, "ok");
+    if (post.status === "ok") assert.match(savingCaption(post)!, /The one eighth deal in Central IL from our last two reads with a price we can check; 1 more from older reads\./);
+  }
+  // The homepage near the visitor: the fresher pick in the same circle says how many older ones it passed over.
+  const peoria = { lat: 40.69, lng: -89.59, city: "Peoria" };
+  const near = [cart("aroma-hill", 50, 36, { verified_at: hoursAgo(2) }), cart("trinity", 40, 28, { verified_at: hoursAgo(20) })] as unknown as GoldDeal[];
+  const p = pickAtSize({ all: near }, "cart_1g", peoria, NOW);
+  assert.equal(p?.scope, "near");
+  assert.equal(countLine(p!.cheapest!, "cart_1g", "near Peoria"), "The one 1g cart deal near Peoria from our last two reads with a price we can check; 1 more from older reads.");
+  // Store and town pages don't use the freshness rule: no older count, the line is unchanged.
+  assert.equal(townCheapestDeal(old, "East Peoria", "cart_1g")?.older, undefined);
 });

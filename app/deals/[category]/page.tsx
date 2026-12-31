@@ -517,7 +517,7 @@ export default async function DealsPage({
   // /deals/all, the homepage, /deal-of-the-day, its share images and the daily post name the same deal.
   if (cheap && cheap.scope === "region" && everyday === "eighth") {
     const dotd = pickDealOfTheDay(deals as unknown as LiveDeal[]);
-    if (dotd.status === "ok" && dotd.cheapest) cheap = { ...cheap, deal: dotd.pick as unknown as typeof cheap.deal, count: dotd.cheapest.count, stores: dotd.cheapest.stores };
+    if (dotd.status === "ok" && dotd.cheapest) cheap = { ...cheap, deal: dotd.pick as unknown as typeof cheap.deal, count: dotd.cheapest.count, stores: dotd.cheapest.stores, older: dotd.cheapest.older };
   }
   const topPick = cheap ?? pickOpenFirst(deals, origin, openBySlug);
   const topDeal = topPick?.deal || deals[0] || null;
@@ -536,12 +536,12 @@ export default async function DealsPage({
         let c = cheapestDealPick(deals, size, origin);
         if (c && c.scope === "region") {
           const r = regionPickAtSize(deals as unknown as LiveDeal[], size);
-          c = r ? { ...c, deal: r.deal as unknown as typeof c.deal, count: r.count, stores: r.stores } : null;
+          c = r ? { ...c, deal: r.deal as unknown as typeof c.deal, count: r.count, stores: r.stores, older: r.older } : null;
         }
         if (!c) return null;
         const tail = c.scope === "region" ? " · Central IL" : c.scope === "widened" ? ` within ${c.radius} mi` : ` near ${city}`;
         const where = c.scope === "region" ? "in Central IL" : c.scope === "widened" ? `within ${c.radius} miles` : hasPoint ? "near you" : `near ${city}`;
-        return { size, label: `Cheapest ${EVERYDAY[size].short} deal${tail}`, deal: c.deal, miles: c.miles, count: c.count, stores: c.stores, where };
+        return { size, label: `Cheapest ${EVERYDAY[size].short} deal${tail}`, deal: c.deal, miles: c.miles, count: c.count, stores: c.stores, older: c.older, where };
       })
     : [];
   // The ChatGPT pair wanted regular menu prices in the race; the pick stays a deal (Claude 1's call), so when any

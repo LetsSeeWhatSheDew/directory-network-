@@ -11,6 +11,7 @@
 import type { CheapestData, CityData, DriveThruData, IndexData, LawData, SavingData, SocialData, SocialTemplate } from "./types";
 import { shortDay } from "./time";
 import { dollarWords } from "../dealOfTheDay";
+import { countLine } from "../cheapestDeal";
 
 export const SITE = "puffprice.com";
 
@@ -62,7 +63,7 @@ export function savingCaption(d: SavingData): string | null {
   if (d.cheapest && x.dollar) {
     return [
       `Today's cheapest eighth deal in Central Illinois: ${x.product}, at ${x.store} in ${x.city}. ${x.dollar.value} ${dollarWords(x.dollar)}.`,
-      `${d.cheapest.count === 1 ? "It's the one eighth deal with a price we can check this morning, read from the store's own website." : `It's the lowest of ${plural(d.cheapest.count, "eighth deal")} with a price we can check, at ${plural(d.cheapest.stores, "store")}, each read from the store's own website.`} A regular menu price can be lower: every store's price is on ${SITE}/cheapest. Nobody pays us to rank, and the counter always has the final word.`,
+      `${d.cheapest.older ? `${countLine({ count: d.cheapest.count, stores: d.cheapest.stores, older: d.cheapest.older }, "eighth", "in Central IL")} Each read from the store's own website.` : d.cheapest.count === 1 ? "It's the one eighth deal with a price we can check this morning, read from the store's own website." : `It's the lowest of ${plural(d.cheapest.count, "eighth deal")} with a price we can check, at ${plural(d.cheapest.stores, "store")}, each read from the store's own website.`} A regular menu price can be lower: every store's price is on ${SITE}/cheapest. Nobody pays us to rank, and the counter always has the final word.`,
       footer(d.asOf, hashtags([x.city])),
     ].join("\n\n");
   }

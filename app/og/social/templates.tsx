@@ -10,6 +10,7 @@
 import { C, Wordmark, Backdrop, Orb } from "../shared";
 import { SOCIAL_SIZES, TEMPLATE_LABEL, type CheapestData, type CityData, type DriveThruData, type IndexData, type LawData, type SavingData, type SocialSize, type SocialTemplate } from "../../../lib/social/types";
 import { lawDateLabel } from "../../../lib/social/laws";
+import { countLine } from "../../../lib/cheapestDeal";
 import { monthDay, weekdayShort } from "../../../lib/social/time";
 import { hostOfDay, type CastName } from "../../components/gold/Mascot";
 import { readFileSync } from "node:fs";
@@ -154,7 +155,9 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
           </div>
           <span style={{ fontSize: story ? 28 : 24, color: t.body, marginTop: story ? 44 : 22, textAlign: "center" }}>
             {d.cheapest && dollar
-              ? d.cheapest.count === 1
+              ? d.cheapest.older
+                ? countLine({ count: d.cheapest.count, stores: d.cheapest.stores, older: d.cheapest.older }, "eighth", "in Central IL")
+                : d.cheapest.count === 1
                 ? "The one eighth deal in Central IL with a price we can check, read from the store's own site."
                 : `Lowest of ${d.cheapest.count} priced eighth deals at ${d.cheapest.stores} stores, each checked on the store's own site.`
               : `One of ${d.live} deals at ${d.stores} stores, each checked on the store's own site.`}
