@@ -107,11 +107,12 @@ export function indexCaption(d: IndexData): string | null {
 
 export function cheapestCaption(d: CheapestData): string | null {
   if (!d.postable || d.status !== "ok") return null;
-  const lines = d.rows.map((r) => `${r.city}: ${r.store}, ${money(r.pretax)} on the shelf, ${money(r.otd)} with tax`);
+  // Each dollar with its own label: the shelf price before tax, the Puff Price tax in (money-label rule, Dec 30, 2026).
+  const lines = d.rows.map((r) => `${r.city}: ${r.store}, shelf price ${money(r.pretax)} before tax, Puff Price ${money(r.otd)} tax in`);
   return [
     `The cheapest eighth (3.5g, any brand) we could find on each store's own menu, city by city:`,
     lines.join("\n"),
-    `Puff Price = the shelf price plus every Illinois and local tax, at the store's own address. Only cities where we could read a menu are listed.`,
+    `Puff Price = the shelf price plus every Illinois and local tax, at the store's own address, figured at 35% THC or under. Only cities where we could read a menu are listed.`,
     footer(d.asOf, hashtags(d.rows.map((r) => r.city))),
   ].join("\n\n");
 }

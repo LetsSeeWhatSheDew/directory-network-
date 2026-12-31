@@ -329,7 +329,9 @@ export function CheapestCard({ d, size, night }: P & { d: CheapestData }) {
   return (
     <Frame size={size} night={night} template="cheapest" asOf={d.asOf} sample={d.sample}>
       <Serif a="The cheapest eighth," b="city by city." size={story ? 96 : 82} night={night} />
-      <span style={{ fontSize: 26, color: t.body, marginTop: 14 }}>3.5g of flower, any brand, from each store&rsquo;s own menu.</span>
+      {/* Every row is figured as flower at 35% THC or under (lib/menuPrices REF_DEF.eighth), so the THC words are said
+          once here; each dollar carries its own label in its row (money-label rule, Dec 30, and Dec 31, 2026). */}
+      <span style={{ fontSize: 26, color: t.body, marginTop: 14 }}>3.5g of flower, any brand, from each store&rsquo;s own menu. Puff Prices at 35% THC or under.</span>
       <div style={{ display: "flex", flexDirection: "column", marginTop: story ? 50 : 32, background: t.surface, border: `1px solid ${t.border}`, borderRadius: 28, padding: "8px 30px" }}>
         {rows.map((r, i) => (
           <div key={r.city} style={{ display: "flex", alignItems: "center", padding: story ? "22px 0" : "16px 0", borderTop: i ? `1px solid ${t.border}` : "none" }}>
@@ -339,13 +341,13 @@ export function CheapestCard({ d, size, night }: P & { d: CheapestData }) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
               <span style={{ fontWeight: i === 0 ? 700 : 600, fontSize: i === 0 ? 64 : 46, letterSpacing: "-0.04em", color: i === 0 ? t.big : t.ink, textShadow: i === 0 ? t.glow : "none", lineHeight: 1 }}>{money(r.otd)}</span>
-              <span style={{ fontSize: 19, color: t.muted, marginTop: 4 }}>{`${money(r.pretax)} shelf · est. with tax`}</span>
+              <span style={{ fontSize: 19, color: t.muted, marginTop: 4 }}>{`Puff Price, tax in · shelf price ${money(r.pretax)} before tax`}</span>
             </div>
           </div>
         ))}
       </div>
       <span style={{ fontSize: 21, color: t.muted, marginTop: 16, lineHeight: 1.4 }}>
-        Puff Price = the shelf price plus every Illinois and local tax, at the store&rsquo;s own address. Only cities where we could read a menu are listed.
+        Puff Price = the shelf price plus every Illinois and local tax, at the store&rsquo;s own address, figured at 35% THC or under. Only cities where we could read a menu are listed.
       </span>
     </Frame>
   );

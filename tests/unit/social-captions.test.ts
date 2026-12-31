@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Unit tests for lib/social — the social template builders and captions.
 // Run: npx tsx --test tests/unit/social-captions.test.ts
 // (or `npm run test:unit` once the test runner from PR #9 is on main).
@@ -175,12 +176,17 @@ describe("cheapest eighth by city", () => {
     assert.deepEqual(d.rows.map((r) => r.city), ["Peoria", "Springfield", "Peoria Heights", "Bloomington", "Champaign"]);
     assert.equal(d.rows[0].otd, 33.88);
     const c = cheapestCaption(d)!;
-    assert.match(c, /Peoria: Riverfront Dispensary, \$25\.00 on the shelf, \$33\.88 with tax/);
+    // Each dollar carries its own label (money-label rule, Dec 30, 2026), and the THC assumption is said.
+    assert.match(c, /Peoria: Riverfront Dispensary, shelf price \$25\.00 before tax, Puff Price \$33\.88 tax in/);
+    assert.match(c, /figured at 35% THC or under/);
     // No "estimate" (standing rule, Dec 29, 2026); the caption says what the total holds (Dec 31, 2026).
     assert.match(c, /every Illinois and local tax, at the store's own address/, "the Puff Price says what it adds");
     assert.doesNotMatch(c, /estimat/i, "never called an estimate");
+    const tpl = readFileSync("app/og/social/templates.tsx", "utf8");
+    assert.doesNotMatch(tpl, /\best\.|estimat/i, "the post's image never says est. or estimate");
     assert.doesNotMatch(c, /^(Urbana|Normal|Pekin):/m);
-    const allowed = new Set(d.rows.flatMap((r) => [`$${r.pretax.toFixed(2)}`, `$${r.otd.toFixed(2)}`]));
+    // Only the rows' own prices, plus the THC line the tax is figured at (Dec 31, 2026).
+    const allowed = new Set(["35%", ...d.rows.flatMap((r) => [`$${r.pretax.toFixed(2)}`, `$${r.otd.toFixed(2)}`])]);
     for (const n of numbersIn(c)) assert.ok(allowed.has(n), `unexpected number ${n}`);
   });
 
