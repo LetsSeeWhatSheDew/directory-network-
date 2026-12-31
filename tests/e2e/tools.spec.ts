@@ -234,6 +234,7 @@ test("Cart and edible rows fit a 375px phone", async ({ page }) => {
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sideways, path).toBeLessThanOrEqual(1);
   }
+});
 
 // The cheapest board's bundle line (Dec 30, 2026, Matthew): the list still ranks one pack per store; a store's own
 // bundle on the same size that comes to less each sits under its price, tax in, with the offer before tax, and
