@@ -1,9 +1,9 @@
-// app/og/shared.tsx — the Breathe share-image kit (link previews, the daily
-// "today's longest exhale" image, campaign pictures). Rendered with next/og
-// on the edge. Real data only: amounts come straight from live deals via
-// lib/exhale; if nothing qualifies, images say what's true instead.
+// app/og/shared.tsx — the share-image kit (link previews, the daily image,
+// campaign pictures). Rendered with next/og. Real data only: each route reads
+// its deals itself (Deal of the Day and the town pick since Dec 31, 2026: the
+// cheapest eighth deal by Puff Price, else the biggest advertised discount);
+// if nothing qualifies, images say what's true instead.
 
-import { amountOf, longestExhale, productOf, storeWithCity, needsQuantity, isConditional, type ExDeal } from "../../lib/exhale";
 
 // Gold Leaf (2026-11-11): one look for every share image, day or night —
 // deep forest, cream type, gold for the money. Day and night keys map to the
@@ -53,44 +53,6 @@ export const LEAF_URI = leafUri;
 
 export const REGION = ["Peoria", "East Peoria", "Peoria Heights", "Pekin", "Bloomington", "Normal", "Champaign", "Urbana", "Springfield"];
 export const CITY_SLUGS: Record<string, string> = Object.fromEntries(REGION.map((c) => [c.toLowerCase().replace(/\s+/g, "-"), c]));
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hnbjufmtmrhexmdrfubw.supabase.co";
-// Public anon key (same fallback the deal pages use) so previews never break on a missing env.
-const ANON =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300";
-
-/** Live deals, or null if the data couldn't be read (never a fake zero). */
-export async function liveDeals(): Promise<ExDeal[] | null> {
-  try {
-    const r = await fetch(
-      `${SUPABASE_URL}/rest/v1/active_deals_with_listings?select=deal_id,name,slug,listing_slug,city,deal_title,discount_value,discount_unit,discount_type,category&order=discount_value.desc.nullslast&limit=1000`,
-      { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, next: { revalidate: 900 } }
-    );
-    if (!r.ok) return null;
-    const rows: ExDeal[] = await r.json();
-    return rows.filter((d) => REGION.includes(String(d.city || "")));
-  } catch {
-    return null;
-  }
-}
-
-export type Exhale = { big: string; upTo: boolean; product: string; store: string; city: string | null } | null;
-
-export function exhaleOf(deals: ExDeal[], city?: string | null): Exhale {
-  const pool = city ? deals.filter((d) => (d.city || "").toLowerCase() === city.toLowerCase()) : deals;
-  const d = longestExhale(pool, city) || (city ? null : null);
-  if (!d) return null;
-  const a = amountOf(d)!;
-  return { big: a.big, upTo: a.upTo, product: productOf(d), store: storeWithCity(d), city: d.city || null };
-}
-
-export function counts(deals: ExDeal[], city?: string | null) {
-  const pool = city ? deals.filter((d) => (d.city || "").toLowerCase() === city.toLowerCase()) : deals;
-  const stores = new Set(pool.map((d) => d.slug || d.listing_slug)).size;
-  const everyday = pool.filter((d) => amountOf(d) && !isConditional(d) && !needsQuantity(d)).length;
-  return { deals: pool.length, stores, everyday };
-}
 
 export function todayLabel(d = new Date()) {
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric" }).format(d);
@@ -167,3 +129,39 @@ export function Orb({ size, children }: { size: number; night?: boolean; childre
 }
 
 export const IMG_HEADERS = { "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" };
+
+/** The pick's face inside the coupon (Dec 31, 2026), one drawing for every share image: a dollar pick leads with its
+ *  Puff Price, the ticket's own figure and words (lib/dealOfTheDay dollarOf); a percent pick with the saving as the
+ *  store states it. Never a dollar made from a percent. `w` is the coupon's width; every size scales from it. */
+export function PickFace({ label, dollar, saving, upTo = false, product, store, w }: {
+  label: string;
+  dollar: { num: string; label: string; thc: string | null; shelf: string | null } | null;
+  saving: string | null;
+  upTo?: boolean;
+  product: string;
+  store?: string | null;
+  w: number;
+}) {
+  const px = (k: number) => Math.round(w * k);
+  const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+      <span style={{ fontSize: px(0.033), letterSpacing: "0.26em", textTransform: "uppercase", color: C.body, fontWeight: 600 }}>{label}</span>
+      {dollar ? (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <span style={{ fontWeight: 700, fontSize: px(dollar.num.length > 5 ? 0.215 : 0.25), letterSpacing: "-0.05em", lineHeight: 1, color: C.firefly, marginTop: px(0.02) }}>{dollar.num}</span>
+          <span style={{ fontSize: px(0.034), letterSpacing: "0.16em", textTransform: "uppercase", color: C.ink, fontWeight: 700, marginTop: px(0.012) }}>{dollar.label}</span>
+          {dollar.thc && <span style={{ fontSize: px(0.03), letterSpacing: "0.14em", textTransform: "uppercase", color: C.body, fontWeight: 600, marginTop: px(0.008) }}>{dollar.thc}</span>}
+        </div>
+      ) : (
+        <div style={{ display: "flex", alignItems: "baseline", marginTop: px(0.017), color: C.ink }}>
+          <span style={{ fontWeight: 700, fontSize: px(saving && saving.length > 3 ? 0.27 : 0.32), letterSpacing: "-0.055em", lineHeight: 1 }}>{saving}</span>
+          <span style={{ fontWeight: 600, fontSize: px(0.066), marginLeft: px(0.02) }}>off</span>
+        </div>
+      )}
+      <span style={{ fontSize: px(0.043), color: C.body, marginTop: px(0.026), lineHeight: 1.3 }}>{clip(`${upTo && !dollar ? "Up to, on " : ""}${product}`, 48)}</span>
+      {dollar?.shelf && <span style={{ fontSize: px(0.031), letterSpacing: "0.1em", textTransform: "uppercase", color: C.muted, marginTop: px(0.01) }}>{dollar.shelf}</span>}
+      {store && <span style={{ fontSize: px(0.043), color: C.ink, fontWeight: 600, marginTop: px(0.01) }}>{clip(store, 40)}</span>}
+    </div>
+  );
+}

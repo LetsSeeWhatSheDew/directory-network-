@@ -23,6 +23,7 @@ import { bigLabel, bigMoney } from "../../../lib/bigMoney";
 import { brand } from "../../../lib/brand";
 import StarStore from "./StarStore";
 import { OtdTag } from "./PuffTag";
+import { countLine, type EverydaySize } from "../../../lib/cheapestDeal";
 
 // Shared Gold Leaf building blocks: every page composes these, so a deal
 // looks the same on the home page, a town page and a store page.
@@ -51,7 +52,7 @@ export type KitDeal = {
   /** First seen in the last 24 hours (lib/newDeals.ts). */
   is_new?: boolean;
   /** The card's money label from lib/dealMoneyHome (homepage); other pages fall back to ShelfLine. */
-  money?: { kind: string; lines: string[]; puffPrice?: number | null; shelfPrice?: number | null; thcNote?: string | null };
+  money?: { kind: string; lines: string[]; puffPrice?: number | null; shelfPrice?: number | null; thcNote?: string | null; readAt?: string | null };
 };
 
 export function Arrow() {
@@ -178,6 +179,38 @@ function ReceiptLink({ deal, className = "" }: { deal: KitDeal; className?: stri
   );
 }
 
+/** A deal row's money (Dec 30, 2026; Matthew, on /deals/flower: "why doesnt this have dollar amounts for ALL of
+ *  the Stores?"). When the full-menu figure (dealMoney via lib/dealMoneyHome, the same one the homepage tickets
+ *  lead with) gives one honest dollar, it wears the same Puff Price tag a posted-price row wears; a percent row
+ *  also says the shelf price it came from. A shelf price with no product type is its own before-tax line, and
+ *  only when the pill doesn't already say that price. Otherwise: the deal's own words (OtdNote) and, for a
+ *  percent deal, the link to its calculator. A special the store shows sold out shows no price. */
+function LineMoney({ deal, asLink }: { deal: KitDeal; asLink: boolean }) {
+  const m = deal.money;
+  if (m?.kind === "sold_out") return null;
+  const big = bigMoney(deal);
+  if (m && big) {
+    const pillSaysSaving = !!amountOf(deal); // "50% off" / "$10 off": the pill isn't a price
+    const each = /\beach\b/.test(big.label);
+    if (/^Puff Price/.test(big.label)) {
+      const shelf = pillSaysSaving ? big.rest.find((l) => /^SHELF PRICE/.test(l)) : undefined;
+      return (
+        <>
+          <OtdTag value={big.num} note={[each ? "each" : null, "tax in", big.thc].filter(Boolean).join(" · ")} className="g-otd g-otd-line" title={`${storeName(deal)}'s own listed price${pillSaysSaving ? " with the deal" : ""}, Illinois and local tax in`} />
+          {shelf && <p className="g-shelf g-shelf-line">{shelf.replace(/^SHELF PRICE/, "Shelf price").replace(/BEFORE TAX$/, "before tax")}</p>}
+        </>
+      );
+    }
+    return pillSaysSaving ? <p className="g-shelf g-shelf-line">{`Shelf price · ${big.num}${each ? " each" : ""} · before tax`}</p> : null;
+  }
+  return (
+    <>
+      <OtdNote deal={deal} className="g-otd-line" />
+      <PuffCheck deal={deal} asLink={asLink} className="g-pcheck-line" />
+    </>
+  );
+}
+
 /** True when the money lines already carry a Puff Price, so the card doesn't show a second one. */
 const hasPuff = (deal: KitDeal) => !!deal.money?.lines.some((l) => /PUFF PRICE/.test(l));
 
@@ -204,7 +237,16 @@ export function checkedToday(d: KitDeal): boolean {
   return d.source !== "store_submitted" && ctDay(d.verified_at) === "today";
 }
 
-export function HeroTicket({ deal, miles, scope, label, status, seal = true }: { deal: KitDeal; miles: number | null; scope: "near" | "widened" | "region"; label?: string; status?: { isOpen: boolean; label: string } | null; seal?: boolean }) {
+/** "Price from NOXX East Peoria's own menu, today at 1:10 PM." when the ticket's dollar figure came from a menu read
+ *  (Claude 2, Dec 30: the figure can be up to 36 hours older than the deal's "Seen" time), else null. */
+export function menuReadLine(d: KitDeal): string | null {
+  const m = d.money;
+  const day = ctDay(m?.readAt);
+  const t = ctTime(m?.readAt);
+  return m?.readAt && day && t ? `Price from ${storeName(d)}'s own menu, ${day} at ${t}.` : null;
+}
+
+export function HeroTicket({ deal, miles, scope, label, status, seal = true, notes }: { deal: KitDeal; miles: number | null; scope: "near" | "widened" | "region"; label?: string; status?: { isOpen: boolean; label: string } | null; seal?: boolean; notes?: ReactNode[] }) {
   // Bundles and set prices ("2 for $60") have no savings figure: the ticket
   // then leads with the deal's own words instead of a number.
   const a = amountOf({ ...deal, deal_title: deal.deal_title || deal.title });
@@ -214,15 +256,17 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
   const words = cleanDealTitle(deal.deal_title || deal.title) || "Deal";
   const br = brandOf(deal);
   const big = bigMoney(deal);
+  // The page's own label (the dollar pick, or "Biggest advertised discount"); "Today's deal" only when a page passes none.
+  const shownLabel = label || (scope === "region" ? "Today's deal · Central IL" : scope === "widened" ? "Closest big one" : "Today's deal near you");
   return (
     <div>
       <div className="g-ticket-wrap">
       {seal && checkedToday(deal) && <Stamp kind="checked" time={ctTime(deal.verified_at)} className="g-ticket-stamp" />}
-      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={big ? `Top pick: ${productOf(deal)}, ${big.num} ${bigLabel(big)} at ${storeName(deal)}` : a ? `Top pick: ${a.big} off ${productOf(deal)} at ${storeName(deal)}` : `Top pick: ${words} at ${storeName(deal)}`}>
+      <article className={`g-ticket${br ? " g-branded" : ""}`} style={br?.style} aria-label={`${shownLabel}: ${big ? `${productOf(deal)}, ${big.num} ${bigLabel(big)}` : a ? `${a.big} off ${productOf(deal)}` : words} at ${storeName(deal)}`}>
         <div className="g-ticket-top">
           {br && <Watermark />}
           <div className="g-ticket-label">
-            <span>{label || (scope === "region" ? "Today's top pick · Central IL" : scope === "widened" ? "Closest big one" : "Today's top pick near you")}</span>
+            <span>{shownLabel}</span>
             <span>{deal.city}</span>
           </div>
           {big ? (
@@ -281,7 +325,61 @@ export function HeroTicket({ deal, miles, scope, label, status, seal = true }: {
         <Check />
         <span>{seenLine(deal)}</span>
       </p>
+      {notes?.filter(Boolean).map((n, i) => (
+        <p key={i} className="g-proof g-pick-note">{n}</p>
+      ))}
     </div>
+  );
+}
+
+/** One row under a mixed page's ticket (Dec 31, 2026; GPT-1's mixed-page design from the Dec 30 round: flower leads
+ *  the big ticket, carts and edibles get smaller cards, each labeled; no winner across product types). `label` says
+ *  what it is ("Cheapest 1g cart deal near Peoria"); `where` finishes the count line ("near Peoria", "here"). */
+/** A deal that names no product ("20% off vapes" -> "Vapes") is named by the size it was priced at. */
+const SIZE_WORDS: Record<EverydaySize, string> = { eighth: "Eighths", cart_1g: "1g carts", edible_100mg: "100mg edibles" };
+const BARE_TYPE = /^(vapes?|carts?|cartridges?|edibles?|gumm(?:y|ies)|flower)$/i;
+
+export type SizePickRow = { size: EverydaySize; label: string; deal: KitDeal; miles: number | null; count: number; stores: number; where: string };
+
+/** The cheapest 1g cart and 100mg edible deals, each by the ticket's own rule and reach. A size with no priced deal
+ *  has no row (never a percent, never a guess). Quieter than the ticket: one figure with its label, the product and
+ *  store, and what it was compared against. Opens the deal's own page (its full Puff Price receipt). */
+export function SizePicks({ rows }: { rows: (SizePickRow | null)[] }) {
+  const list = rows.filter((r): r is SizePickRow => !!r && !!bigMoney(r.deal));
+  if (!list.length) return null;
+  return (
+    <ul className="g-sizes">
+      {list.map((r) => {
+        const big = bigMoney(r.deal)!;
+        const a = amountOf(r.deal);
+        const ml = milesLabel(r.miles);
+        const id = r.deal.deal_id || r.deal.id;
+        return (
+          <li key={r.size}>
+            <Link
+              className="g-size"
+              href={id ? `/deal/${id}` : storeHref(r.deal)}
+              data-track="deal_tap"
+              data-track-slug={r.deal.slug || r.deal.listing_slug || undefined}
+              data-track-deal={id || undefined}
+              data-track-from={`size_pick_${r.size}`}
+            >
+              <span className="g-size-top">
+                <span className="g-size-label">{r.label}</span>
+                <span className="g-size-go" aria-hidden="true">See the deal →</span>
+              </span>
+              <span className="g-size-money">
+                <b className="g-display">{big.num}</b>
+                <small>{big.label}{big.thc ? ` · ${big.thc}` : ""}</small>
+              </span>
+              {big.rest.map((l) => <span key={l} className="g-size-shelf">{l}</span>)}
+              <span className="g-size-prod">{BARE_TYPE.test(productOf(r.deal).trim()) ? SIZE_WORDS[r.size] : productOf(r.deal)}{a ? ` · ${a.upTo ? "up to " : ""}${a.big} off` : ""} · {storeName(r.deal)}{ml ? ` · ${ml}` : ""}</span>
+              <span className="g-size-count">{countLine(r, r.size, r.where)}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -402,12 +500,11 @@ export function DealLine({ deal, href, art = true }: { deal: KitDeal; href?: str
       {art && <span className="g-line-art"><CategoryArt category={artCategory({ ...deal, deal_title: title })} percent={amountOf(deal)?.kind === "percent"} /></span>}
       <span className="g-line-text">{deal.is_new && <span className="g-line-new">New</span>}{text || title}</span>
       {tag ? <span className="g-pill">{tag}</span> : <span aria-hidden="true" />}
-      <OtdNote deal={{ ...deal, deal_title: title }} className="g-otd-line" />
-      <PuffCheck deal={{ ...deal, deal_title: title }} asLink={!href} className="g-pcheck-line" />
+      <LineMoney deal={{ ...deal, deal_title: title }} asLink={!href} />
     </>
   );
   // A percent deal with no total opens straight on its calculator.
-  const priced = !!otdParts({ ...deal, deal_title: title });
+  const priced = !!otdParts({ ...deal, deal_title: title }) || !!bigMoney(deal);
   const to = href && !priced && amountOf(deal)?.kind === "percent" && href.startsWith("/deal/") ? `${href}#out-the-door` : href;
   return to ? (
     <Link className={`g-line${art ? "" : " g-line-noart"}`} href={to} data-track="deal_tap" data-track-slug={deal.slug || deal.listing_slug || undefined} data-track-deal={deal.deal_id || deal.id || undefined} data-track-from="deal_line">{inner}</Link>

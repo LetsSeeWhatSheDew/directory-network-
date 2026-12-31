@@ -39,7 +39,8 @@ export const metadata = {
   description:
     "Today's dispensary deals in Peoria, Bloomington-Normal, Champaign-Urbana, Pekin and Springfield, checked on each store's own site twice a day. Free, no account, and nobody pays to rank.",
   alternates: { canonical: brand.url },
-  // Live link preview: today's longest exhale (app/og/today), refreshed through the day.
+  // Live link preview: today's Deal of the Day (app/og/today; the cheapest eighth deal, else the biggest advertised
+  // discount), refreshed through the day.
   openGraph: {
     title: "Best Bud For Your Buck$ | PuffPrice",
     description: "Central Illinois dispensary deals, checked on the stores' own sites daily.",

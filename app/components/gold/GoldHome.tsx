@@ -4,7 +4,7 @@ import { CategoryArt, Grain } from "./Art";
 import { DealGuyPitch, CAST, hostOfDay, Spot } from "./Mascot";
 import GoldLocate from "./GoldLocate";
 import GoldSignup from "./GoldSignup";
-import { HeroTicket, MiniTicket, Arrow } from "./Kit";
+import { HeroTicket, MiniTicket, Arrow, menuReadLine, SizePicks } from "./Kit";
 import { PriceBoardSection, type PriceHero } from "./GoldPrice";
 import PuffPriceBox from "./PuffPriceBox";
 import { NewTodayStyles, NewTag } from "./NewToday";
@@ -24,7 +24,8 @@ import {
 import { effectiveCategory } from "../../../lib/inferCategory";
 import { CENTRAL_IL_PUBLIC_CITIES } from "../../../lib/constants/regions";
 import { ctTime, ctDay, type GoldHome as Data, type GoldDeal } from "../../../lib/home/goldData";
-import { pickTopDeal } from "../../../lib/home/topPick";
+import { pickAtSize, pickLabel, pickTopDeal } from "../../../lib/home/topPick";
+import { countLine } from "../../../lib/cheapestDeal";
 
 const CATS: { slug: string; label: string }[] = [
   { slug: "flower", label: "Flower" },
@@ -32,6 +33,17 @@ const CATS: { slug: string; label: string }[] = [
   { slug: "vapes", label: "Vapes" },
   { slug: "concentrate", label: "Dabs & wax" },
 ];
+
+
+/** "; the rows under the Puff Price box do the same for 1g carts and 100mg edibles" (or what the rows show when the
+ *  ticket isn't a dollar pick); nothing when there are no rows. */
+function rowsLine(sizes: ("cart_1g" | "edible_100mg")[], ticketIsCheapest: boolean): string {
+  if (!sizes.length) return "";
+  const one = sizes.length === 1;
+  const lead = one ? "; the row under the Puff Price box" : "; the rows under the Puff Price box";
+  if (ticketIsCheapest) return `${lead} ${one ? "does" : "do"} the same for ${sizes.map((x) => (x === "cart_1g" ? "1g carts" : "100mg edibles")).join(" and ")}`;
+  return `${lead} ${one ? "shows" : "show"} the cheapest ${sizes.map((x) => (x === "cart_1g" ? "1g cart" : "100mg edible")).join(" and ")} deal${one ? "" : "s"} with a price we can check`;
+}
 
 export default function GoldHome({ data, origin, faq, price, gps = false, starred = [] }: { data: Data; origin: Origin | null; faq?: ReactNode; price?: PriceHero | null; gps?: boolean; starred?: string[] }) {
   // "My stores": the best everyday deal at each store this phone starred, in
@@ -45,8 +57,9 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
   });
   const mineWith = mine.filter((m) => m.deal);
   const mineWithout = mine.filter((m) => !m.deal);
-  // Today's top pick: open stores first, seen in the last two reads when that doesn't send you farther,
-  // and with no location exactly today's Deal of the Day. The daily phone alert calls the same function
+  // Today's pick: the cheapest eighth deal near you (lib/cheapestDeal; open or closed doesn't reorder it), else the
+  // older pick (biggest advertised discount, open stores first, seen in the last two reads when that doesn't send
+  // you farther); with no location exactly today's Deal of the Day. The daily phone alert calls the same function
   // (lib/home/topPick.ts), so the homepage and the alert never name different picks for a town.
   const pick = pickTopDeal(data, origin);
   const hero = (pick?.deal as GoldDeal) || null;
@@ -56,6 +69,14 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
   const nearest = gps && origin?.lat != null && origin?.lng != null;
   const more = (nearest ? closestList(data.all, 3, origin, hero?.deal_id || null) : lowestList(data.pool, 3, origin, hero?.deal_id || null)) as GoldDeal[];
   const city = origin?.city || null;
+  // Under the ticket: the cheapest 1g cart and 100mg edible deals by the same rule and reach (Dec 31, 2026).
+  const nearWord = nearest ? "near you" : city ? `near ${city}` : "near you";
+  const sizeRows = (["cart_1g", "edible_100mg"] as const).map((size) => {
+    const p = pickAtSize(data, size, origin);
+    if (!p?.cheapest) return null;
+    const where = p.scope === "region" ? "in Central IL" : p.scope === "widened" ? `within ${p.cheapest.radius} miles` : nearWord;
+    return { size, label: pickLabel(p, nearWord), deal: p.deal as GoldDeal, miles: p.miles, count: p.cheapest.count, stores: p.cheapest.stores, where };
+  });
   const towns = CENTRAL_IL_PUBLIC_CITIES.map((c) => ({ ...c, n: data.byCity[c.name] || 0 })).filter((c) => c.n > 0);
 
   const gwDays = greenWednesdayDays();
@@ -74,7 +95,7 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <div className="g-eyebrow" style={{ marginTop: 14 }}>{data.total} deals at {data.stores} Central IL stores today</div>
             {/* Round 8 (Dec 29, 2026): what this is and why it's safe, before anything else.
                 Dec 30 homepage round: the "N new today" chip is gone from the hero (new deals keep their tag on
-                the cards), and the host stands without a speech bubble: the ticket already says "top pick". */}
+                the cards), and the host stands without a speech bubble: the ticket already says what it is. */}
             <p className="g-hero-trust">Free, no account · 21+ · Nobody pays to rank · You order and pay the store directly</p>
             {gwDays != null && (
               <Link className="g-season" href="/green-wednesday">
@@ -88,9 +109,23 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
             <GoldLocate serverCity={city} serverGps={gps} />
           </div>
           {hero ? (
+            <div className="g-hero-pick">
             <NewTag isNew={fresh.has(hero.deal_id)}>
-              <HeroTicket deal={hero} miles={pick?.miles ?? null} scope={pick?.scope || "region"} status={data.open[(hero.slug || hero.listing_slug) as string] || null} seal={false} />
+              <HeroTicket
+                deal={hero}
+                miles={pick?.miles ?? null}
+                scope={pick?.scope || "region"}
+                status={data.open[(hero.slug || hero.listing_slug) as string] || null}
+                seal={false}
+                label={pickLabel(pick, nearest ? "near you" : city ? `near ${city}` : "near you")}
+                notes={pick?.cheapest ? [
+                  countLine(pick.cheapest, pick.cheapest.size,
+                    pick.scope === "region" ? "in Central IL" : pick.scope === "widened" ? `within ${pick.cheapest.radius} miles` : nearest ? "near you" : city ? `near ${city}` : "near you"),
+                  menuReadLine(hero),
+                ] : undefined}
+              />
             </NewTag>
+            </div>
           ) : (
             <p className="g-hero-sub">Nothing worth the drive yet today. We check again tomorrow morning.</p>
           )}
@@ -98,6 +133,13 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
       </section>
 
       <PuffPriceBox town={city} />
+      {/* The cheapest 1g cart and 100mg edible deals (Dec 31, 2026): below the Puff Price box on the homepage (GPT-1),
+          so the first phone screen stays the ticket and the box. */}
+      {hero && sizeRows.some(Boolean) ? (
+        <div className="g-wrap g-sizes-home">
+          <SizePicks rows={sizeRows} />
+        </div>
+      ) : null}
 
       {mine.length > 0 && (
         <section className="g-sec" aria-labelledby="g-mine">
@@ -230,7 +272,11 @@ export default function GoldHome({ data, origin, faq, price, gps = false, starre
           <p className="g-how">
             We read each store&apos;s own website and menu several times a day, never Leafly or Weedmaps.
             {" "}Last read {ctDay(data.lastSeen) || "today"}{ctTime(data.lastSeen) ? ` at ${ctTime(data.lastSeen)}` : ""}.
-            {" "}Nobody pays to rank: the biggest saving near you goes first.
+            {" "}Nobody pays to rank: {pick?.cheapest
+              ? "the ticket up top is the cheapest eighth deal with a price we can check"
+              : "the ticket up top is the biggest advertised discount (no eighth deal has a price we can check right now)"}
+            {rowsLine(hero ? sizeRows.filter(Boolean).map((r) => r!.size) : [], !!pick?.cheapest)}
+            {"; the cards further down show each store's biggest saving."}
           </p>
           {faq}
         </div>

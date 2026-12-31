@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 const RULES: { h: string; p: string; id?: string }[] = [
   {
     h: "No store pays to rank. Ever.",
-    p: "Order on PuffPrice comes from the deal itself — how much you save, how recently we confirmed it, and how close it is to you. There's no featured slot, no boosted listing, and no way to buy a higher spot. If that ever changes, it'll be labeled on the page, not hidden.",
+    p: "Order on PuffPrice comes from the deal itself. The ticket at the top of a page is the cheapest deal for one everyday size (an eighth of flower, a 1g cart or 100mg of edibles): the lowest Puff Price, tax in, from the store's own menu or its own words, among deals open to every adult, nearest stores first. A percent with no price we can check never takes that spot; when no deal at that size has one, the ticket shows the biggest advertised discount and says so. The homepage, town and store pages show the eighth on that ticket and a smaller row each for the 1g cart and the 100mg edible. We compare only the priced deals we could read: a store or product without a price we can check isn't in the comparison, and that doesn't mean it costs more. The lists sort by how much the deal says you save, how recently we confirmed it, and how close it is to you. There's no featured slot, no boosted listing, and no way to buy a higher spot. If that ever changes, it'll be labeled on the page, not hidden.",
   },
   {
     h: "Deals come from the dispensary's own site.",

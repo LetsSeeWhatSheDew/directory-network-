@@ -1,11 +1,16 @@
-// GET /og/today — the daily "today's longest exhale" share image.
+// GET /og/today — the daily share image.
 //   ?size=post (1080×1350, default) | story (1080×1920) | og (1200×630)
 //   ?theme=day (default) | night
-// Live data, refreshed every 15 minutes. If no everyday deal qualifies, the
-// orb shows the true deal count instead of inventing a number.
+// Live data, refreshed every 15 minutes. Since Dec 31, 2026 it leads with
+// today's Deal of the Day (lib/dealOfTheDay: the cheapest eighth deal by Puff
+// Price, else the biggest advertised discount, labeled so), the same deal as
+// /deal-of-the-day, the homepage with no location and the daily post. If
+// nothing qualifies, the coupon shows the true deal count instead of inventing
+// a number.
 import { ImageResponse } from "next/og";
-import { lowestList, amountOf, productOf, storeName } from "../../../lib/exhale";
-import { C, loadFonts, liveDeals, exhaleOf, counts, todayLabel, Wordmark, Backdrop, Orb, IMG_HEADERS } from "../shared";
+import { amountOf, productOf, storeName, cleanDealTitle } from "../../../lib/exhale";
+import { getDealOfTheDay, dotdCopy, dollarOf } from "../../../lib/dealOfTheDay";
+import { C, loadFonts, todayLabel, Wordmark, Backdrop, Orb, PickFace, IMG_HEADERS } from "../shared";
 
 export const runtime = "nodejs";
 
@@ -17,26 +22,26 @@ export async function GET(req: Request) {
   const size = (Object.hasOwn(SIZES, want) ? want : "post") as keyof typeof SIZES;
   const night = u.searchParams.get("theme") === "night";
   const [W, H] = SIZES[size];
-  const [fonts, got] = await Promise.all([loadFonts(), liveDeals()]);
-  const deals = got || [];
-  const unknown = got === null;
-  const ex = exhaleOf(deals);
-  const n = counts(deals);
+  const [fonts, r] = await Promise.all([loadFonts(), getDealOfTheDay()]);
+  const unknown = r.status === "unknown";
+  const n = r.status === "unknown" ? { deals: 0, stores: 0 } : { deals: r.live, stores: r.stores };
   const ink = night ? C.nInk : C.ink, body = night ? C.nBody : C.body, muted = night ? C.nMuted : C.muted;
-  const accent = night ? C.mint : C.canopy, big = night ? C.firefly : C.ink;
-  const lead = deals.find((d) => ex && productOf(d) === ex.product && d.city === ex.city);
-  const more = lowestList(deals, 6, null, lead ? String(lead.deal_id || "") : null).filter((d) => productOf(d) !== ex?.product).slice(0, 3);
+  const accent = night ? C.mint : C.canopy;
+  const dollarPick = r.status === "ok" && !!r.cheapest;
+  const pick = r.status === "ok" ? dotdCopy(r.pick, dollarPick) : null;
+  const more = r.status === "ok" ? r.runnersUp : [];
+  const orbW = size === "og" ? 470 : size === "story" ? 800 : 700;
 
-  const orbInner = ex ? (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-      <span style={{ fontSize: size === "og" ? 15 : 22, letterSpacing: "0.26em", textTransform: "uppercase", color: body, fontWeight: 500 }}>Best deal today</span>
-      <div style={{ display: "flex", alignItems: "baseline", marginTop: 8, color: big }}>
-        <span style={{ fontWeight: 700, fontSize: size === "og" ? 132 : ex.big.length > 3 ? 190 : 220, letterSpacing: "-0.055em", lineHeight: 1 }}>{ex.big}</span>
-        <span style={{ fontWeight: 600, fontSize: size === "og" ? 30 : 46, marginLeft: 10 }}>off</span>
-      </div>
-      <span style={{ fontSize: size === "og" ? 20 : 30, color: body, marginTop: 14, lineHeight: 1.3 }}>{`${ex.upTo ? "Up to, on " : ""}${ex.product}`}</span>
-      <span style={{ fontSize: size === "og" ? 20 : 30, color: ink, fontWeight: 600, marginTop: 4 }}>{ex.store}</span>
-    </div>
+  const orbInner = pick && r.status === "ok" ? (
+    <PickFace
+      label={pick.label}
+      dollar={dollarPick ? pick.dollar : null}
+      saving={r.amount ? r.amount.big : null}
+      upTo={!!r.amount?.upTo}
+      product={dollarPick ? pick.title : pick.product}
+      store={pick.store}
+      w={orbW}
+    />
   ) : (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
       {unknown ? (
@@ -66,7 +71,7 @@ export async function GET(req: Request) {
             <div style={{ fontFamily: "Mono", fontSize: 22, color: muted }}>puffprice.com</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: W - 640, height: H }}>
-            <Orb size={470} night={night}>{orbInner}</Orb>
+            <Orb size={orbW} night={night}>{orbInner}</Orb>
           </div>
         </Backdrop>
       ),
@@ -84,7 +89,7 @@ export async function GET(req: Request) {
             <span style={{ fontFamily: "Mono", fontSize: 24, color: muted }}>{todayLabel()}</span>
           </div>
           <div style={{ display: "flex", marginTop: story ? 110 : 36 }}>
-            <Orb size={story ? 800 : 700} night={night}>{orbInner}</Orb>
+            <Orb size={orbW} night={night}>{orbInner}</Orb>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "Serif", fontSize: story ? 64 : 54, lineHeight: 1.05, color: ink, marginTop: story ? 60 : 20, textAlign: "center" }}>
             <span>Best Bud For</span>
@@ -93,14 +98,16 @@ export async function GET(req: Request) {
           {more.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", width: "100%", marginTop: story ? 70 : 30, gap: 12 }}>
               {more.slice(0, story ? 3 : 2).map((d, i) => {
-                const a = amountOf(d)!;
+                const dl = dollarPick ? dollarOf(d) : null;
+                const a = amountOf(d);
+                const pill = dl ? `${dl.num} ${dl.label.includes("tax in") ? "tax in" : "before tax"}` : a ? `Save ${a.upTo ? "up to " : ""}${a.big}` : "";
                 return (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: night ? C.nSurface : C.surface, border: `1px solid ${night ? "rgba(168,230,191,.14)" : C.border}`, borderRadius: 26, padding: "20px 26px" }}>
                     <div style={{ display: "flex", flexDirection: "column" }}>
                       <span style={{ fontSize: 28, fontWeight: 600, color: ink }}>{storeName(d)}{d.city && !storeName(d).toLowerCase().includes(String(d.city).toLowerCase()) ? ` · ${d.city}` : ""}</span>
-                      <span style={{ fontSize: 23, color: body, marginTop: 2 }}>{productOf(d).slice(0, 44)}</span>
+                      <span style={{ fontSize: 23, color: body, marginTop: 2 }}>{(dl ? cleanDealTitle(d.deal_title) : productOf(d)).slice(0, 44)}</span>
                     </div>
-                    <span style={{ fontSize: 26, fontWeight: 700, padding: "10px 18px", borderRadius: 999, background: C.firefly, color: "#10291C" }}>Save {a.upTo ? "up to " : ""}{a.big}</span>
+                    {pill && <span style={{ fontSize: 26, fontWeight: 700, padding: "10px 18px", borderRadius: 999, background: C.firefly, color: "#10291C" }}>{pill}</span>}
                   </div>
                 );
               })}

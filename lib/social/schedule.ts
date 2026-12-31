@@ -9,7 +9,7 @@ export const WEEK: { day: string; template: SocialTemplate; why: string }[] = [
   { day: "Tuesday", template: "law", why: "A different fact (the card rotates daily)." },
   { day: "Wednesday", template: "city", why: "Midweek is when stores run their day-of-week specials." },
   { day: "Thursday", template: "cheapest", why: "Shelf prices, city by city, ahead of the weekend." },
-  { day: "Friday", template: "saving", why: "The single biggest everyday saving today." },
+  { day: "Friday", template: "saving", why: "Deal of the day: the cheapest eighth deal, else the biggest advertised discount." },
   { day: "Saturday", template: "drive-thru", why: "The civic story: where drive-thrus stand." },
 ];
 

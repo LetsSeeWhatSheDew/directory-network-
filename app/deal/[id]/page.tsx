@@ -32,6 +32,8 @@ import OtdCalc from "../../components/OtdCalc";
 import { ctDay as ctDayLabel, ctTime } from "../../../lib/home/goldData";
 import TrackPage from "../../components/TrackPage";
 import { withMenuTotals } from "../../../lib/menuDealTotals";
+import { withDealMoney } from "../../../lib/dealMoneyHome";
+import { bigMoney } from "../../../lib/bigMoney";
 import PushToggle from "../../alerts/PushToggle";
 
 export const revalidate = 900;
@@ -374,6 +376,14 @@ export default async function DealPage({
   const menuOtd = payShare
     ? (await withMenuTotals([{ deal_title: deal.title, discount_value: deal.discount_value, discount_unit: deal.discount_unit, discount_type: deal.discount_type, listing_slug: deal.listing_slug }]))[0]?.menu_otd ?? null
     : null;
+  // Dec 30, 2026: when that older lookup misses, the full-menu figure the homepage tickets and deal lists show
+  // (dealMoney: one item the deal names, or one price the store lists under its special), so a row that says
+  // $30.50 never opens on "the store didn't post a price".
+  const fullMenu = payShare && !menuOtd
+    ? (await withDealMoney([{ deal_id: String(deal.id), deal_title: deal.title, category: deal.category ?? null, listing_slug: deal.listing_slug, city: rawCity || "" }]))[0]?.money ?? null
+    : null;
+  const fullBig = fullMenu ? bigMoney({ money: fullMenu }) : null;
+  const fullPuff = fullBig && /^Puff Price/.test(fullBig.label) ? fullBig : null;
   const pctLabel = (n: number) => `${(Math.round(n * 1000) / 10).toFixed(1)}%`;
   const cityLabel = rawCity ? `${rawCity}, IL` : "IL";
 
@@ -647,6 +657,10 @@ export default async function DealPage({
                 <p className="otd-big">
                   <b>Your Puff Price: {menuOtd.high - menuOtd.low < 0.01 ? usd(menuOtd.low) : `${usd(menuOtd.low)} to ${usd(menuOtd.high)}`}</b>, deal and tax in, from the price{menuOtd.items === 1 ? "" : "s"} on {disp}&apos;s own menu ({menuOtd.items} matching item{menuOtd.items === 1 ? "" : "s"}, read {ctDayLabel(menuOtd.checkedAt) === "today" ? "today" : "in the last day"}). Different item on the shelf? Type its price:
                 </p>
+              ) : fullPuff && fullMenu ? (
+                <p className="otd-big">
+                  <b>Your Puff Price: {fullPuff.num}{/each/.test(fullPuff.label) ? " each" : ""}</b>, deal and tax in{fullPuff.thc ? ` (${fullPuff.thc})` : ""}, from the price on {disp}&apos;s own menu{fullMenu.shelfPrice ? `: ${usd(fullMenu.shelfPrice)} on the shelf with the deal, before tax` : ""}. Another item? Type its shelf price below.
+                </p>
               ) : (
                 <p className="otd-big">
                   The store didn&rsquo;t post a price. Type the one on the shelf and we&rsquo;ll show your real total, deal and tax in.
@@ -778,7 +792,7 @@ export default async function DealPage({
           </div>
           {/* The right moment to ask (Dec 27, 2026): they just found a deal worth opening. */}
           <div className="deal-ping">
-            <p className="deal-ping-h"><b>Want the next one sent to you?</b> One phone ping when there&apos;s a new best deal near you, once a day at most.</p>
+            <p className="deal-ping-h"><b>Want the next one sent to you?</b> One phone ping when the top deal near you changes, once a day at most.</p>
             <PushToggle defaultCity={rawCity} />
             <p className="deal-ping-alt">Rather email? <Link href="/alerts">Get the Monday report</Link>.</p>
           </div>

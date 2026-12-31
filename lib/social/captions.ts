@@ -10,6 +10,7 @@
 
 import type { CheapestData, CityData, DriveThruData, IndexData, LawData, SavingData, SocialData, SocialTemplate } from "./types";
 import { shortDay } from "./time";
+import { dollarWords } from "../dealOfTheDay";
 
 export const SITE = "puffprice.com";
 
@@ -58,9 +59,16 @@ export function savingCaption(d: SavingData): string | null {
     ].join("\n\n");
   }
   const x = d.deal;
+  if (d.cheapest && x.dollar) {
+    return [
+      `Today's cheapest eighth deal in Central Illinois: ${x.product}, at ${x.store} in ${x.city}. ${x.dollar.value} ${dollarWords(x.dollar)}.`,
+      `${d.cheapest.count === 1 ? "It's the one eighth deal with a price we can check this morning, read from the store's own website." : `It's the lowest of ${plural(d.cheapest.count, "eighth deal")} with a price we can check, at ${plural(d.cheapest.stores, "store")}, each read from the store's own website.`} A regular menu price can be lower: every store's price is on ${SITE}/cheapest. Nobody pays us to rank, and the counter always has the final word.`,
+      footer(d.asOf, hashtags([x.city])),
+    ].join("\n\n");
+  }
   return [
-    `Today's biggest everyday saving in Central Illinois: ${x.saving} off ${inline(x.product)}, at ${x.store} in ${x.city}.${x.otd ? ` Puff Price: ${x.otd.value} ${x.otd.note}.` : ""}`,
-    `It's one of ${plural(d.live, "deal")} live across ${plural(d.stores, "store")} this morning, each checked on the store's own website. Nobody pays us to rank, and the counter always has the final word.`,
+    `Today's biggest advertised discount in Central Illinois: ${x.saving} off ${inline(x.product)}, at ${x.store} in ${x.city}.${x.otd ? ` Puff Price: ${x.otd.value} ${x.otd.note}.` : ""}`,
+    `No eighth deal had a price we could check this morning, so the biggest everyday amount off leads. It's one of ${plural(d.live, "deal")} live across ${plural(d.stores, "store")}, each checked on the store's own website. Nobody pays us to rank, and the counter always has the final word.`,
     footer(d.asOf, hashtags([x.city])),
   ].join("\n\n");
 }
@@ -68,9 +76,14 @@ export function savingCaption(d: SavingData): string | null {
 export function cityCaption(d: CityData): string | null {
   if (!d.postable || d.status !== "ok") return null;
   const n = d.deals.length;
-  const lines = d.deals.map((x, i) => `${i + 1}. ${x.saving} off ${inline(x.product)}, ${x.store}`);
+  const lines = d.deals.map((x, i) =>
+    x.dollar ? `${i + 1}. Cheapest eighth deal: ${x.product}, ${x.store}, ${x.dollar.value} ${dollarWords(x.dollar)}` : `${i + 1}. ${x.saving} off ${inline(x.product)}, ${x.store}`
+  );
+  const others = n - (d.cheapest ? 1 : 0);
   return [
-    `${d.city}, today. The ${n === 1 ? "biggest everyday saving" : `${n} biggest everyday savings`} we found, one per store:`,
+    d.cheapest
+      ? `${d.city}, today. The cheapest eighth deal we found${others > 0 ? `, then the ${others === 1 ? "biggest everyday saving" : `${others} biggest everyday savings`} at other stores` : ""}, one per store:`
+      : `${d.city}, today. The ${n === 1 ? "biggest everyday saving" : `${n} biggest everyday savings`} we found, one per store:`,
     lines.join("\n"),
     `${plural(d.live, "deal")} live in ${d.city} in all, read from each store's own site. You can close the other tabs.`,
     footer(d.asOf, hashtags([d.city])),

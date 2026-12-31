@@ -39,9 +39,13 @@ import { BUNDLE, dealCostFromMenu, itemsUnderSpecial, type PricedItem } from "./
 import { calculateOutTheDoor } from "../taxRates";
 import { kindOf, ratesFor, tierByKind } from "../otd";
 import { statedPrices, type StatedPrice } from "./dealDetail";
-import type { StoreProduct } from "./storeProducts";
+import { sizeFrom, type StoreProduct } from "./storeProducts";
 
 export type MoneyKind = "puff" | "shelf" | "same_price" | "range" | "offer" | "varies" | "none" | "sold_out";
+
+/** One item's size (Dec 30, 2026, for the top pick by Puff Price at one size): from the menu's own size, or a
+ *  number or size word in the deal's own words. Never from the price or the category. */
+export type DealSize = { grams: number | null; mg: number | null; packs: number | null; from: "menu" | "deal_words" };
 
 export type DealMoney = {
   kind: MoneyKind;
@@ -60,6 +64,8 @@ export type DealMoney = {
   source: "menu_special" | "menu_sale" | "deal_words" | null;
   /** Plain words: why this is what the card shows. */
   why: string;
+  /** The item's size when one item, or one size, is known; else null. */
+  size: DealSize | null;
 };
 
 /** "$30" for whole dollars, "$24.50" otherwise. */
@@ -90,8 +96,44 @@ function offerWords(words: string): string | null {
 }
 
 const base = (kind: MoneyKind, lines: string[], why: string, extra: Partial<DealMoney> = {}): DealMoney => ({
-  kind, lines, why, puffPrice: null, thcNote: null, shelfPrice: null, shelfHigh: null, itemCount: null, source: null, ...extra,
+  kind, lines, why, puffPrice: null, thcNote: null, shelfPrice: null, shelfHigh: null, itemCount: null, source: null, size: null, ...extra,
 });
+
+const menuSize = (p: StoreProduct | undefined | null): DealSize | null =>
+  p && (p.grams != null || p.mg_total != null) ? { grams: p.grams, mg: p.mg_total, packs: p.pack_count, from: "menu" } : null;
+
+// Size words a store writes without a number (Claude 2, Dec 30: "Eighths $25" carried no size).
+const HALF_OZ = /\bhalf[- ]?(?:ounces?|oz)\b|\bhalves\b/;
+function wordSizes(t: string): number[] {
+  const out: number[] = [];
+  if (/\beighths?\b/.test(t)) out.push(3.5);
+  if (/\bquarters?\b/.test(t)) out.push(7);
+  if (HALF_OZ.test(t)) out.push(14);
+  if (/\b(?:ounces?|oz)\b/.test(t.replace(new RegExp(HALF_OZ.source, "g"), " "))) out.push(28);
+  return out;
+}
+
+const OZ_G: Record<string, number> = { "1/8": 3.5, "1/4": 7, "1/2": 14, "1": 28, "2": 56, "4": 112 };
+
+/** One size from one piece of the store's words, or null when they name none or more than one. */
+function oneSize(text: string): DealSize | null {
+  const t = text.toLowerCase();
+  const grams = new Set<number>();
+  const mgs = new Set<number>();
+  for (const m of t.matchAll(/(?:^|[^\d./])(1\/8|1\/4|1\/2|1|2|4)\s?(?:oz|ounces?)\b/g)) grams.add(OZ_G[m[1]]);
+  for (const m of t.matchAll(/(?:^|[^\d.])(\d{1,3}(?:\.\d{1,3})?|\.\d{1,3})\s?(?:g|grams?|gr)\b/g)) if (Number(m[1]) > 0) grams.add(Number(m[1]));
+  for (const m of t.matchAll(/(?:^|[^\d.])(\d{1,5}(?:\.\d{1,2})?)\s?mg\b/g)) mgs.add(Number(m[1]));
+  if (!grams.size) for (const g of wordSizes(t)) grams.add(g);
+  const g = [...grams];
+  const mg = [...mgs];
+  if (g.length > 1 || mg.length > 1 || (!g.length && !mg.length)) return null;
+  return { grams: g[0] ?? null, mg: mg[0] ?? null, packs: sizeFrom(t).pack, from: "deal_words" };
+}
+
+/** The deal's size from its own words: the title first, then the store's line when it names exactly one size. */
+export function sizeOfWords(title: string, storeText?: string | null): DealSize | null {
+  return oneSize(title) ?? (storeText && storeText !== title ? oneSize(storeText) : null);
+}
 
 const puffLines = (otd: number, pretax: number, each = "", thcNote: string | null = null) => [
   `PUFF PRICE · ${money(otd)}${each} · TAX IN${thcNote ? ` · ${thcNote}` : ""}`,
@@ -134,12 +176,12 @@ export function dealMoney(opts: {
     const priced = special.priced[0] as PricedItem | undefined;
     if (priced) {
       return base("puff", puffLines(priced.outTheDoor, priced.pretax, "", priced.thcNote), `one item under the store's special: ${priced.name}`, {
-        puffPrice: priced.outTheDoor, thcNote: priced.thcNote, shelfPrice: priced.pretax, itemCount: 1, source: "menu_special",
+        puffPrice: priced.outTheDoor, thcNote: priced.thcNote, shelfPrice: priced.pretax, itemCount: 1, source: "menu_special", size: menuSize(it),
       });
     }
     if (it.price_sale != null) {
       return base("shelf", [`SHELF PRICE · ${money(it.price_sale)} · BEFORE TAX`], `one item under the store's special (${it.name}); its product type isn't known`, {
-        shelfPrice: it.price_sale, itemCount: 1, source: "menu_special",
+        shelfPrice: it.price_sale, itemCount: 1, source: "menu_special", size: menuSize(it),
       });
     }
     return base("none", ["No single item price posted"], `the store lists ${it.name} under this special but shows no sale price`, { itemCount: 1 });
@@ -157,8 +199,12 @@ export function dealMoney(opts: {
         // Any item figured without its THC listed: the each-price says so.
         const note = allTaxed ? special.priced.find((p) => p.thcNote)?.thcNote ?? null : null;
         if (allTaxed) lines.unshift(`PUFF PRICE · ${money(otds[0])} each · TAX IN${note ? ` · ${note}` : ""}`);
+        // One size for all of them, or none: several sizes at one price aren't one item.
+        const sizes = special.items.map(menuSize);
+        const s0 = sizes[0];
+        const oneSz = s0 && sizes.every((z) => z && (z.grams ?? -1) === (s0.grams ?? -1) && (z.mg ?? -1) === (s0.mg ?? -1)) ? s0 : null;
         return base("same_price", lines, `${n} items under the store's special, all ${money(lo)}`, {
-          puffPrice: allTaxed ? otds[0] : null, thcNote: note, shelfPrice: lo, itemCount: n, source: "menu_special",
+          puffPrice: allTaxed ? otds[0] : null, thcNote: note, shelfPrice: lo, itemCount: n, source: "menu_special", size: oneSz,
         });
       }
       // A range only for one kind of product (e.g. carts, gummies). Across a whole store
@@ -182,6 +228,7 @@ export function dealMoney(opts: {
   if (cost.ok) {
     return base("puff", puffLines(cost.outTheDoor, cost.pretax, "", cost.thcNote), `the deal names one menu item: ${cost.product.name}`, {
       puffPrice: cost.outTheDoor, thcNote: cost.thcNote, shelfPrice: cost.pretax, source: cost.source === "menu_special" ? "menu_special" : cost.source,
+      size: menuSize(opts.products.find((p) => p.product_key === cost.product.product_key)) ?? sizeOfWords(opts.dealName, opts.storeText),
     });
   }
 
@@ -196,11 +243,11 @@ export function dealMoney(opts: {
     if (typed && rates) {
       const otd = Math.round(calculateOutTheDoor(one.amount, typed.tier, rates).outTheDoor * 100) / 100;
       return base("puff", puffLines(otd, one.amount, "", typed.thcNote), `the store states ${money(one.amount)} for ${kind}; taxed by product type`, {
-        puffPrice: otd, thcNote: typed.thcNote, shelfPrice: one.amount, source: "deal_words",
+        puffPrice: otd, thcNote: typed.thcNote, shelfPrice: one.amount, source: "deal_words", size: sizeOfWords(opts.dealName, opts.storeText),
       });
     }
     return base("shelf", [`SHELF PRICE · ${money(one.amount)} · BEFORE TAX`], `the store states ${money(one.amount)}; ${cost.reason}`, {
-      shelfPrice: one.amount, source: "deal_words",
+      shelfPrice: one.amount, source: "deal_words", size: sizeOfWords(opts.dealName, opts.storeText),
     });
   }
 

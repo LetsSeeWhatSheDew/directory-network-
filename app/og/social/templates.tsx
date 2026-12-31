@@ -87,7 +87,7 @@ function Serif({ a, b, size, night, center = false }: { a: string; b?: string; s
   );
 }
 
-// ── 1. Today's biggest saving ───────────────────────────────────────────────
+// ── 1. Deal of the day (Dec 31, 2026: the cheapest eighth deal by Puff Price, else the biggest advertised discount) ──
 
 export function SavingCard({ d, size, night }: P & { d: SavingData }) {
   const t = tone(night);
@@ -98,6 +98,7 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
     // Dec 27, 2026: the biggest saving as a cream coupon, today's host beside it,
     // the Out-the-Door stub and the wink seal (every deal in a post is checked today).
     const x = d.deal;
+    const dollar = d.cheapest ? x.dollar ?? null : null;
     const host = hostOfDay();
     const hostSrc = pngUri(`app/og/cast/${CAST_PNG[host]}.png`);
     const sealSrc = pngUri("app/og/wink-seal.png");
@@ -110,7 +111,7 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
             <div style={{ display: "flex", alignItems: "flex-end", gap: 22, marginBottom: story ? 34 : 18 }}>
               <img src={hostSrc} width={story ? 330 : 270} height={story ? 270 : 220} style={{ objectFit: "cover", borderRadius: 26, border: "5px solid #D9AC4F" }} alt="" />
               <div style={{ display: "flex", backgroundColor: CREAM, color: FOREST, borderRadius: 26, padding: "22px 28px", fontFamily: "Serif", fontSize: story ? 46 : 40, lineHeight: 1.1, maxWidth: story ? 470 : 440, marginBottom: 20 }}>
-                {host === "dot" ? "Psst. Over here." : host === "emcee" ? "Presenting today's best deal." : host === "pops" ? "Checked it myself." : "Pal, I found one."}
+                {host === "dot" ? "Psst. Over here." : host === "emcee" ? "Presenting today's deal." : host === "pops" ? "Checked it myself." : "Pal, I found one."}
               </div>
             </div>
           )}
@@ -121,17 +122,26 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
               </div>
             )}
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: story ? "54px 50px 30px" : "40px 46px 22px", textAlign: "center" }}>
-              <span style={{ fontSize: 22, letterSpacing: "0.26em", textTransform: "uppercase", color: GOLD_INK, fontWeight: 700 }}>Central Illinois, today</span>
-              <div style={{ display: "flex", alignItems: "baseline", marginTop: 6 }}>
-                <span style={{ fontWeight: 700, fontSize: x.saving.length > 3 ? 190 : 220, letterSpacing: "-0.055em", lineHeight: 1 }}>{x.saving}</span>
-                <span style={{ fontWeight: 600, fontSize: 52, marginLeft: 12, color: GOLD_INK }}>off</span>
-              </div>
+              <span style={{ fontSize: 22, letterSpacing: "0.26em", textTransform: "uppercase", color: GOLD_INK, fontWeight: 700 }}>{dollar ? "Cheapest eighth deal · Central IL" : "Biggest advertised discount · Central IL"}</span>
+              {dollar ? (
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 6 }}>
+                  <span style={{ fontWeight: 700, fontSize: dollar.value.length > 5 ? 170 : 200, letterSpacing: "-0.05em", lineHeight: 1 }}>{dollar.value}</span>
+                  <span style={{ fontSize: 26, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: GOLD_INK, marginTop: 8 }}>{dollar.label}</span>
+                  {dollar.thc && <span style={{ fontSize: 22, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600, color: "#3C4A40", marginTop: 4 }}>{dollar.thc}</span>}
+                </div>
+              ) : (
+                <div style={{ display: "flex", alignItems: "baseline", marginTop: 6 }}>
+                  <span style={{ fontWeight: 700, fontSize: (x.saving || "").length > 3 ? 190 : 220, letterSpacing: "-0.055em", lineHeight: 1 }}>{x.saving}</span>
+                  <span style={{ fontWeight: 600, fontSize: 52, marginLeft: 12, color: GOLD_INK }}>off</span>
+                </div>
+              )}
               <span style={{ fontSize: 32, marginTop: 10, lineHeight: 1.25 }}>{clip(x.product, 46)}</span>
+              {dollar?.shelf && <span style={{ fontSize: 22, letterSpacing: "0.1em", textTransform: "uppercase", color: "#3C4A40", marginTop: 6 }}>{dollar.shelf}</span>}
             </div>
             <div style={{ display: "flex", borderTop: `3px dashed ${GOLD_INK}`, margin: "0 34px" }} />
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: story ? "26px 40px 40px" : "20px 40px 30px" }}>
               <span style={{ fontSize: 34, fontWeight: 700 }}>{clip(`${x.store}, ${x.city}`, 40)}</span>
-              {x.otd && (
+              {!dollar && x.otd && (
                 <div style={{ display: "flex", marginTop: 16, borderRadius: 12, border: `3px solid ${FOREST}`, overflow: "hidden" }}>
                   <span style={{ display: "flex", alignItems: "center", backgroundColor: FOREST, color: CREAM, fontSize: 22, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", padding: "10px 18px" }}>Your Puff Price</span>
                   <span style={{ display: "flex", alignItems: "baseline", padding: "8px 18px" }}>
@@ -142,7 +152,13 @@ export function SavingCard({ d, size, night }: P & { d: SavingData }) {
               )}
             </div>
           </div>
-          <span style={{ fontSize: story ? 28 : 24, color: t.body, marginTop: story ? 44 : 22, textAlign: "center" }}>{`One of ${d.live} deals at ${d.stores} stores, each checked on the store's own site.`}</span>
+          <span style={{ fontSize: story ? 28 : 24, color: t.body, marginTop: story ? 44 : 22, textAlign: "center" }}>
+            {d.cheapest && dollar
+              ? d.cheapest.count === 1
+                ? "The one eighth deal in Central IL with a price we can check, read from the store's own site."
+                : `Lowest of ${d.cheapest.count} priced eighth deals at ${d.cheapest.stores} stores, each checked on the store's own site.`
+              : `One of ${d.live} deals at ${d.stores} stores, each checked on the store's own site.`}
+          </span>
         </div>
       </Frame>
     );
@@ -177,15 +193,23 @@ export function CityCard({ d, size, night }: P & { d: CityData }) {
   const n = d.deals.length;
   return (
     <Frame size={size} night={night} template="city" asOf={d.asOf} sample={d.sample}>
-      <Serif a={`${d.city}, today.`} b={n > 1 ? `The ${n} biggest savings.` : n === 1 ? "The biggest saving." : d.status === "unknown" ? "Back in a few minutes." : "A quiet day."} size={story ? 96 : 84} night={night} />
+      <Serif a={`${d.city}, today.`} b={d.cheapest ? "Cheapest eighth deal first." : n > 1 ? `The ${n} biggest savings.` : n === 1 ? "The biggest saving." : d.status === "unknown" ? "Back in a few minutes." : "A quiet day."} size={story ? 96 : 84} night={night} />
       <div style={{ display: "flex", flexDirection: "column", gap: story ? 26 : 20, marginTop: story ? 64 : 44 }}>
         {d.deals.map((x, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", gap: 30, background: t.surface, border: `1px solid ${t.border}`, borderRadius: 30, padding: story ? "34px 36px" : "26px 32px" }}>
-            <div style={{ display: "flex", alignItems: "baseline", width: 300, color: t.big, textShadow: t.glow }}>
-              <span style={{ fontWeight: 700, fontSize: i === 0 ? 118 : 92, letterSpacing: "-0.05em", lineHeight: 1 }}>{x.saving}</span>
-              <span style={{ fontWeight: 600, fontSize: i === 0 ? 34 : 28, marginLeft: 8 }}>off</span>
-            </div>
+            {x.dollar ? (
+              <div style={{ display: "flex", flexDirection: "column", width: 300, color: t.big, textShadow: t.glow }}>
+                <span style={{ fontWeight: 700, fontSize: x.dollar.value.length > 5 ? 84 : 96, letterSpacing: "-0.05em", lineHeight: 1 }}>{x.dollar.value}</span>
+                <span style={{ fontSize: 20, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, marginTop: 6 }}>{/tax in/i.test(x.dollar.label) ? "Tax in" : "Before tax"}</span>
+              </div>
+            ) : (
+              <div style={{ display: "flex", alignItems: "baseline", width: 300, color: t.big, textShadow: t.glow }}>
+                <span style={{ fontWeight: 700, fontSize: i === 0 ? 118 : 92, letterSpacing: "-0.05em", lineHeight: 1 }}>{x.saving}</span>
+                <span style={{ fontWeight: 600, fontSize: i === 0 ? 34 : 28, marginLeft: 8 }}>off</span>
+              </div>
+            )}
             <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+              {x.dollar && <span style={{ fontSize: 20, letterSpacing: "0.2em", textTransform: "uppercase", color: t.muted, fontWeight: 600, marginBottom: 4 }}>Cheapest eighth deal</span>}
               <span style={{ fontSize: 30, color: t.body, lineHeight: 1.25 }}>{clip(x.product, 40)}</span>
               <span style={{ fontSize: 30, color: t.ink, fontWeight: 600, marginTop: 6 }}>{clip(x.store, 30)}</span>
             </div>

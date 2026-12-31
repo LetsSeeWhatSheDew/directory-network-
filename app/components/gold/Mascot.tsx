@@ -69,16 +69,16 @@ export function Spot({ name, size = 56, className, alt = "", eager = false }: { 
  *  Central Illinois date, so it changes daily and stays the same all day. */
 export const CAST = {
   dealguy: { src: "/brand/mascot/deal-guy.webp", w: 481, h: 417, alt: "The PuffPrice Deal Guy giving a thumbs up",
-    found: (c: string, near = false) => `Pal, here's my top pick ${near ? "near" : "in"} ${c} today.`,
+    found: (c: string, near = false) => `Pal, here's today's deal ${near ? "near" : "in"} ${c}.`,
     none: "Nothing worth the drive yet. I'll look again in the morning." },
   dot: { src: "/brand/mascot/dot.webp", w: 480, h: 392, alt: "Dot from PuffPrice, winking and pointing",
-    found: (c: string, near = false) => `Psst. Over here: today's top pick ${near ? "near" : "in"} ${c}.`,
+    found: (c: string, near = false) => `Psst. Over here: today's deal ${near ? "near" : "in"} ${c}.`,
     none: "Nothing worth pointing at yet. Check back tomorrow, hon." },
   emcee: { src: "/brand/mascot/emcee.webp", w: 480, h: 382, alt: "The PuffPrice Emcee presenting today's deal",
-    found: (c: string, near = false) => `Presenting: today's top pick ${near ? "near" : "in"} ${c}.`,
+    found: (c: string, near = false) => `Presenting: today's deal ${near ? "near" : "in"} ${c}.`,
     none: "The show starts tomorrow morning. Nothing worth the drive yet." },
   pops: { src: "/brand/mascot/pops.webp", w: 480, h: 383, alt: "Pops from PuffPrice giving two thumbs up",
-    found: (c: string, near = false) => `Checked it myself. Top pick ${near ? "near" : "in"} ${c} today.`,
+    found: (c: string, near = false) => `Checked it myself. Today's deal ${near ? "near" : "in"} ${c}.`,
     none: "Nothing I'd send you out for yet, kid. Tomorrow." },
 } as const;
 export type CastName = keyof typeof CAST;
@@ -103,7 +103,7 @@ export function CastPortrait({ who, size = 104, alt = "", className, eager = fal
 }
 
 /** The home page hero: today's host. No line = no speech bubble (Dec 30, 2026: the ticket beside it already
- *  says "top pick"; the bubble only speaks when there's no deal to show). */
+ *  says what it is; the bubble only speaks when there's no deal to show). */
 export function DealGuyPitch({ line, who = "dealguy" }: { line?: string | null; who?: CastName }) {
   const c = CAST[who];
   return (

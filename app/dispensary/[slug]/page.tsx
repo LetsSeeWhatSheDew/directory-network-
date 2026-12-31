@@ -10,7 +10,8 @@ import { stripRatingClaims } from "../../../lib/ratingClaims";
 import { getRecentScraperRuns } from "../../../lib/scraperRuns";
 import { storeUnreadable } from "../../../lib/storeReadStatus";
 import Link from "next/link";
-import { Band, HeroTicket, DealLine } from "../../components/gold/Kit";
+import { Band, HeroTicket, DealLine, menuReadLine, SizePicks } from "../../components/gold/Kit";
+import { cheapestDealPick, countLine, EVERYDAY, STORE_SIZES, storeCheapestDeal } from "../../../lib/cheapestDeal";
 import StoreAvatar from "@/app/components/StoreAvatar";
 import { storeImageUrl } from "@/lib/storeImage";
 import { getFeaturesForSlug, FEATURE_LABEL } from "@/lib/waysToBuy";
@@ -50,6 +51,7 @@ import { getCheapestBoard, REF_UNITS, REF_DEF, money, checkedLabel, type Cheapes
 import { getBoardComparisons } from "../../../lib/menuHistory";
 import { usualLine, usualTag, usualBasis, type UsualComparison } from "../../../lib/usualPrice";
 import { isStoreVerified } from "../../../lib/claims";
+import { withDealMoney } from "../../../lib/dealMoneyHome";
 
 
 /** Unsourced store descriptions stay hidden until each claim has a source (Dec 29, 2026). */
@@ -172,6 +174,12 @@ async function getHours(listingId: string): Promise<Hours[]> {
     `listing_hours?listing_id=eq.${encodeURIComponent(listingId)}&project_tag=eq.green&select=weekday,opens_at,closes_at,is_closed&order=weekday.asc`
   );
   return rows || [];
+}
+
+/** A store's deals as the ticket reads them: Kit fields plus full-menu money (lib/dealMoneyHome, cached per store
+ *  15 min). The page and its search title both use it. */
+function kitDealsFor(deals: Deal[], listing: { lat?: number | null; lng?: number | null }, name: string, slug: string, city: string | null) {
+  return withDealMoney(deals.map((d) => ({ ...d, deal_id: String(d.id), deal_title: d.title, name, slug, listing_slug: slug, city, lat: listing.lat ?? null, lng: listing.lng ?? null })));
 }
 
 async function getDeals(slug: string): Promise<Deal[]> {
@@ -313,8 +321,9 @@ export async function generateMetadata({
   const city = listing.city || cityFromSlug(slug) || null;
   // Store-name searches are the biggest pool in Search Console; lead with the
   // town, IL and today's deal count (lib/storeMeta.ts).
-  const deals = await getDeals(slug);
-  const { title, description } = storeMeta(name.replace(/^nuera\b/i, "nuEra"), city, deals.map((d) => ({ ...d, deal_title: d.title, name })), formerName(slug, name));
+  // With money (the ticket's own rows), so the title can name the ticket's deal (lib/storeMeta, Dec 31, 2026).
+  const deals = await kitDealsFor(await getDeals(slug), listing, name, slug, city);
+  const { title, description } = storeMeta(name.replace(/^nuera\b/i, "nuEra"), city, deals, formerName(slug, name));
   const url = `${brand.url}/dispensary/${slug}`;
   const safeImg = storeImageUrl(listing.logo_url, listing.slug);
   const ogImage = safeImg ? (safeImg.startsWith("/") ? `${brand.url}${safeImg}` : safeImg) : `${brand.url}/og-image.png`;
@@ -424,9 +433,21 @@ export default async function DispensaryProfilePage({
 
   const newCount = deals.filter((d) => isNewDeal(d.created_at)).length;
   const citySlugStr = city ? city.toLowerCase().trim().replace(/\s+/g, "-") : null;
-  const kitDeals = deals.map((d) => ({ ...d, deal_id: String(d.id), deal_title: d.title, name, slug, city, lat: listing.lat ?? null, lng: listing.lng ?? null }));
-  const heroPick = nearestExhale(kitDeals, null);
+  // Full-menu dollar figures, as on the homepage tickets (Dec 30, 2026).
+  const kitDeals = await kitDealsFor(deals, listing, name, slug, city);
+  // The top pick in dollars (Dec 30, 2026; lib/cheapestDeal, rule A): this store's cheapest eighth deal, else its
+  // cheapest 1g cart deal, else its cheapest 100mg edible deal (Claude 2: the first type with a priced deal). None
+  // priced -> its biggest advertised discount, labeled so.
+  const cheapHere = storeCheapestDeal(kitDeals);
+  const heroPick = cheapHere?.pick ?? nearestExhale(kitDeals, null);
   const heroId = heroPick?.deal.deal_id || null;
+  // Under the ticket: this store's cheapest deal at each other everyday size (Dec 31, 2026; GPT-1: a store page shows
+  // the store's own price per size, no overall winner).
+  const sizeRows = STORE_SIZES.filter((size) => size !== cheapHere?.size).map((size) => {
+    const c = cheapestDealPick(kitDeals, size, null);
+    if (!c) return null;
+    return { size, label: `Cheapest ${EVERYDAY[size].short} deal at this store`, deal: c.deal, miles: null, count: c.count, stores: c.stores, where: "at this store" };
+  });
   const restDeals = kitDeals
     .filter((d) => d.deal_id !== heroId)
     .sort((a, b) => (amountOf(b)?.value || 0) - (amountOf(a)?.value || 0));
@@ -485,9 +506,10 @@ export default async function DispensaryProfilePage({
         {heroPick && (
           <NewTag isNew={isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)}>
             {/* One stamp per card: a new pick shows the New tag, not the checked stamp too. */}
-            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label="Today's top pick here" status={{ isOpen: status.open, label: status.label }} seal={!isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)} />
+            <HeroTicket deal={heroPick.deal} miles={null} scope="near" label={cheapHere ? `Cheapest ${EVERYDAY[cheapHere.size].short} deal at this store` : "Biggest advertised discount at this store"} notes={cheapHere ? [countLine(cheapHere.pick, cheapHere.size, "at this store"), menuReadLine(cheapHere.pick.deal)] : undefined} status={{ isOpen: status.open, label: status.label }} seal={!isNewDeal((heroPick.deal as { created_at?: string | null }).created_at)} />
           </NewTag>
         )}
+        {heroPick && <SizePicks rows={sizeRows} />}
         {newCount > 0 && <NewTodayStyles />}
       </Band>
 

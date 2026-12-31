@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
     const d = pick.deal as typeof data.pool[number];
     const dealId = String(d.deal_id);
     const fresh = subs.filter((r) => r.last_deal_id !== dealId);
-    const text = alertText(d, city || null);
+    const text = alertText(d, city || null, pick);
     const store = d.name || "a store near you";
     const payload = JSON.stringify({
       title: text.title,

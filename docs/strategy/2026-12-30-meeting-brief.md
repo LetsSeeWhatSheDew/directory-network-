@@ -100,7 +100,7 @@ For a store: "We list the deals we can check on your own site, link shoppers str
 
 **How to open (GPT-1, round 13):** "I'm local to Central Illinois, and PuffPrice helps shoppers find local deals and, where a store's menu gives us the price, see it with tax before they go in, while giving dispensaries a private look at how their prices and promotions compare nearby. I'd like to show you what we're seeing for your store." Don't open with the three prices; get to them in step 3.
 
-**Before the demo (GPT-1, round 9):** ask which three nearby stores they watch most, and use those stores when you show prices and the report. Make it about their market, not a tour of Puff Price. Don't pitch the $150 / $300 / $550 plans in the first few minutes.
+**Before the demo (GPT-1, round 9):** ask which three nearby stores they watch most, and use those stores when you show prices and the report. Make it about their market, not a tour of Puff Price. Don't pitch the $300 / $550 plans in the first few minutes.
 
 1. **Homepage (0:00-0:35).** "[the homepage's number] deals at [N] stores today, from the stores' own sites." Point at the line under it: *Free, no account · 21+ · Nobody pays to rank · You order and pay the store directly.*
 2. **Pick Peoria (0:35-1:15).** The town page: today's deals, which stores are open, the "Share today's Peoria deals" button. The cheapest-eighth answer now says how many of the town's store menus it covers ("1 of 3 stores, not read: ..."). Once the batch is live, a "Cheapest eighth in Peoria" block sits right under it: the total with tax, the shelf price, every store tied at that total, and "Order on their menu" for each.

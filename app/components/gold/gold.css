@@ -273,6 +273,26 @@ html[data-brand="full"] .g-ticket.g-branded .g-ticket-art { background: rgba(12,
 .g-btn-ghost:hover { background: rgba(244,234,213,.06); }
 .g-proof { margin: 12px 4px 0; font-size: 13px; line-height: 1.45; color: rgba(244,234,213,.78); display: flex; gap: 8px; align-items: flex-start; }
 .g-proof svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--g-gold); }
+/* The top pick's count, menu read time and any lower menu listing (Dec 30, 2026): one quiet line each. */
+.g-pick-note { display: block; margin-top: 4px; padding-left: 24px; font-size: 12.5px; }
+/* Cart and edible rows under a mixed page's ticket (Dec 31, 2026): on the forest band, quieter than the ticket. */
+.g-sizes { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.g-size { display: grid; gap: 2px; padding: 10px 14px 11px; border: 1px solid rgba(244,234,213,.26); border-radius: 12px; background: rgba(244,234,213,.04); color: var(--g-cream); text-decoration: none; }
+.g-size:hover, .g-size:focus-visible { border-color: var(--g-gold); }
+.g-size-label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; color: var(--g-gold); text-wrap: balance; }
+.g-size-money { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.g-size-money b { font-size: 22px; line-height: 1.15; font-weight: 700; color: var(--g-cream); }
+.g-size-money small { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: rgba(244,234,213,.86); }
+.g-size-prod { font-size: 14px; line-height: 1.35; }
+.g-size-count { font-size: 12.5px; line-height: 1.4; color: rgba(244,234,213,.72); }
+.g-band .g-sizes { max-width: 520px; }
+.g-size-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.g-size-go { font-size: 12px; font-weight: 700; color: var(--g-gold); white-space: nowrap; }
+.g-size-shelf { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: rgba(244,234,213,.75); }
+.g-sizes-home { padding-bottom: 34px; }
+.g-sizes-home .g-sizes { margin: 0 auto; max-width: 560px; }
+@media (min-width: 760px) { .g-sizes-home .g-sizes { grid-template-columns: 1fr 1fr; max-width: 920px; } }
+.g-pick-note a { color: var(--g-gold); text-decoration: underline; text-underline-offset: 2px; }
 
 /* -------------------------------------------------------------- sections */
 .g-sec { padding: 48px 0; position: relative; }
@@ -660,6 +680,10 @@ a.g-pcheck:hover, .g-line:hover .g-pcheck { border-bottom-style: solid; }
 .g-pcheck-line { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
 .g-line-noart .g-pcheck-line { grid-column: 1 / -1; }
 @media (max-width: 380px) { .g-pcheck-line { grid-column: 1 / -1; } }
+/* A percent row's shelf price, under its Puff Price tag (Dec 30, 2026). */
+.g-shelf-line { grid-column: 2 / -1; justify-self: start; margin: -6px 0 0; font-size: 10.5px; }
+.g-line-noart .g-shelf-line { grid-column: 1 / -1; }
+@media (max-width: 380px) { .g-shelf-line { grid-column: 1 / -1; } }
 .g-pcheck-hero { grid-column: 1 / -1; justify-self: start; margin-top: 4px; color: inherit; position: relative; z-index: 1; }
 
 /* "mark" card style (Dec 27, 2026; lib/brand.ts storeCardStyle): every card

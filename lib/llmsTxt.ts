@@ -22,7 +22,7 @@ Coverage is the 12 Central Illinois cities only: the ${CENTRAL_IL_PUBLIC_CITIES.
 ## Live data
 - [MCP server for AI assistants](${u}/developers): remote MCP endpoint ${u}/mcp (Streamable HTTP, POST only, no auth, read-only) with find_deals, deal_of_the_day, deals_on_route, list_dispensaries (includes each store's deal accuracy), out_the_door_price, illinois_cannabis_rules, deal_index. Server card: ${u}/mcp/server-card
 - [Status: is the data up to date?](${u}/status): when each store was last checked, how its site is read, and what is live now
-- [Deal of the day](${u}/deal-of-the-day): today's biggest everyday saving at a Central Illinois dispensary (stated percent or dollars off, re-checked on the store's own site within 7 days, no conditional or buy-several deals; ties rotate between stores). Share images: ${u}/og/deal-of-the-day?size=og (1200x630) and ?size=post (1080x1350)
+- [Deal of the day](${u}/deal-of-the-day): today's cheapest eighth deal (3.5g of flower) at a Central Illinois dispensary, by Puff Price (tax in, from the store's own menu or the deal's own words; open to every adult, re-checked on the store's own site within 7 days). With no priced eighth deal, the biggest advertised discount, labeled so. Share images: ${u}/og/deal-of-the-day?size=og (1200x630) and ?size=post (1080x1350)
 - [Everything, full text (deals by city, index, ways to buy, law)](${u}/llms-full.txt)
 - [Today's deals, JSON](${u}/api/public/deals): every live deal with store, city, discount and last-verified time
 - [This week's report](${u}/this-week): biggest discounts and new deals, last 7 days

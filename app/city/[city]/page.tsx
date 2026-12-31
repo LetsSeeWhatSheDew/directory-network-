@@ -9,7 +9,10 @@ import Link from "next/link";
 import { isConditional, type ExDeal } from "@/lib/exhale";
 import { cityMeta } from "@/lib/cityMeta";
 import { pickOpenFirst } from "@/lib/home/goldData";
-import { Band, HeroTicket, StoreDeals, StoreCard, Faq, artCategory } from "../../components/gold/Kit";
+import { Band, HeroTicket, StoreDeals, StoreCard, Faq, artCategory, menuReadLine, SizePicks } from "../../components/gold/Kit";
+import { townCheapestDeal, countLine, EVERYDAY } from "@/lib/cheapestDeal";
+import type { CardMoney } from "@/lib/dealMoneyHome";
+import { money as usd } from "@/lib/scraper/dealMoney";
 import WatchControl from "../../components/WatchControl";
 import { cityTaxRates } from "@/lib/otd";
 import { getFeatureRows, featuresBySlug } from "@/lib/waysToBuy";
@@ -34,6 +37,7 @@ import { townCheapest, joinStores, productName } from "../../../lib/townCheapest
 import OrderMenuLink from "../../components/OrderMenuLink";
 import ShareLink from "../../components/ShareLink";
 import { withMenuTotals } from "../../../lib/menuDealTotals";
+import { withDealMoney } from "../../../lib/dealMoneyHome";
 import {
   nowInCT,
   isOpen,
@@ -97,6 +101,8 @@ type DealRow = {
   original_price?: number | null;
   sale_price?: number | null;
   expires_at?: string | null;
+  /** Full-menu dollar figure (lib/dealMoneyHome), set by the loader. */
+  money?: CardMoney;
 };
 
 function toCityCase(raw: string) {
@@ -142,7 +148,7 @@ async function getAllActiveDeals(): Promise<DealRow[]> {
     const all = await res.json();
     if (!Array.isArray(all)) return [];
     // The view's key is deal_id; the list below keys on id.
-    return await withMenuTotals(filterExpired((all as Array<DealRow & { deal_id?: string }>).map((d) => ({ ...d, id: d.id || d.deal_id || "" }))));
+    return await withDealMoney(await withMenuTotals(filterExpired((all as Array<DealRow & { deal_id?: string }>).map((d) => ({ ...d, id: d.id || d.deal_id || "" })))));
   } catch {
     return [];
   }
@@ -274,9 +280,11 @@ export async function generateMetadata({
   // Root layout title.template appends "| PuffPrice"; don't double it here.
   // Lead with the city's best everyday deal: a real number in the search
   // result (lib/cityMeta.ts; Search Console showed impressions, few clicks).
-  const { title, description } = cityMeta(city, deals as unknown as ExDeal[], listings.length);
+  // Same rows as the page's ticket (townCheapestDeal), so the title names the ticket's deal.
+  const { title, description } = cityMeta(city, deals.map((d) => ({ ...d, deal_id: d.id })) as unknown as ExDeal[], listings.length);
   const url = `${brand.url}/city/${encodeURIComponent(raw.toLowerCase())}`;
-  // Live link preview: the city's longest exhale today (app/og/city/[city]).
+  // Live link preview: this page's own ticket (app/og/city/[city]: the town's cheapest eighth deal, else the biggest
+  // advertised discount).
   const ogImage = `${brand.url}/og/city/${encodeURIComponent(raw.toLowerCase())}`;
   return {
     title,
@@ -508,14 +516,22 @@ export default async function CityPage({
   ]
     .map((t) => ({ ...t, count: deals.filter(t.test).length }))
     .filter((t) => t.count > 0);
+  // The top pick in dollars (Dec 30, 2026; lib/cheapestDeal, rule A): the lowest Puff Price for an eighth deal in
+  // town. The biggest advertised discount stays a separate, named fact.
+  const cheapTown = townCheapestDeal(deals.map((d) => ({ ...d, deal_id: d.id })), city);
+  const cheapStore = cheapTown ? String(stores.find((x) => x.l.slug === cheapTown.deal.listing_slug)?.l.name || cheapTown.deal.name || "").replace(/^nuera\b/i, "nuEra") : "";
+  const cheapPuff = cheapTown?.deal.money?.puffPrice ?? null;
   const topPctFaq = deals
     .filter((d) => (d.discount_unit === "percent" || !d.discount_unit) && Number(d.discount_value) > 0 && Number(d.discount_value) <= 100 && !isConditional({ ...d, deal_title: d.deal_title || d.title }))
     .sort((a, b) => Number(b.discount_value) - Number(a.discount_value))[0];
   if (topPctFaq) {
     const at = String(stores.find((x) => x.l.slug === topPctFaq.listing_slug)?.l.name || topPctFaq.name || "").replace(/^nuera\b/i, "nuEra");
+    const byPrice = cheapTown && cheapPuff != null
+      ? `By price: ${cheapTown.deal.deal_title || cheapTown.deal.title} at ${cheapStore}, ${usd(cheapPuff)} tax in, the cheapest eighth deal among the ${city} deals with a price we can check. `
+      : "";
     faqs.unshift({
       q: `What's the best dispensary deal in ${city} today?`,
-      a: `${topPctFaq.deal_title || topPctFaq.title} at ${at}: today's top pick in ${city}, the biggest discount open to every adult among the ${city} deals we found ("up to" deals don't lead). ${deals.length} ${city} deal${deals.length === 1 ? " is" : "s are"} live in all${byType.length ? `: ${byType.map((t) => `${t.count} ${t.label.replace(/ deals$/, "").toLowerCase()}`).join(", ")}` : ""}.`,
+      a: `${byPrice}${byPrice ? "Biggest advertised discount: " : ""}${topPctFaq.deal_title || topPctFaq.title} at ${at}${byPrice ? `, open to every adult ("up to" deals don't lead).` : `: the biggest discount open to every adult among the ${city} deals we found ("up to" deals don't lead).`} ${deals.length} ${city} deal${deals.length === 1 ? " is" : "s are"} live in all${byType.length ? `: ${byType.map((t) => `${t.count} ${t.label.replace(/ deals$/, "").toLowerCase()}`).join(", ")}` : ""}.`,
     });
   }
   faqs.push({
@@ -537,11 +553,17 @@ export default async function CityPage({
   // Open stores first, so the coupon points somewhere you can walk into now.
   const openBySlug = new Map(stores.map((x) => [x.l.slug, x.status] as const));
   const asKit = deals.map((d) => ({ ...d, deal_id: d.id }));
-  const heroPick = pickOpenFirst(
+  const heroPick = cheapTown ?? pickOpenFirst(
     asKit,
     { city },
     Object.fromEntries([...openBySlug].filter(([, st]) => st).map(([k, st]) => [k, st!])),
   );
+  // Under the ticket: the town's cheapest 1g cart and 100mg edible deals, by the ticket's own rule (Dec 31, 2026).
+  const sizeRows = (["cart_1g", "edible_100mg"] as const).map((size) => {
+    const c = townCheapestDeal(asKit, city, size);
+    if (!c) return null;
+    return { size, label: `Cheapest ${EVERYDAY[size].short} deal in ${city}`, deal: c.deal, miles: null, count: c.count, stores: c.stores, where: `in ${city}` };
+  });
   const withDeals = new Set(deals.map((d) => d.listing_slug)).size;
   const pctDeals = deals
     .filter((d) => (d.discount_unit === "percent" || !d.discount_unit) && Number(d.discount_value) > 0 && Number(d.discount_value) <= 100 && !isConditional({ ...d, deal_title: d.deal_title || d.title }))
@@ -576,7 +598,8 @@ export default async function CityPage({
           )}
           {hasHours && <span className="g-stat"><b>{openCount}</b> open now</span>}
         </div>
-        {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label={`Today's top pick in ${city}`} status={openBySlug.get((heroPick.deal.listing_slug || heroPick.deal.slug) as string) || null} />}
+        {heroPick && <HeroTicket deal={heroPick.deal} miles={null} scope="near" label={cheapTown ? `Cheapest eighth deal in ${city}` : `Biggest advertised discount in ${city}`} notes={cheapTown ? [countLine(cheapTown, "eighth", `in ${city}`), menuReadLine(cheapTown.deal)] : undefined} status={openBySlug.get((heroPick.deal.listing_slug || heroPick.deal.slug) as string) || null} />}
+        {heroPick && <SizePicks rows={sizeRows} />}
       </Band>
 
       <main className="g-page">
@@ -585,8 +608,11 @@ export default async function CityPage({
             {/* Quick answer: one quotable paragraph for people and AI assistants. Real data only. */}
             <p className="g-answer">
               <b>Quick answer ({asOf} CT):</b>{" "}
+              {cheapTown && cheapPuff != null && (
+                <>the cheapest eighth deal in {city} is <b>{cheapTown.deal.deal_title || cheapTown.deal.title}</b> at {cheapStore}, {usd(cheapPuff)} tax in (of the {city} deals with a price we can check). </>
+              )}
               {topPct
-                ? <>today&apos;s top pick in {city} is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}, the biggest discount open to every adult among the {city} deals we found (&ldquo;up to&rdquo; deals don&apos;t lead). </>
+                ? <>{cheapTown ? "The biggest advertised discount" : <>today&apos;s biggest advertised discount in {city}</>} is <b>{topPct.deal_title || topPct.title}</b> at {nameOf(topPct)}, open to every adult (&ldquo;up to&rdquo; deals don&apos;t lead). </>
                 : deals.length > 0
                   ? <>{city} deals right now are bundles and set prices, not straight discounts. </>
                   : <>no {city} store has a deal posted on its own site right now. </>}

@@ -6,7 +6,11 @@
 // ("Cloud9 Springfield — Deals, Hours & Directions") gave a searcher no reason
 // to pick us over the store's own site. Lead with the town + IL, today's deal
 // count, and the best everyday deal in the description. Pure, so it's tested.
-import { bestEveryday } from "./cityMeta";
+// Dec 31, 2026 (Matthew: "Titles name the pick"): when the page's ticket is a priced deal (storeCheapestDeal), the
+// title names it by its shelf price ("$24.50 Eighth Before Tax") and the description gives its Puff Price with every
+// label; no priced deal keeps the count title and the biggest-percent description.
+import { bestEveryday, pickFigure, pickWords } from "./cityMeta";
+import { EVERYDAY, storeCheapestDeal, type PickDeal } from "./cheapestDeal";
 import { nameWithCity } from "./dispensarySchema";
 import type { ExDeal } from "./exhale";
 
@@ -22,7 +26,19 @@ export function storeMeta(name: string, city: string | null, deals: ExDeal[], fo
   const n = deals.length;
   const isDispensary = /dispensar/i.test(name);
   const kind = isDispensary ? "" : " Dispensary";
-  const title = n > 0
+  const cheap = storeCheapestDeal(deals as PickDeal[]);
+  const fig = cheap ? pickFigure(cheap.pick.deal, cheap.size) : null;
+  const words = cheap ? pickWords(cheap.pick.deal, null) : null;
+  const figTitle = cheap && fig && words
+    ? [
+        `${where}${kind}: ${fig} & Hours`,
+        `${where}: ${fig} & Hours`,
+        `${where}${kind}: ${fig}`,
+        `${where}: ${fig}`,
+        `${who}: ${fig}`,
+      ].find((t) => t.length <= TITLE_MAX) ?? null
+    : null;
+  const title = figTitle ? figTitle : n > 0
     ? fit([
         `${where}${kind}: ${n} Deal${n === 1 ? "" : "s"} Today & Hours`,
         `${where}: ${n} Deal${n === 1 ? "" : "s"} Today & Hours`,
@@ -37,7 +53,9 @@ export function storeMeta(name: string, city: string | null, deals: ExDeal[], fo
   const b = bestEveryday(deals);
   const at = !city ? "" : name.toLowerCase().includes(city.toLowerCase()) ? ", IL" : ` in ${city}, IL`;
   const was = formerly ? ` (formerly ${formerly})` : "";
-  const lead = b ? `${b.a.big} off today at ${name}${was}${at}. ` : `${name}${was}${at}. `;
+  const lead = figTitle && cheap && words
+    ? `Cheapest ${EVERYDAY[cheap.size].short} deal at ${name}${was}${at} with a price we can check: ${words}. `
+    : b ? `${b.a.big} off today at ${name}${was}${at}. ` : `${name}${was}${at}. `;
   const count = n > 0
     ? `${n} deal${n === 1 ? "" : "s"} posted on the store's own site, checked several times a day. `
     : "No deal listed on PuffPrice right now. ";

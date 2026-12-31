@@ -1,19 +1,51 @@
 // GET /og/city/peoria — the link preview for a city page (1200×630).
-// Leads with the city's longest everyday exhale from live data.
+// Since Dec 31, 2026 it leads with the town page's own ticket: the cheapest eighth
+// deal in town by Puff Price (lib/cheapestDeal townCheapestDeal, the same function
+// as the page), else the biggest advertised discount, open stores first (the
+// page's pickOpenFirst), labeled so. A slug that isn't one of our towns gets
+// today's Deal of the Day. Live data only.
 import { ImageResponse } from "next/og";
-import { C, loadFonts, liveDeals, exhaleOf, counts, CITY_SLUGS, Wordmark, Backdrop, Orb, IMG_HEADERS } from "../../shared";
+import { C, loadFonts, CITY_SLUGS, Wordmark, Backdrop, Orb, PickFace, IMG_HEADERS } from "../../shared";
+import { readLiveDealsWithMoney, pickDealOfTheDay, isLive, dotdCopy, dollarOf, type LiveDeal } from "../../../../lib/dealOfTheDay";
+import { townCheapestDeal } from "../../../../lib/cheapestDeal";
+import { getOpenBySlug, pickOpenFirst } from "../../../../lib/home/goldData";
+import { amountOf, productOf, storeWithCity, cleanDealTitle } from "../../../../lib/exhale";
 
 export const runtime = "nodejs";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ city: string }> }) {
   const { city: slug } = await params;
   const city = CITY_SLUGS[slug.toLowerCase()] || "Central Illinois";
-  const [fonts, got] = await Promise.all([loadFonts(), liveDeals()]);
-  const deals = got || [];
-  const unknown = got === null;
   const scoped = city === "Central Illinois" ? null : city;
-  const ex = exhaleOf(deals, scoped);
-  const n = counts(deals, scoped);
+  const [fonts, got, open] = await Promise.all([loadFonts(), readLiveDealsWithMoney(), scoped ? getOpenBySlug().catch(() => ({})) : Promise.resolve({})]);
+  const unknown = got === null;
+  const now = Date.now();
+  const live = (got || []).filter((d) => isLive(d, now));
+  const pool = scoped ? live.filter((d) => String(d.city || "").toLowerCase() === scoped.toLowerCase()) : live;
+  const n = { deals: pool.length, stores: new Set(pool.map((d) => d.listing_slug || d.slug)).size };
+
+  // The pick: the town page's own rule, or Deal of the Day for Central IL.
+  let deal: LiveDeal | null = null;
+  let cheapest = false;
+  if (scoped) {
+    const cheap = townCheapestDeal(pool, scoped);
+    if (cheap) {
+      deal = cheap.deal;
+      cheapest = true;
+    } else {
+      deal = (pickOpenFirst(pool, { city: scoped }, open)?.deal as LiveDeal | undefined) ?? null;
+    }
+  } else if (got) {
+    const r = pickDealOfTheDay(got, { now });
+    if (r.status === "ok") {
+      deal = r.pick;
+      cheapest = !!r.cheapest;
+    }
+  }
+  const c = deal ? dotdCopy(deal, cheapest) : null;
+  const a = deal ? amountOf(deal) : null;
+  const dollar = deal && cheapest ? dollarOf(deal) : null;
+
   const W = 1200, H = 630;
   return new ImageResponse(
     (
@@ -36,16 +68,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ city: s
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: W - 640, height: H }}>
           <Orb size={470}>
-            {ex ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-                <span style={{ fontSize: 15, letterSpacing: "0.26em", textTransform: "uppercase", color: C.body, fontWeight: 500 }}>Longest exhale today</span>
-                <div style={{ display: "flex", alignItems: "baseline", marginTop: 6 }}>
-                  <span style={{ fontWeight: 700, fontSize: ex.big.length > 3 ? 116 : 136, letterSpacing: "-0.055em", lineHeight: 1 }}>{ex.big}</span>
-                  <span style={{ fontWeight: 600, fontSize: 32, marginLeft: 8 }}>off</span>
-                </div>
-                <span style={{ fontSize: 21, color: C.body, marginTop: 10, lineHeight: 1.3 }}>{`${ex.upTo ? "Up to, on " : ""}${ex.product}`}</span>
-                <span style={{ fontSize: 21, color: C.ink, fontWeight: 600, marginTop: 2 }}>{ex.store}</span>
-              </div>
+            {deal && c && (dollar || a) ? (
+              <PickFace
+                label={c.label}
+                dollar={dollar}
+                saving={a ? a.big : null}
+                upTo={!!a?.upTo}
+                product={dollar ? cleanDealTitle(deal.deal_title) : productOf(deal)}
+                store={storeWithCity(deal)}
+                w={470}
+              />
             ) : (
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
                 <span style={{ fontFamily: unknown ? "Serif" : "Mono", fontSize: unknown ? 54 : 110, color: C.canopy }}>{unknown ? "Checked daily" : String(n.deals)}</span>

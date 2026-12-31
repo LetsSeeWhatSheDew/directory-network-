@@ -15,7 +15,7 @@ export const SOCIAL_SIZES: Record<SocialSize, [number, number]> = {
 };
 
 export const TEMPLATE_LABEL: Record<SocialTemplate, string> = {
-  saving: "Today's biggest saving",
+  saving: "Deal of the day",
   city: "City roundup",
   index: "Deal Index, weekly",
   cheapest: "Cheapest eighth by city",
@@ -26,8 +26,11 @@ export const TEMPLATE_LABEL: Record<SocialTemplate, string> = {
 type Base = { postable: boolean; asOf: string; sample?: boolean };
 
 export type DealLine = {
-  /** "30%" or "$20" — the savings figure exactly as the store states it. */
-  saving: string;
+  /** "30%" or "$20" — the savings figure exactly as the store states it; null for a set price ("$35 eighths"). */
+  saving: string | null;
+  /** The dollar figure the site leads with for this deal (the ticket's own: lib/dealOfTheDay dollarOf), set on the
+   *  cheapest eighth deal only: "$43.75" + "Puff Price · tax in" (+ THC words) and its shelf price. */
+  dollar?: { value: string; label: string; thc: string | null; shelf: string | null } | null;
   product: string;
   store: string;
   city: string;
@@ -37,7 +40,14 @@ export type DealLine = {
 
 export type SavingData = Base &
   (
-    | { status: "ok"; deal: DealLine; live: number; stores: number }
+    | {
+        status: "ok";
+        deal: DealLine;
+        live: number;
+        stores: number;
+        /** Set when the deal is the cheapest eighth deal (Deal of the Day's dollar pick): priced eighth deals compared. */
+        cheapest?: { count: number; stores: number } | null;
+      }
     | { status: "none"; live: number; stores: number }
     | { status: "unknown" }
   );
@@ -49,6 +59,9 @@ export type CityData = Base & {
   deals: DealLine[];
   /** Every live deal in the city today, all kinds. */
   live: number;
+  /** Set when the first line is the town's cheapest eighth deal (the town page's ticket): priced eighth deals compared.
+   *  The lines after it are the biggest everyday savings, one per store. */
+  cheapest?: { count: number; stores: number } | null;
 };
 
 export type IndexCity = { city: string; deals: number; stores: number; avgPct: number | null };

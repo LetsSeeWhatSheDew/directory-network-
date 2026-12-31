@@ -9,7 +9,7 @@ import { GUIDES } from "@/lib/guides";
 import { getCheapestBoard, REF_UNITS, REF_DEF, RUNG_LABEL, money } from "@/lib/menuPrices";
 import { townTable } from "@/lib/priceCheck";
 import { answerLlmsLines } from "@/lib/answers";
-import { readLiveDeals, pickDealOfTheDay, dotdCopy, checkedLabel } from "@/lib/dealOfTheDay";
+import { readLiveDealsWithMoney, pickDealOfTheDay, dotdCopy, dollarOf, checkedLabel } from "@/lib/dealOfTheDay";
 import { COMMON_PAIRS, pairSlug, routeCity, planRoute, CORRIDOR_MILES } from "@/lib/routeDeals";
 import { getAccuracyByStore, MIN_REPORTS } from "@/lib/dealAccuracy";
 import { saveLabel, cleanDealTitle, storeName } from "@/lib/exhale";
@@ -29,7 +29,7 @@ export async function GET() {
     getFeatureRows(),
     getDealIndex(),
     getCheapestBoard(),
-    readLiveDeals(3600),
+    readLiveDealsWithMoney(3600),
   ]);
   const accuracy = live ? await getAccuracyByStore(live) : null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped PostgREST row; fields vary by view
@@ -43,12 +43,19 @@ export async function GET() {
 
   const dotd = pickDealOfTheDay(live);
   if (dotd.status === "ok") {
-    const c = dotdCopy(dotd.pick);
+    const c = dotdCopy(dotd.pick, !!dotd.cheapest);
     const checked = checkedLabel(dotd.pick.verified_at);
+    const fig = (x: ReturnType<typeof dollarOf>) => (x ? `${x.num} ${x.label}${x.thc ? `, ${x.thc}` : ""}` : "");
     lines.push(
       `## Deal of the day (${u}/deal-of-the-day)`,
-      `${c.saving} ${c.product} at ${c.store}.${checked ? ` Checked on the store's own site ${checked} CT.` : ""} The biggest everyday saving among ${dotd.live} live Central Illinois deals (stated percent or dollars off, re-checked within 7 days; conditional and buy-several deals excluded; no store pays to be picked). ${u}/deal/${dotd.pick.deal_id}`,
-      ...dotd.runnersUp.map((d) => `- Also good: ${saveLabel(d)} — ${cleanDealTitle(d.deal_title)}, ${storeName(d)}, ${d.city}. ${u}/deal/${d.deal_id}`),
+      dotd.cheapest && c.dollar
+        ? `Cheapest eighth deal: ${c.title} at ${c.store}, ${fig(c.dollar)}${c.dollar.shelf ? ` (${c.dollar.shelf.replace(/ · /g, " ").toLowerCase()})` : ""}.${checked ? ` Checked on the store's own site ${checked} CT.` : ""} The lowest Puff Price among ${dotd.cheapest.count} priced eighth deals (3.5g of flower) at ${dotd.cheapest.stores} Central Illinois stores. Puff Price = the shelf price plus every Illinois and local tax at the store's address, from the store's own menu or the deal's own words. Open to every adult, re-checked within 7 days; no store pays to be picked. A regular menu price can be lower: ${u}/cheapest. ${u}/deal/${dotd.pick.deal_id}`
+        : `Biggest advertised discount (no eighth deal had a price we could check today): ${c.saving} ${c.product} at ${c.store}.${checked ? ` Checked on the store's own site ${checked} CT.` : ""} The biggest everyday saving among ${dotd.live} live Central Illinois deals (stated percent or dollars off, re-checked within 7 days; conditional and buy-several deals excluded; no store pays to be picked). ${u}/deal/${dotd.pick.deal_id}`,
+      ...dotd.runnersUp.map((d) =>
+        dotd.cheapest
+          ? `- Next-lowest eighth deal: ${fig(dollarOf(d))} — ${cleanDealTitle(d.deal_title)}, ${storeName(d)}, ${d.city}. ${u}/deal/${d.deal_id}`
+          : `- Also good: ${saveLabel(d)} — ${cleanDealTitle(d.deal_title)}, ${storeName(d)}, ${d.city}. ${u}/deal/${d.deal_id}`
+      ),
       ""
     );
   }

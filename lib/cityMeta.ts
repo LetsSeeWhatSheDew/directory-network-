@@ -4,7 +4,14 @@
 // (Oct 12-Nov 8, 2026): city pages were shown 2,500+ times and almost never
 // clicked with a generic "Peoria Dispensary Deals Today" title. A real number
 // in the result is the change. Pure, so it's unit tested.
-import { amountOf, isConditional, needsQuantity, storeName, productOf, type ExDeal } from "./exhale";
+// Dec 31, 2026 (Matthew: "Titles name the pick / Town and store search titles name the ticket's deal; percent stays
+// when nothing is priced"): when the page's ticket is a priced deal (lib/cheapestDeal), the title names it by its
+// shelf price before tax ("$35 Eighth Before Tax"; a flower Puff Price has to say "35% THC or under", which doesn't
+// fit in ~60 characters) and the description gives the Puff Price with its full label. No priced deal: the
+// biggest-percent title below, unchanged.
+import { amountOf, isConditional, needsQuantity, storeName, productOf, cleanDealTitle, type ExDeal } from "./exhale";
+import { townCheapestDeal, type EverydaySize, type PickDeal } from "./cheapestDeal";
+import { dollarOf, dollarWords, usd0, type LiveDeal } from "./dealOfTheDay";
 
 const TITLE_MAX = 60; // the layout appends " | PuffPrice"; Google shows ~60
 
@@ -28,9 +35,54 @@ function fit(candidates: string[]): string {
   return candidates.find((t) => t.length <= TITLE_MAX) ?? candidates[candidates.length - 1];
 }
 
+const SIZE_WORD: Record<EverydaySize, string> = { eighth: "Eighth", cart_1g: "1g Cart", edible_100mg: "100mg Edible" };
+
+/** The ticket's deal in a title: "$35 Eighth Before Tax" (its shelf price); with no shelf price, "$44.80 1g Cart,
+ *  Tax In" when its Puff Price needs no THC words. Null when neither fits honestly: the caller keeps its old title. */
+export function pickFigure(d: PickDeal, size: EverydaySize): string | null {
+  const m = d.money as ({ kind: string; shelfPrice?: number | null } | null | undefined);
+  if (!m) return null;
+  if ((m.kind === "puff" || m.kind === "same_price" || m.kind === "shelf") && m.shelfPrice != null && m.shelfPrice > 0) {
+    return `${usd0(m.shelfPrice)} ${SIZE_WORD[size]} Before Tax`;
+  }
+  const dl = dollarOf(d as LiveDeal);
+  return dl && /tax in/i.test(dl.label) && !dl.thc ? `${dl.num} ${SIZE_WORD[size]}, Tax In` : null;
+}
+
+/** "Rythm 3.5g Flower $35 at Trinity on University, $43.75 tax in (35% THC or under), from a $35 shelf price" —
+ *  the ticket's deal and its figure with every label it carries on the page. */
+export function pickWords(d: PickDeal, where: string | null): string | null {
+  const dl = dollarOf(d as LiveDeal);
+  if (!dl) return null;
+  const what = cleanDealTitle(d.deal_title || d.title || "").replace(/[.\s]+$/, "");
+  return `${what}${where ? ` at ${where}` : ""}, ${dl.num} ${dollarWords(dl)}`;
+}
+
+/** Store name without the town it's in ("NOXX East Peoria" in East Peoria -> "NOXX"). */
+function shortStore(d: ExDeal, city: string): string {
+  return storeName(d).replace(new RegExp(`\\s*${city}\\s*$`, "i"), "").trim() || storeName(d);
+}
+
 export function cityMeta(city: string, deals: ExDeal[], listingCount: number): { title: string; description: string } {
   const n = listingCount;
   const stores = `${n} ${city}, IL dispensar${n === 1 ? "y" : "ies"}`;
+  // The town page's ticket: its cheapest eighth deal (the same function, so title and ticket never differ).
+  const cheap = townCheapestDeal(deals as PickDeal[], city);
+  const fig = cheap ? pickFigure(cheap.deal, "eighth") : null;
+  const words = cheap ? pickWords(cheap.deal, storeName(cheap.deal)) : null;
+  if (cheap && fig && words) {
+    const store = shortStore(cheap.deal, city);
+    return {
+      title: fit([
+        `${city}, IL Dispensary Deals Today: ${fig} at ${store}`,
+        `${city}, IL Dispensary Deals Today: ${fig}`,
+        `${city}, IL Dispensary Deals: ${fig}`,
+        `${city} Dispensary Deals Today: ${fig}`,
+        `${city} Dispensary Deals: ${fig}`,
+      ]),
+      description: `Cheapest eighth deal in ${city} with a price we can check: ${words}. ${deals.length} deal${deals.length === 1 ? "" : "s"} across ${stores}, checked on each store's own site. Nobody pays to rank.`,
+    };
+  }
   const b = bestEveryday(deals);
   if (!b) {
     return {
@@ -40,7 +92,7 @@ export function cityMeta(city: string, deals: ExDeal[], listingCount: number): {
         : `All ${stores}: hours, who's open now, order-ahead options, and deals as soon as a store posts one.`,
     };
   }
-  const store = storeName(b.d).replace(new RegExp(`\\s*${city}\\s*$`, "i"), "").trim() || storeName(b.d);
+  const store = shortStore(b.d, city);
   const off = `${b.a.big} Off`;
   // ", IL" first: Search Console (Nov 15-Dec 14) shows "[town] il dispensary"
   // searches, and Springfield competes with Missouri and Massachusetts.

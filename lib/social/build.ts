@@ -2,13 +2,13 @@
 // draws. Pure functions (no fetches), so the unit tests run them on fixtures.
 //
 // Selection reuses the site's own rules instead of inventing new ones:
-//   - Biggest saving: lib/exhale longestExhale (the home page's "longest
-//     exhale": everyday deals only, no first-time/veteran/"up to", no
-//     buy-several), limited to deals re-found on the store's site within 7
-//     days (lib/dealFreshness, the featured-slot rule) and not expired.
-//     When PR #8's lib/dealOfTheDay lands on main, swap in pickDealOfTheDay
-//     here so the post and /deal-of-the-day always agree.
-//   - City roundup: lib/exhale lowestList (one deal per store) within the city.
+//   - Deal of the day: lib/dealOfTheDay pickDealOfTheDay, the same function as
+//     /deal-of-the-day, its share images and the homepage with no location
+//     (Dec 31, 2026: the cheapest eighth deal by Puff Price, else the biggest
+//     advertised discount). Deals need `money` (lib/social/data loads it).
+//   - City roundup: the town page's cheapest eighth deal first (lib/cheapestDeal
+//     townCheapestDeal), then lib/exhale lowestList (biggest everyday savings,
+//     one deal per store) within the city.
 //   - Deal Index: lib/dealIndex, the same numbers /deal-index shows.
 //   - Cheapest eighth: lib/menuPrices, the same rows /cheapest shows.
 //   - Drive-thru: lib/waysToBuy listing_features, same as /drive-thru.
@@ -16,7 +16,9 @@
 // HARD RULE: never invent a number. Unreadable data → status "unknown",
 // postable false. Nothing that qualifies → status "none" with true counts.
 
-import { amountOf, longestExhale, lowestList, productOf, storeName, cleanDealTitle, type ExDeal } from "../exhale";
+import { amountOf, lowestList, productOf, storeName, cleanDealTitle, type ExDeal } from "../exhale";
+import { pickDealOfTheDay, dollarOf, type LiveDeal } from "../dealOfTheDay";
+import { townCheapestDeal } from "../cheapestDeal";
 import { isFreshFeatured } from "../dealFreshness";
 import type { CheapestBoard } from "../menuPrices";
 import type { RegionStore, FeatureRow } from "../waysToBuy";
@@ -25,7 +27,7 @@ import type { CheapestData, CityData, DealLine, DriveThruData, IndexData, Saving
 import { asOfLabel, dayAsOfLabel } from "./time";
 import { otdParts } from "../otd";
 
-export type SocialDeal = ExDeal & { verified_at?: string | null; expires_at?: string | null };
+export type SocialDeal = ExDeal & { verified_at?: string | null; expires_at?: string | null; money?: LiveDeal["money"] };
 
 /** Scope cities that have stores (the order the site lists them in). */
 export const SOCIAL_CITIES = ["Peoria", "East Peoria", "Peoria Heights", "Pekin", "Bloomington", "Normal", "Champaign", "Urbana", "Springfield"];
@@ -47,12 +49,16 @@ function isFresh(d: SocialDeal, now: number): boolean {
 
 const storeKey = (d: SocialDeal) => String(d.slug || d.listing_slug || d.name || "").toLowerCase();
 
-export function dealLine(d: SocialDeal): DealLine {
-  const a = amountOf(d)!;
+/** One post line. `cheapest`: the line is the cheapest eighth deal, so it carries its dollar figure and names the
+ *  deal by its own words (a set price has no savings figure). */
+export function dealLine(d: SocialDeal, cheapest = false): DealLine {
+  const a = amountOf(d);
   const title = cleanDealTitle(d.deal_title);
+  const dl = cheapest ? dollarOf(d as LiveDeal) : null;
   return {
-    saving: a.big,
-    product: productOf({ ...d, deal_title: title }),
+    saving: a ? a.big : null,
+    dollar: dl ? { value: dl.num, label: dl.label, thc: dl.thc, shelf: dl.shelf } : null,
+    product: dl ? title : productOf({ ...d, deal_title: title }),
     store: storeName(d),
     city: String(d.city || ""),
     otd: (() => {
@@ -72,9 +78,19 @@ export function buildSaving(deals: SocialDeal[] | null, now: number = Date.now()
   if (!deals) return { status: "unknown", postable: false, asOf: asOfLabel(new Date(now)) };
   const live = deals.filter((d) => isLive(d, now));
   const stores = new Set(live.map(storeKey).filter(Boolean)).size;
-  const pick = longestExhale(live.filter((d) => isFresh(d, now)));
-  if (!pick) return { status: "none", postable: live.length > 0, asOf: asOfLabel(new Date(now)), live: live.length, stores };
-  return { status: "ok", postable: true, asOf: oldestCheck([pick], now), deal: dealLine(pick), live: live.length, stores };
+  // The same pick as /deal-of-the-day (and the homepage with no location): one function, so they always agree.
+  const r = pickDealOfTheDay(live as LiveDeal[], { now });
+  if (r.status !== "ok") return { status: "none", postable: live.length > 0, asOf: asOfLabel(new Date(now)), live: live.length, stores };
+  const pick = r.pick as SocialDeal;
+  return {
+    status: "ok",
+    postable: true,
+    asOf: oldestCheck([pick], now),
+    deal: dealLine(pick, !!r.cheapest),
+    live: live.length,
+    stores,
+    cheapest: r.cheapest ? { count: r.cheapest.count, stores: r.cheapest.stores } : null,
+  };
 }
 
 /** Cities with at least one fresh everyday deal, most stores discounting first. */
@@ -96,9 +112,23 @@ export function buildCity(deals: SocialDeal[] | null, city: string | null, now: 
   const base = { city: pickCity, citySlug: citySlug(pickCity) };
   if (!deals) return { ...base, status: "unknown", postable: false, asOf: asOfLabel(new Date(now)), deals: [], live: 0 };
   const inCity = deals.filter((d) => isLive(d, now) && d.city === pickCity);
-  const top = lowestList(inCity.filter((d) => isFresh(d, now)), 3, pickCity);
+  const fresh = inCity.filter((d) => isFresh(d, now) && d.money?.kind !== "sold_out");
+  // The town page's ticket first (its cheapest eighth deal, the same function), then the biggest everyday savings at
+  // the other stores, one per store.
+  const lead = townCheapestDeal(fresh, pickCity);
+  const leadStore = lead ? storeKey(lead.deal) : null;
+  const rest = lowestList(lead ? fresh.filter((d) => storeKey(d) !== leadStore) : fresh, lead ? 2 : 3, pickCity) as SocialDeal[];
+  const top: SocialDeal[] = lead ? [lead.deal, ...rest] : rest;
   if (!top.length) return { ...base, status: "none", postable: false, asOf: asOfLabel(new Date(now)), deals: [], live: inCity.length };
-  return { ...base, status: "ok", postable: true, asOf: oldestCheck(top, now), deals: top.map(dealLine), live: inCity.length };
+  return {
+    ...base,
+    status: "ok",
+    postable: true,
+    asOf: oldestCheck(top, now),
+    deals: top.map((d, i) => dealLine(d, !!lead && i === 0)),
+    live: inCity.length,
+    cheapest: lead ? { count: lead.count, stores: lead.stores } : null,
+  };
 }
 
 /** Days the count changed for a reason other than the market (see /deal-index). */

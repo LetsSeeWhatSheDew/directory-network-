@@ -126,6 +126,13 @@ export function buildTables(nowMs = Date.now()) {
     ["sunnyside-champaign", "Up to 40% off select vapes", "vapes", "percent", 40, "percent"],
     ["trinity-on-university", "Buy any two Rythm premium flower eighths and get the third one for a penny, mix and match across every strain on the menu while supplies last", "flower", "bundle", null, null],
     ["star-remedies-peoria-il", "Daily special", null, null, null, null],
+    // A priced eighth (Dec 30, 2026): the top pick in dollars leads with it (lib/cheapestDeal; tests/e2e/tools.spec.ts).
+    ["trinity-on-university", "Rythm 3.5g Flower $35", "flower", "fixed_price", 35, "dollars"],
+    // A priced 100mg edible (Dec 31, 2026): the edible row under mixed pages' tickets (SizePicks in Kit;
+    // tests/e2e/tools.spec.ts). The 1g cart row uses nuEra East Peoria's "20% off vapes" (its store line: "1g carts now $32").
+    ["beyond-hello-peoria", "Wana 100mg Gummies $18", "edibles", "fixed_price", 18, "dollars"],
+    // A dearer 100mg edible at the store with the priced eighth: its store page shows the edible row under its ticket.
+    ["trinity-on-university", "Kiva 100mg Gummies $22", "edibles", "fixed_price", 22, "dollars"],
   ];
   const deals = DEALS.map(([slug, title, category, type, value, unit, extra], i) => ({
     id: id(5000 + i),

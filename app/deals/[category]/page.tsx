@@ -4,7 +4,7 @@
 import StoreOverflowLinks from "../../components/StoreOverflowLinks";
 import { capPerStore, overflowFor, STORE_CAP } from "../../../lib/storeCap";
 import Link from "next/link";
-import { Band, HeroTicket, StoreDeals } from "../../components/gold/Kit";
+import { Band, HeroTicket, StoreDeals, menuReadLine, SizePicks } from "../../components/gold/Kit";
 import { getOpenBySlug, pickOpenFirst } from "../../../lib/home/goldData";
 import { CategoryArt } from "../../components/gold/Art";
 import { amountOf, saveLabel, cleanDealTitle, directionsHref, EXHALE_LINES, nearestExhale, milesLabel } from "../../../lib/exhale";
@@ -26,6 +26,11 @@ import { getNewDealTimes } from "../../../lib/newDeals";
 import { citySlug } from "../../../lib/cityProfiles";
 import { CENTRAL_IL_PUBLIC_CITY_SLUGS } from "../../../lib/constants/regions";
 import { withMenuTotals } from "../../../lib/menuDealTotals";
+import { withDealMoney } from "../../../lib/dealMoneyHome";
+import { cheapestDealPick, countLine, EVERYDAY, sizeForCategory, type EverydaySize } from "../../../lib/cheapestDeal";
+import { pickDealOfTheDay, regionPickAtSize, type LiveDeal } from "../../../lib/dealOfTheDay";
+import { getCheapestBoard, citySlugOf, type RefUnit } from "../../../lib/menuPrices";
+import { money as usd } from "../../../lib/scraper/dealMoney";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://hnbjufmtmrhexmdrfubw.supabase.co';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300';
@@ -475,7 +480,8 @@ export default async function DealsPage({
   const city = cityFromUrl || (cookieLoc?.city ? toCityCase(cookieLoc.city) : null);
 
   const [{ deals: rawDeals, source }, firstSeen] = await Promise.all([getDeals(category, city), getNewDealTimes()]);
-  const deals = await withMenuTotals(dedupeDeals(filterExpired(rawDeals)));
+  // Full-menu dollar figures (Dec 30, 2026, Matthew: "why doesnt this have dollar amounts for ALL of the Stores?").
+  const deals = await withDealMoney(await withMenuTotals(dedupeDeals(filterExpired(rawDeals))));
   const slugs = Array.from(
     new Set(
       deals
@@ -502,10 +508,63 @@ export default async function DealsPage({
       }
     : null;
   const openBySlug = await getOpenBySlug();
-  const topPick = pickOpenFirst(deals, origin, openBySlug);
+  // The top pick in dollars (Dec 30, 2026; lib/cheapestDeal, the four-way team's rule A): the lowest Puff Price
+  // for the page's everyday size (eighth / 1g cart / 100mg edible; "all" leads with the eighth). Nothing at that
+  // size priced -> the older pick (biggest advertised discount), labeled as exactly that.
+  const everyday: EverydaySize | null = sizeForCategory(category);
+  let cheap = everyday ? cheapestDealPick(deals, everyday, origin) : null;
+  // No town (Central IL): the eighth is exactly today's Deal of the Day (Dec 31, 2026), so /deals/flower and
+  // /deals/all, the homepage, /deal-of-the-day, its share images and the daily post name the same deal.
+  if (cheap && cheap.scope === "region" && everyday === "eighth") {
+    const dotd = pickDealOfTheDay(deals as unknown as LiveDeal[]);
+    if (dotd.status === "ok" && dotd.cheapest) cheap = { ...cheap, deal: dotd.pick as unknown as typeof cheap.deal, count: dotd.cheapest.count, stores: dotd.cheapest.stores };
+  }
+  const topPick = cheap ?? pickOpenFirst(deals, origin, openBySlug);
   const topDeal = topPick?.deal || deals[0] || null;
   const topScope = topPick && topPick.deal === topDeal ? topPick.scope : city ? "near" : "region";
   const topMiles = topPick && topPick.deal === topDeal ? milesLabel(topPick.miles) : null;
+  const hasPoint = origin?.lat != null && origin?.lng != null;
+  const pickWhere = !cheap || cheap.scope === "region" ? "in Central IL" : cheap.scope === "widened" ? `within ${cheap.radius} miles` : hasPoint ? "near you" : `near ${city}`;
+  const placeTail = topScope === "region" ? " · Central IL" : cheap?.scope === "widened" ? ` within ${cheap.radius} mi` : ` near ${city}`;
+  const pickLabel = cheap && everyday
+    ? `Cheapest ${EVERYDAY[everyday].short} deal${placeTail}`
+    : `${topPick ? "Biggest advertised discount" : "A deal"}${topScope === "region" ? " · Central IL" : ` near ${city}`}`;
+  // /deals/all: under the eighth, the cheapest 1g cart and 100mg edible deals by the same rule and reach (Dec 31,
+  // 2026; GPT-1's mixed-page design: each size labeled, no winner across types). Central IL uses Deal of the Day's order.
+  const sizeRows = category === "all"
+    ? (["cart_1g", "edible_100mg"] as const).map((size) => {
+        let c = cheapestDealPick(deals, size, origin);
+        if (c && c.scope === "region") {
+          const r = regionPickAtSize(deals as unknown as LiveDeal[], size);
+          c = r ? { ...c, deal: r.deal as unknown as typeof c.deal, count: r.count, stores: r.stores } : null;
+        }
+        if (!c) return null;
+        const tail = c.scope === "region" ? " · Central IL" : c.scope === "widened" ? ` within ${c.radius} mi` : ` near ${city}`;
+        const where = c.scope === "region" ? "in Central IL" : c.scope === "widened" ? `within ${c.radius} miles` : hasPoint ? "near you" : `near ${city}`;
+        return { size, label: `Cheapest ${EVERYDAY[size].short} deal${tail}`, deal: c.deal, miles: c.miles, count: c.count, stores: c.stores, where };
+      })
+    : [];
+  // The ChatGPT pair wanted regular menu prices in the race; the pick stays a deal (Claude 1's call), so when any
+  // menu we read lists a lower total at that size, the ticket says so and links the full list.
+  const REF_OF: Record<EverydaySize, RefUnit> = { eighth: "eighth", cart_1g: "cart_1g", edible_100mg: "gummies_100mg" };
+  const board = cheap && everyday
+    ? await getCheapestBoard(hasPoint ? { origin: { lat: origin!.lat as number, lng: origin!.lng as number } } : city ? { nearCity: citySlugOf(city) } : {}).catch(() => null)
+    : null;
+  const lowListed = board && everyday ? board.byRef[REF_OF[everyday]]?.[0] ?? null : null;
+  const pickPuff = cheap?.deal.money?.puffPrice ?? null;
+  const lowerOnMenu = lowListed && pickPuff != null && Math.round(lowListed.otd * 100) < Math.round(pickPuff * 100) ? lowListed : null;
+  const pickNotes = cheap && everyday
+    ? [
+        countLine(cheap, everyday, pickWhere),
+        menuReadLine(cheap.deal),
+        lowerOnMenu ? (
+          <>
+            Lowest {EVERYDAY[everyday].anyMenu} on any menu we read {hasPoint ? "near you" : city ? `near ${city}` : "in Central IL"}: {usd(lowerOnMenu.otd)} tax in at {lowerOnMenu.storeName}
+            {lowerOnMenu.onSale ? "" : ", not a special"}. <Link href={city ? `/cheapest/${citySlugOf(city)}` : "/cheapest"}>Every store&apos;s price →</Link>
+          </>
+        ) : null,
+      ]
+    : undefined;
   // Fairness: the four cards above the fold hold at most STORE_CAP.shortList
   // from any one store (top deal included); the store page has the rest.
   const ordered = topDeal ? [topDeal, ...deals.filter((d: Deal) => d !== topDeal)] : deals;
@@ -574,13 +633,17 @@ export default async function DealsPage({
         leaf={category === "all"}
         aside={
           topDeal ? (
-            <HeroTicket
-              deal={topDeal}
-              miles={topPick && topPick.deal === topDeal ? topPick.miles : null}
-              scope={topScope as "near" | "widened" | "region"}
-              status={openBySlug[(topDeal.slug || topDeal.listing_slug) as string] || null}
-              label={topScope === "region" ? `Today's top ${category === "all" ? "pick" : categoryLabel.toLowerCase() + " pick"} · Central IL` : `Today's top ${category === "all" ? "pick" : categoryLabel.toLowerCase() + " pick"} near ${city}`}
-            />
+            <>
+              <HeroTicket
+                deal={topDeal}
+                miles={topPick && topPick.deal === topDeal ? topPick.miles : null}
+                scope={topScope as "near" | "widened" | "region"}
+                status={openBySlug[(topDeal.slug || topDeal.listing_slug) as string] || null}
+                label={pickLabel}
+                notes={pickNotes}
+              />
+              <SizePicks rows={sizeRows} />
+            </>
           ) : undefined
         }
       >

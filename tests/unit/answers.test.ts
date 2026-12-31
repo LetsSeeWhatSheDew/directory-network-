@@ -197,7 +197,7 @@ describe("medical", () => {
 describe("best deals", () => {
   test("a conditional deal never leads", () => {
     const a = buildAnswer("best-deals", "peoria", RICH)!;
-    assert.match(a.answerText, /today's top pick in Peoria is 20% off/);
+    assert.match(a.answerText, /the biggest advertised discount in Peoria is 20% off/);
     assert.equal(a.rows[0].title, "20% off all flower");
     assert.equal(a.rows.find((r) => r.title.startsWith("First-time"))?.pill, "Conditions apply");
   });

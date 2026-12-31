@@ -1,6 +1,6 @@
 "use client";
 // "Ping my phone" (web push), Dec 27, 2026. One notification a day at most,
-// only when today's best deal near the picked town is a new one. No account,
+// only when the top deal near the picked town (the homepage's ticket, lib/home/topPick) is a new one. No account,
 // no email, no phone number: the browser's own push address. Off in one tap.
 import { useEffect, useState } from "react";
 import { savedTownIn } from "../../lib/savedTown";
@@ -72,7 +72,7 @@ export default function PushToggle({ defaultCity }: { defaultCity?: string | nul
     <div className="push-box" data-state={state}>
       {state === "on" ? (
         <>
-          <p className="push-msg"><b>You&rsquo;re on.</b> We&rsquo;ll ping this phone when there&rsquo;s a new best deal, once a day at most.</p>
+          <p className="push-msg"><b>You&rsquo;re on.</b> We&rsquo;ll ping this phone when the top deal near you changes, once a day at most.</p>
           <button type="button" className="g-btn g-btn-line g-btn-sm" onClick={turnOff}>Turn off</button>
         </>
       ) : state === "iphone-home" ? (

@@ -17,7 +17,7 @@ export const metadata = {
   alternates: { canonical: `${brand.url}/map` },
   title: "Central Illinois cannabis map — every dispensary + live deals",
   description:
-    "Every Central Illinois cannabis dispensary on one map. Green pins mark live deals. Click any pin to see the best deal today.",
+    "Every Central Illinois cannabis dispensary on one map. Green pins mark live deals. Click any pin to see that store's biggest advertised discount today.",
 };
 
 type Listing = {
@@ -85,7 +85,7 @@ async function getDeals(): Promise<Deal[]> {
 
 export default async function MapPage() {
   const [listings, deals] = await Promise.all([getListings(), getDeals()]);
-  // Pick best deal per slug (highest discount_value)
+  // Each store's biggest advertised discount (highest discount_value); not the dollar pick (lib/cheapestDeal).
   const bestDeal: Record<string, Deal> = {};
   for (const d of deals) {
     const cur = bestDeal[d.listing_slug];

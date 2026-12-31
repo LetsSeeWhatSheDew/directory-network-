@@ -24,6 +24,18 @@ const ANON =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuYmp1Zm10bXJoZXhtZHJmdWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzQ3MTksImV4cCI6MjA4MDM1MDcxOX0.-HzY9AayfTnAKAEwKNovWgFCxdYJkwEPptzR7DHj300";
 
+/** The deals' money labels (lib/dealMoneyHome, server only), so the posts can lead with the same dollar pick as the
+ *  site. A failed money read leaves the rows as they are: only the older rule can pick then, never a made-up price. */
+async function withMoney(rows: SocialDeal[] | null): Promise<SocialDeal[] | null> {
+  if (!rows) return rows;
+  try {
+    const { withDealMoney } = await import("../dealMoneyHome");
+    return (await withDealMoney(rows)) as SocialDeal[];
+  } catch {
+    return rows;
+  }
+}
+
 /** Live deal rows, or null when the data can't be read (never a fake zero). */
 async function readDeals(): Promise<SocialDeal[] | null> {
   try {
@@ -42,14 +54,14 @@ async function readDeals(): Promise<SocialDeal[] | null> {
 const mark = <T extends object>(x: T): T => (fixturesOn() ? { ...x, sample: true } : x);
 
 export async function getSaving(): Promise<SavingData> {
-  if (fixturesOn()) return mark(buildSaving(FIXTURE_DEALS, FIXTURE_NOW));
-  return buildSaving(await readDeals());
+  if (fixturesOn()) return mark(buildSaving(await withMoney(FIXTURE_DEALS), FIXTURE_NOW));
+  return buildSaving(await withMoney(await readDeals()));
 }
 
 export async function getCity(slug?: string | null): Promise<CityData> {
   const city = cityBySlug(slug);
-  if (fixturesOn()) return mark(buildCity(FIXTURE_DEALS, city, FIXTURE_NOW));
-  return buildCity(await readDeals(), city);
+  if (fixturesOn()) return mark(buildCity(await withMoney(FIXTURE_DEALS), city, FIXTURE_NOW));
+  return buildCity(await withMoney(await readDeals()), city);
 }
 
 export async function getIndex(): Promise<IndexData> {

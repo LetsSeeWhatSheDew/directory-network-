@@ -50,7 +50,7 @@ export const TOOLS = [
     name: "deal_of_the_day",
     title: "Today's Central Illinois dispensary deal of the day",
     description:
-      "The single biggest everyday saving at a Central Illinois dispensary today, as shown on puffprice.com/deal-of-the-day: a stated percent or dollars off that anyone can get, re-checked on the store's own site within 7 days. First-time, veteran, birthday, 'up to' and buy-several deals never qualify; ties rotate between stores daily; no store pays to be picked. Includes up to 3 runners-up (one per store) and a share image URL. Adults 21+ only.",
+      "Today's cheapest eighth deal (3.5g of flower) at a Central Illinois dispensary, as shown on puffprice.com/deal-of-the-day: the lowest Puff Price (shelf price plus every Illinois and local tax at the store's address, from the store's own menu or the deal's own words) among deals anyone can get, re-checked on the store's own site within 7 days. With no priced eighth deal, the biggest advertised discount (`pick` says which). First-time, veteran, birthday, 'up to' and buy-several deals never qualify; no store pays to be picked. Includes up to 3 runners-up (one per store) and a share image URL. Adults 21+ only.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { title: "Deal of the day", ...READ_ONLY },
   },
@@ -197,9 +197,12 @@ export async function callTool(name: string, rawArgs: unknown): Promise<Record<s
       const r = await getDealOfTheDay();
       if (r.status === "unknown") throw new Error("PuffPrice's deal data is temporarily unavailable. See https://www.puffprice.com/deal-of-the-day.");
       const toOut = (d: Parameters<typeof dotdCopy>[0]) => {
-        const c = dotdCopy(d);
+        const c = dotdCopy(d, r.status === "ok" && !!r.cheapest);
         return {
           saving: c.saving,
+          // The dollar figure the site shows (Puff Price tax in, or a shelf price), only when the store's own menu or
+          // the deal's own words give one; never a dollar made from a percent.
+          price: c.dollar ? { amount: c.dollar.num, label: c.dollar.label, thc_note: c.dollar.thc, shelf: c.dollar.shelf } : null,
           title: c.title,
           product: c.product,
           store: storeName(d),
@@ -212,11 +215,13 @@ export async function callTool(name: string, rawArgs: unknown): Promise<Record<s
       const checked = r.status === "ok" ? r.pick.verified_at || now.toISOString() : now.toISOString();
       return {
         day: r.day,
+        pick: r.status === "ok" ? (r.cheapest ? "cheapest_eighth_deal" : "biggest_advertised_discount") : null,
+        compared: r.status === "ok" && r.cheapest ? { priced_eighth_deals: r.cheapest.count, stores: r.cheapest.stores } : null,
         deal: r.status === "ok" ? toOut(r.pick) : null,
         runners_up: r.status === "ok" ? r.runnersUp.map(toOut) : [],
         live_deals: r.live,
         ...(r.status === "none" ? { note: "No live deal qualifies today (none is an everyday amount off re-checked within 7 days). Use find_deals for every live deal." } : {}),
-        method: "Biggest everyday saving wins; dollars-off deals compare to percent-off as a share of a typical basket for the category (ordering only). Ties rotate between stores daily. No paid placement.",
+        method: "The cheapest eighth deal (3.5g of flower) in Central Illinois by Puff Price (shelf price plus every Illinois and local tax at the store's address, from the store's own menu or the deal's own words), among deals open to every adult and re-checked within 7 days; a tie goes to the newer read. A regular menu price can be lower (see https://www.puffprice.com/cheapest). With no priced eighth deal: the biggest advertised discount (dollars-off compared with percent-off as a share of a typical basket, ordering only; ties rotate between stores daily). No paid placement.",
         share_image_url: `${u}/og/deal-of-the-day?size=og`,
         source_url: `${u}/deal-of-the-day`,
         as_of: checked,

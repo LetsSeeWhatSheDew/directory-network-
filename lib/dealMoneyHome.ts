@@ -15,7 +15,7 @@
 // =============================================================================
 
 import { unstable_cache } from "next/cache";
-import { dealMoney, type MoneyKind } from "./scraper/dealMoney";
+import { dealMoney, type DealSize, type MoneyKind } from "./scraper/dealMoney";
 import type { StatedPrice } from "./scraper/dealDetail";
 import type { StoreProduct } from "./scraper/storeProducts";
 
@@ -25,12 +25,20 @@ const FRESH_HOURS = 36;
 const PAGE = 1000;
 const MAX_ROWS = 5000; // one store's products; a bigger answer is a bad read, not a menu
 
-export type CardMoney = { kind: MoneyKind; lines: string[]; puffPrice: number | null; shelfPrice: number | null; thcNote?: string | null };
+export type CardMoney = {
+  kind: MoneyKind; lines: string[]; puffPrice: number | null; shelfPrice: number | null; thcNote?: string | null;
+  /** The item's size, when one is known (the top pick compares one size: lib/cheapestDeal). */
+  size?: DealSize | null;
+  /** Where the figure came from: the store's menu, or the deal's own words. */
+  source?: "menu_special" | "menu_sale" | "deal_words" | null;
+  /** When the store's menu behind a menu figure was read (ISO), else null. */
+  readAt?: string | null;
+};
 
 type DetailRow = { deal_id: string; store_text: string; fine_print: string | null; stated_prices: StatedPrice[] | null; sold_out: boolean | null };
 
 const PRODUCT_COLS =
-  "product_key,store_product_id,name,brand,category,subcategory,strain_type,size_text,grams,mg_total,pack_count,thc_text,cbd_text,price_regular,price_sale,price_medical,sale_note,in_stock,qty,product_url";
+  "product_key,store_product_id,name,brand,category,subcategory,strain_type,size_text,grams,mg_total,pack_count,thc_text,cbd_text,price_regular,price_sale,price_medical,sale_note,in_stock,qty,product_url,last_seen_at";
 
 async function get<T>(path: string): Promise<T[] | null> {
   try {
@@ -42,25 +50,27 @@ async function get<T>(path: string): Promise<T[] | null> {
   }
 }
 
-async function readStore(slug: string): Promise<{ details: DetailRow[]; products: StoreProduct[] }> {
-  if (!SERVICE || !slug) return { details: [], products: [] };
+async function readStore(slug: string): Promise<{ details: DetailRow[]; products: StoreProduct[]; readAt: string | null }> {
+  if (!SERVICE || !slug) return { details: [], products: [], readAt: null };
   const s = encodeURIComponent(slug);
   const details =
     (await get<DetailRow>(`deal_details?select=deal_id,store_text,fine_print,stated_prices,sold_out&listing_slug=eq.${s}&project_tag=eq.green&limit=${PAGE}`)) || [];
   const since = encodeURIComponent(new Date(Date.now() - FRESH_HOURS * 3600 * 1000).toISOString());
   const products: StoreProduct[] = [];
+  let readAt: string | null = null;
   for (let off = 0; off < MAX_ROWS; off += PAGE) {
-    const rows = await get<Omit<StoreProduct, "image_url" | "description" | "raw">>(
+    const rows = await get<Omit<StoreProduct, "image_url" | "description" | "raw"> & { last_seen_at?: string | null }>(
       `store_products?select=${PRODUCT_COLS}&listing_slug=eq.${s}&project_tag=eq.green&last_seen_at=gte.${since}&order=product_key.asc&limit=${PAGE}&offset=${off}`
     );
-    if (!rows) return { details, products: [] }; // a failed page never leaves half a menu
-    products.push(...rows.map((p) => ({ ...p, image_url: null, description: null, raw: null })));
+    if (!rows) return { details, products: [], readAt: null }; // a failed page never leaves half a menu
+    for (const r of rows) if (r.last_seen_at && (!readAt || r.last_seen_at > readAt)) readAt = r.last_seen_at;
+    products.push(...rows.map(({ last_seen_at: _seen, ...p }) => ({ ...p, image_url: null, description: null, raw: null })));
     if (rows.length < PAGE) break;
   }
-  return { details, products };
+  return { details, products, readAt };
 }
 
-const cachedStore = unstable_cache(readStore, ["deal-money-store-v1"], { revalidate: 900, tags: ["menu-prices"] });
+const cachedStore = unstable_cache(readStore, ["deal-money-store-v2"], { revalidate: 900, tags: ["menu-prices"] });
 
 type MoneyDeal = { category?: string | null; deal_id?: string | null; deal_title?: string | null; title?: string | null; listing_slug?: string | null; slug?: string | null; city?: string | null };
 
@@ -68,16 +78,16 @@ type MoneyDeal = { category?: string | null; deal_id?: string | null; deal_title
 export async function withDealMoney<T extends MoneyDeal>(deals: T[]): Promise<(T & { money?: CardMoney })[]> {
   if (!deals.length) return deals;
   const slugs = [...new Set(deals.map((d) => d.listing_slug || d.slug || "").filter(Boolean))];
-  const stores = new Map<string, { details: Map<string, DetailRow>; products: StoreProduct[] }>();
+  const stores = new Map<string, { details: Map<string, DetailRow>; products: StoreProduct[]; readAt: string | null }>();
   await Promise.all(
     slugs.map(async (slug) => {
-      let got: { details: DetailRow[]; products: StoreProduct[] } = { details: [], products: [] };
+      let got: { details: DetailRow[]; products: StoreProduct[]; readAt: string | null } = { details: [], products: [], readAt: null };
       try {
         got = await cachedStore(slug);
       } catch {
         // keep the empty read: the deal's own words still count
       }
-      stores.set(slug, { details: new Map(got.details.map((r) => [r.deal_id, r])), products: got.products });
+      stores.set(slug, { details: new Map(got.details.map((r) => [r.deal_id, r])), products: got.products, readAt: got.readAt ?? null });
     })
   );
   const kinds: Record<string, number> = {};
@@ -100,7 +110,11 @@ export async function withDealMoney<T extends MoneyDeal>(deals: T[]): Promise<(T
         storeSlug: slug || null,
       });
       kinds[m.kind] = (kinds[m.kind] || 0) + 1;
-      return { ...d, money: { kind: m.kind, lines: m.lines, puffPrice: m.puffPrice, shelfPrice: m.shelfPrice, thcNote: m.thcNote } };
+      const fromMenu = m.source === "menu_special" || m.source === "menu_sale";
+      return {
+        ...d,
+        money: { kind: m.kind, lines: m.lines, puffPrice: m.puffPrice, shelfPrice: m.shelfPrice, thcNote: m.thcNote, size: m.size, source: m.source, readAt: fromMenu ? store?.readAt ?? null : null },
+      };
     } catch {
       return d;
     }

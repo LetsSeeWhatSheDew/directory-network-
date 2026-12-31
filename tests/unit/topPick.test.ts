@@ -81,7 +81,7 @@ test("alert words: the ticket's own figure and label, never a dollar made from a
     deal({ deal_title: "25% off Pumpkin Bites", name: "Cookies Peoria Heights", money: { kind: "puff", lines: ["PUFF PRICE · $20.36 · TAX IN", "SHELF PRICE · $15 · BEFORE TAX"], puffPrice: 20.36, shelfPrice: 15 } }),
     "Peoria"
   );
-  assert.equal(puff.title, "Today's top pick near Peoria");
+  assert.equal(puff.title, "Today's deal near Peoria");
   assert.equal(puff.money, "$20.36 Puff Price · tax in");
   assert.match(puff.body, /at Cookies Peoria Heights · \$20\.36 Puff Price · tax in$/);
 
@@ -102,7 +102,7 @@ test("alert words: the ticket's own figure and label, never a dollar made from a
 
   // A percent deal with no item list: the percent, no dollar figure at all.
   const pct = alertText(deal({ deal_title: "30% off all vapes", discount_value: 30, money: { kind: "varies", lines: ["Item prices vary"] } }), null);
-  assert.equal(pct.title, "Today's top pick across Central IL");
+  assert.equal(pct.title, "Today's deal across Central IL");
   assert.equal(pct.money, null);
   assert.doesNotMatch(pct.body, /\$/);
 
