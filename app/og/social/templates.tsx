@@ -345,7 +345,7 @@ export function CheapestCard({ d, size, night }: P & { d: CheapestData }) {
         ))}
       </div>
       <span style={{ fontSize: 21, color: t.muted, marginTop: 16, lineHeight: 1.4 }}>
-        Puff Prices are our estimate: the shelf price with each city&rsquo;s cannabis taxes added. Only cities where we could read a menu are listed.
+        Puff Price = the shelf price plus every Illinois and local tax, at the store&rsquo;s own address. Only cities where we could read a menu are listed.
       </span>
     </Frame>
   );

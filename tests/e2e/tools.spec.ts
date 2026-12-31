@@ -233,6 +233,10 @@ test("Cart and edible rows fit a 375px phone", async ({ page }) => {
     await expect(page.locator(".g-size").first(), path).toBeVisible();
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sideways, path).toBeLessThanOrEqual(1);
+    // "See the deal →" stays on the label's first line, never a line of its own (Dec 31 live check).
+    const label = await page.locator(".g-size .g-size-label").first().boundingBox();
+    const go = await page.locator(".g-size .g-size-go").first().boundingBox();
+    expect(label && go && Math.abs(go.y - label.y) < 6, path).toBeTruthy();
   }
 });
 

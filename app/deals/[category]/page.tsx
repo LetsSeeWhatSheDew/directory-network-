@@ -525,7 +525,8 @@ export default async function DealsPage({
   const topMiles = topPick && topPick.deal === topDeal ? milesLabel(topPick.miles) : null;
   const hasPoint = origin?.lat != null && origin?.lng != null;
   const pickWhere = !cheap || cheap.scope === "region" ? "in Central IL" : cheap.scope === "widened" ? `within ${cheap.radius} miles` : hasPoint ? "near you" : `near ${city}`;
-  const placeTail = topScope === "region" ? " · Central IL" : cheap?.scope === "widened" ? ` within ${cheap.radius} mi` : ` near ${city}`;
+  // With a GPS point the label says "near you", as the count line does (and the homepage); a town picked by name says it.
+  const placeTail = topScope === "region" ? " · Central IL" : cheap?.scope === "widened" ? ` within ${cheap.radius} mi` : hasPoint ? " near you" : ` near ${city}`;
   const pickLabel = cheap && everyday
     ? `Cheapest ${EVERYDAY[everyday].short} deal${placeTail}`
     : `${topPick ? "Biggest advertised discount" : "A deal"}${topScope === "region" ? " · Central IL" : ` near ${city}`}`;
@@ -539,7 +540,7 @@ export default async function DealsPage({
           c = r ? { ...c, deal: r.deal as unknown as typeof c.deal, count: r.count, stores: r.stores, older: r.older } : null;
         }
         if (!c) return null;
-        const tail = c.scope === "region" ? " · Central IL" : c.scope === "widened" ? ` within ${c.radius} mi` : ` near ${city}`;
+        const tail = c.scope === "region" ? " · Central IL" : c.scope === "widened" ? ` within ${c.radius} mi` : hasPoint ? " near you" : ` near ${city}`;
         const where = c.scope === "region" ? "in Central IL" : c.scope === "widened" ? `within ${c.radius} miles` : hasPoint ? "near you" : `near ${city}`;
         return { size, label: `Cheapest ${EVERYDAY[size].short} deal${tail}`, deal: c.deal, miles: c.miles, count: c.count, stores: c.stores, older: c.older, where };
       })

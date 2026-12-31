@@ -176,7 +176,9 @@ describe("cheapest eighth by city", () => {
     assert.equal(d.rows[0].otd, 33.88);
     const c = cheapestCaption(d)!;
     assert.match(c, /Peoria: Riverfront Dispensary, \$25\.00 on the shelf, \$33\.88 with tax/);
-    assert.match(c, /our estimate/, "out-the-door is labeled as an estimate");
+    // No "estimate" (standing rule, Dec 29, 2026); the caption says what the total holds (Dec 31, 2026).
+    assert.match(c, /every Illinois and local tax, at the store's own address/, "the Puff Price says what it adds");
+    assert.doesNotMatch(c, /estimat/i, "never called an estimate");
     assert.doesNotMatch(c, /^(Urbana|Normal|Pekin):/m);
     const allowed = new Set(d.rows.flatMap((r) => [`$${r.pretax.toFixed(2)}`, `$${r.otd.toFixed(2)}`]));
     for (const n of numbersIn(c)) assert.ok(allowed.has(n), `unexpected number ${n}`);

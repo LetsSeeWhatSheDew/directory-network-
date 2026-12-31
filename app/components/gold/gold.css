@@ -286,7 +286,9 @@ html[data-brand="full"] .g-ticket.g-branded .g-ticket-art { background: rgba(12,
 .g-size-prod { font-size: 14px; line-height: 1.35; }
 .g-size-count { font-size: 12.5px; line-height: 1.4; color: rgba(244,234,213,.72); }
 .g-band .g-sizes { max-width: 520px; }
-.g-size-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+/* The cue keeps the label's first line on every width (Dec 31, 2026 live check: on a 375 px phone it wrapped to a line
+   of its own); a long label wraps inside its own column instead. */
+.g-size-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; }
 .g-size-go { font-size: 12px; font-weight: 700; color: var(--g-gold); white-space: nowrap; }
 .g-size-shelf { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: rgba(244,234,213,.75); }
 .g-sizes-home { padding-bottom: 34px; }
