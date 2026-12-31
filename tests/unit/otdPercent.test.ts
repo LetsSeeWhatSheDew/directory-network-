@@ -231,4 +231,18 @@ test("category words follow the same rules (lib/inferCategory)", async () => {
   assert.equal(inferCategory("Rove 1g Reload"), "vapes");
   assert.equal(inferCategory("Kaviar 1g Moonrock"), "flower");
   assert.equal(inferCategory("Good Green 1g Infused Multipacks"), "flower");
+  // A bare gram size with no type word is flower, as the tax rule reads it (Dec 31, 2026: SHARE's "3.5g For $20!"
+  // was Deal of the Day but missing from /deals/flower).
+  assert.equal(inferCategory("3.5g For $20!"), "flower");
+  assert.equal(inferCategory("28g For $120"), "flower");
+  assert.equal(inferCategory("1g Full Spectrum AIO"), "vapes");
+  assert.equal(inferCategory("Wana 100mg Gummies $18"), "edibles");
+  assert.equal(inferCategory("20% off storewide"), null);
+  const { effectiveCategory } = await import("../../lib/inferCategory");
+  assert.equal(effectiveCategory({ category: null, deal_title: "3.5g For $20!" }), "flower");
+  assert.equal(effectiveCategory({ category: "other", deal_title: "3.5g For $20!" }), "flower");
+  assert.equal(effectiveCategory({ category: "vapes", deal_title: "1g Full Spectrum AIO" }), "vapes");
+  assert.equal(effectiveCategory({ category: "flower", deal_title: "20% off" }), "flower");
+  // A saved label that names no type and words that say nothing keep the saved label.
+  assert.equal(effectiveCategory({ category: "other", deal_title: "Daily special" }), "other");
 });
