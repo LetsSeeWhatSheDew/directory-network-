@@ -133,6 +133,8 @@ export function buildTables(nowMs = Date.now()) {
     ["beyond-hello-peoria", "Wana 100mg Gummies $18", "edibles", "fixed_price", 18, "dollars"],
     // A dearer 100mg edible at the store with the priced eighth: its store page shows the edible row under its ticket.
     ["trinity-on-university", "Kiva 100mg Gummies $22", "edibles", "fixed_price", 22, "dollars"],
+    // A bundle on the board's own size (lib/boardBundles, Dec 30, 2026): $15 each beats nuEra's one $20 pack.
+    ["nuera-east-peoria", "3 for $45 Wana 100mg Gummies", "edibles", "fixed_price", 45, "dollars"],
   ];
   const deals = DEALS.map(([slug, title, category, type, value, unit, extra], i) => ({
     id: id(5000 + i),

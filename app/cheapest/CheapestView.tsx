@@ -24,6 +24,7 @@ import { QuickAnswer, FaqBlock, GUIDE_EXTRA_CSS, type Faq } from "../guides/Guid
 import { townTable } from "../../lib/priceCheck";
 import OrderMenuLink from "../components/OrderMenuLink";
 import { usualShort, usualLine, usualTag, saleHonesty, USUAL_MIN_DAYS, USUAL_WINDOW_DAYS, type UsualComparison } from "../../lib/usualPrice";
+import type { BoardBundle } from "../../lib/boardBundles";
 
 const CSS = `
 .cp-best{display:grid;grid-template-columns:1fr;gap:10px;margin:6px 0 4px}
@@ -55,6 +56,9 @@ const CSS = `
 .cp-usual{font-size:.74rem;font-weight:600;white-space:nowrap;color:var(--pp-muted)}
 @media (max-width:480px){.cp-usual{white-space:normal;display:inline-block;max-width:8.5rem;line-height:1.25}}
 .cp-usual.below{color:var(--pp-canopy)}
+.cp-r a.cp-bundle{font-size:.74rem;font-weight:600;color:var(--pp-canopy);white-space:nowrap;margin-top:2px}
+.cp-r .cp-bundle-s{font-size:.7rem}
+@media (max-width:480px){.cp-r a.cp-bundle{white-space:normal;display:inline-block;max-width:8.5rem;line-height:1.25;text-align:right}}
 .cp-usual.above,.cp-usual.fake{color:var(--pp-note-fg)}
 .cp-best-u{font-size:.8rem;color:#D9AC4F;font-weight:600}
 .cp-empty{margin-top:22px;padding:18px;border-radius:14px;background:var(--pp-haze);border:1px solid var(--pp-haze-border)}
@@ -138,6 +142,7 @@ export default function CheapestView({
   jsonLd,
   eyebrow,
   usual = {},
+  bundles = {},
   totalStores = 0,
   storesByTown = {},
 }: {
@@ -150,6 +155,8 @@ export default function CheapestView({
   eyebrow: string;
   /** Today vs the store's usual price, keyed `${ref}|${slug}` (lib/menuHistory). */
   usual?: Record<string, UsualComparison>;
+  /** A store's posted bundle on the same size, when it comes to less each, keyed `${ref}|${slug}` (lib/boardBundles). */
+  bundles?: Record<string, BoardBundle>;
   /** Central Illinois stores we list, for "we read X of Y menus" (region page only). */
   totalStores?: number;
   /** Stores we list per town, for "N of M stores read" in the town table. */
@@ -161,6 +168,21 @@ export default function CheapestView({
     const c = cmpOf(ref, it);
     if (c) return <span className={`cp-usual ${c.saleNotLower ? "fake" : c.verdict}`} title={`${usualLine(c)}. ${usualTag(c)}.`}>{usualShort(c)}</span>;
     return it.onSale ? <span className="cp-sale">regular {money(it.regular)}</span> : null;
+  };
+  // Dec 30, 2026 (Matthew): the board ranks one pack; a store's cheaper-each bundle on that size sits under its price.
+  const bundleCell = (ref: RefUnit, it: CheapestItem) => {
+    const b = bundles[`${ref}|${it.listingSlug}`];
+    if (!b) return null;
+    return (
+      <>
+        <Link href={`/deal/${b.dealId}`} className="cp-bundle" title={b.title}>
+          or {money(b.each)} each in a bundle
+        </Link>
+        <span className="cp-bundle-s">
+          {b.offer} + tax{b.thcNote ? ` · ${b.thcNote}` : ""}
+        </span>
+      </>
+    );
   };
   const quick = quickAnswerText(board, where);
   const hasData = REF_UNITS.some((r) => board.byRef[r].length > 0);
@@ -258,6 +280,7 @@ export default function CheapestView({
                         <b>{money(it.otd)}</b>
                         <span>{money(it.pretax)} + tax</span>
                         {usualCell(ref, it)}
+                        {bundleCell(ref, it)}
                       </span>
                     </div>
                   ))}
@@ -283,6 +306,7 @@ export default function CheapestView({
                           <b>{money(it.otd)}</b>
                           <span>{money(it.pretax)} + tax</span>
                           {usualCell(ref, it)}
+                          {bundleCell(ref, it)}
                         </span>
                       </div>
                     ))}
@@ -337,7 +361,10 @@ export default function CheapestView({
       <p className="gp-p">
         Each store&apos;s row is the cheapest product it lists at exactly that size: {REF_UNITS.map((r) => REF_DEF[r].size).join(", ")}. Brands differ from
         row to row, so this answers &ldquo;where is the cheapest eighth right now,&rdquo; not &ldquo;where is this exact product cheapest.&rdquo; A sale
-        price counts only when the menu shows it as a plain price anyone pays; bundle, buy-several and first-time offers don&apos;t count. Any shelf price
+        price counts only when the menu shows it as a plain price anyone pays; bundle, buy-several and first-time offers don&apos;t count toward the
+        ranking. When a store posts a bundle on that same size (its own words name the size, nothing else) that comes to less each, its row says so
+        under the price: what each one costs tax in, and the store&apos;s offer before tax. The bundle may cover other brands than the row&apos;s product;
+        tap it for the store&apos;s words. Any shelf price
         outside our screening range for its size (before tax: {REF_UNITS.map((r) => `${REF_DEF[r].size} $${REF_DEF[r].band[0]}–$${REF_DEF[r].band[1]}`).join(", ")}) is thrown out rather than shown.
       </p>
       <p className="gp-p">
